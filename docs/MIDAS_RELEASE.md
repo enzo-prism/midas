@@ -4,6 +4,47 @@ Midas releases belong exclusively to [enzo-prism/midas](https://github.com/enzo-
 The inherited `.mac-release.env`, `Scripts/release.sh`, and `Scripts/sign-and-notarize.sh` target
 upstream CodexBar and must not be used unchanged to publish this fork.
 
+## 0.52.2 changes: Reliable Gemini rolling usage
+
+Gemini usage could drop its rolling 5-hour and weekly pools or fall back to fake 100%-left model rows
+whenever `RetrieveUserQuotaSummary` hit a transient hiccup, remote OAuth fallback returned only
+model-level quotas (or an unconsumed `cloudcode-pa` response while `daily-cloudcode-pa` held real
+usage), `agy` 1.5.25 printed its transient `"Signing in..."` banner before silent login completed, or
+Antigravity desktop was closed for more than two refreshes.
+
+Desktop Antigravity probing now tries local `hub_*.json` descriptors newest-first and retries
+`RetrieveUserQuotaSummary` once on transient failures. Remote OAuth fallback prefers `paidTier` plan
+names (`Google AI Pro`) and checks `daily-cloudcode-pa` before settling for unconsumed full quotas.
+`agy` CLI probing ignores the transient `"Signing in..."` startup banner unless `"Select login
+method:"` appears. `UsageStore` now persists the last matching Gemini snapshot to
+`~/Library/Application Support/Midas/gemini-snapshot.json` (mode `0600`) for cold launches, retains
+unexpired 5-hour and weekly rolling windows across partial model-only refreshes (guarded by Google
+account and expiry, without fabricating history samples), and preserves last-known Gemini usage across
+non-mismatch errors while Antigravity is closed. This release also ships the earlier `main` changes
+since 0.52.1: combined spend sharing with the menu bar and companion feed (`a2d1077d`, `37b6d4f6`)
+and Gemini connection, usage-sync, and utilization-history improvements (`af4487c5`).
+
+The binary identifies source `77e8d5c3` on `main`. `make check` passed with zero violations across
+1,317 files (0/1,318 requiring formatting). The focused Gemini/Antigravity/Z.ai suite passed 245 tests
+in 16 suites; the full suite ran 4,726 tests and the 3 timing-sensitive parallel-load suites
+(`ClaudeOAuthCredentialsStoreSecurityCLITests`, `PathBuilderTests`, `StatusItemAnimationSignatureTests`)
+passed 60/60 when rerun in isolation.
+
+Apple notarization `1266c2f3-caaf-40cf-bc29-282fea1bfda5` was Accepted. The app and dSYM share arm64
+UUID `8B5288C1-C156-3376-91FD-386B5EBFBD1E`. Deep strict signing, stapling, Gatekeeper, archive
+signing, and both signed XML feeds passed (with the Keychain Sparkle public key matching
+`SUPublicEDKey`). Archive SHA-256:
+`985524fdffd4d8b626f81e1eb519b313dd6f63725e96ed4d8bf16f5e4263920b`.
+
+Downloaded draft assets, anonymous public assets, and both actual `/releases/latest/download/` feeds
+matched `SHA256SUMS.txt` before the website was updated. Published as
+[`v0.52.2-midas.1`](https://github.com/enzo-prism/midas/releases/tag/v0.52.2-midas.1). The public
+bundle is installed and running at `/Applications/Midas.app` on the Mac Studio (writing live
+`gemini-snapshot.json` with `Google AI Pro` 5-hour and weekly rolling pools); 0.52.1 (build 145) was
+moved to the Trash and temporary staging files were removed. Website source `20e5b17` reached
+production on `midas-ai.dev`. All 50 local and 39 production browser checks passed (the analytics spec
+was skipped in production), and the live download link retrieves the exact archive above.
+
 ## 0.52.1 changes: ElevenLabs stays signed in
 
 The ElevenLabs CLI deletes its Keychain login whenever a token refresh is rejected, and a refresh
