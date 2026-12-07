@@ -449,7 +449,7 @@ extension UsageStore {
             if let snapshot = resolved.snapshot {
                 snapshots.append(snapshot)
             }
-            if let usage = resolved.usage {
+            if let usage = resolved.historyUsage {
                 historySamples.append((account: account, snapshot: usage))
             }
             if account.id == effectiveSelected?.id {
@@ -730,6 +730,18 @@ extension UsageStore {
     private struct ResolvedAccountOutcome {
         let snapshot: TokenAccountUsageSnapshot?
         let usage: UsageSnapshot?
+        let historyUsage: UsageSnapshot?
+
+        init(
+            snapshot: TokenAccountUsageSnapshot?,
+            usage: UsageSnapshot?,
+            historyUsage: UsageSnapshot? = nil,
+            useUsageForHistory: Bool = true)
+        {
+            self.snapshot = snapshot
+            self.usage = usage
+            self.historyUsage = useUsageForHistory ? (historyUsage ?? usage) : historyUsage
+        }
     }
 
     private struct ResolvedCodexAccountOutcome {
@@ -1104,12 +1116,22 @@ extension UsageStore {
                     sourceLabel: nil), usage: nil)
             }
             let labeled = self.applyAccountLabel(scoped, provider: provider, account: account)
+            let retained: UsageSnapshot
+            let historyUsage: UsageSnapshot
+            if provider == .gemini {
+                let retention = Self.retainingGeminiRollingWindows(labeled, previous: priorSnapshot?.snapshot)
+                retained = retention.snapshot
+                historyUsage = retention.carriedRollingWindows ? labeled : retained
+            } else {
+                retained = labeled
+                historyUsage = retained
+            }
             let snapshot = TokenAccountUsageSnapshot(
                 account: account,
-                snapshot: labeled,
+                snapshot: retained,
                 error: nil,
                 sourceLabel: result.sourceLabel)
-            return ResolvedAccountOutcome(snapshot: snapshot, usage: labeled)
+            return ResolvedAccountOutcome(snapshot: snapshot, usage: retained, historyUsage: historyUsage)
         case let .failure(error):
             // Preserve the last-good snapshot when the refresh was cancelled (e.g. the
             // user switched menu tabs mid-flight). Without this the per-account list
@@ -1123,6 +1145,25 @@ extension UsageStore {
                 // the single live card. Rendering a "cancelled" placeholder here
                 // produces visually duplicate cards with no useful data.
                 return ResolvedAccountOutcome(snapshot: nil, usage: nil)
+            }
+            if provider == .gemini,
+               let priorSnapshot,
+               let priorUsage = priorSnapshot.snapshot,
+               Self.shouldPreserveGeminiSnapshot(
+                   after: error,
+                   priorSnapshot: priorUsage,
+                   expectedEmail: account.externalIdentifier)
+            {
+                let snapshot = TokenAccountUsageSnapshot(
+                    account: account,
+                    snapshot: priorUsage,
+                    error: self.tokenAccountSnapshotErrorMessage(error),
+                    sourceLabel: priorSnapshot.sourceLabel)
+                return ResolvedAccountOutcome(
+                    snapshot: snapshot,
+                    usage: priorUsage,
+                    historyUsage: nil,
+                    useUsageForHistory: false)
             }
             let snapshot = TokenAccountUsageSnapshot(
                 account: account,
@@ -1277,13 +1318,25 @@ extension UsageStore {
             } else {
                 scoped
             }
-            let backfilled = await MainActor.run {
+            let applied = await MainActor.run { () -> (backfilled: UsageSnapshot, historySource: UsageSnapshot)? in
                 guard self.isCurrentProviderRefreshGeneration(provider, generation: generation) else {
-                    return nil as UsageSnapshot?
+                    return nil
                 }
-                let retained = provider == .cursor
-                    ? Self.retainingCursorGrokBot(labeled, previous: self.snapshots[.cursor])
-                    : labeled
+                let retained: UsageSnapshot
+                let historySource: UsageSnapshot
+                if provider == .cursor {
+                    retained = Self.retainingCursorGrokBot(labeled, previous: self.snapshots[.cursor])
+                    historySource = retained
+                } else if provider == .gemini {
+                    let geminiRetention = Self.retainingGeminiRollingWindows(
+                        labeled,
+                        previous: self.snapshots[.gemini])
+                    retained = geminiRetention.snapshot
+                    historySource = geminiRetention.carriedRollingWindows ? labeled : retained
+                } else {
+                    retained = labeled
+                    historySource = retained
+                }
                 let previous = provider == .claude ? fallbackSnapshot : self.lastKnownResetSnapshots[provider]
                 let backfilled = retained.backfillingResetTimes(from: previous)
                 self.handleQuotaWarningTransitions(provider: provider, snapshot: backfilled)
@@ -1293,15 +1346,18 @@ extension UsageStore {
                 if provider == .cursor {
                     self.dropCursorSpendFromAnotherAccount()
                 }
+                if provider == .gemini {
+                    self.geminiSnapshotStore?.store(backfilled)
+                }
                 self.lastSourceLabels[provider] = result.sourceLabel
                 self.errors[provider] = nil
                 self.failureGates[provider]?.recordSuccess()
-                return backfilled
+                return (backfilled: backfilled, historySource: historySource)
             }
-            guard let backfilled else { return }
+            guard let applied else { return }
             await self.recordPlanUtilizationHistorySample(
                 provider: provider,
-                snapshot: backfilled,
+                snapshot: applied.historySource,
                 account: account)
         case let .failure(error):
             await MainActor.run {
@@ -1310,11 +1366,17 @@ extension UsageStore {
                     return
                 }
                 let hadPriorData = self.snapshots[provider] != nil || fallbackSnapshot != nil
+                let preservesGeminiLastKnown = provider == .gemini && Self.shouldPreserveGeminiSnapshot(
+                    after: error,
+                    priorSnapshot: self.snapshots[.gemini],
+                    expectedEmail: account?.externalIdentifier ?? self.expectedGeminiAccountEmail())
                 let shouldSurface = self.failureGates[provider]?
                     .shouldSurfaceError(onFailureWithPriorData: hadPriorData) ?? true
                 if shouldSurface {
                     self.errors[provider] = message
-                    self.snapshots.removeValue(forKey: provider)
+                    if !preservesGeminiLastKnown {
+                        self.snapshots.removeValue(forKey: provider)
+                    }
                 } else {
                     self.errors[provider] = nil
                 }

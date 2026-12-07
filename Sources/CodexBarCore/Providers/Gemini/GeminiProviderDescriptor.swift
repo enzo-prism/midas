@@ -259,8 +259,16 @@ struct GeminiAntigravityCLIFetchStrategy: ProviderFetchStrategy {
                     },
                     fetchSnapshot: { ports in
                         let timeout = min(2.0, max(0.2, deadline.timeIntervalSinceNow))
-                        return try await AntigravityStatusProbe(timeout: timeout)
+                        let snapshot = try await AntigravityStatusProbe(timeout: timeout)
                             .fetchFromPorts(ports, deadline: deadline, includeGeminiSummary: true)
+                        // Give newly launched `agy` processes a moment to finish silent auth and
+                        // load rolling Gemini summary windows before settling for model-only data.
+                        if snapshot.geminiQuotaSummary?.hasReading != true,
+                           deadline.timeIntervalSinceNow > 1.5
+                        {
+                            throw AntigravityStatusProbeError.parseFailed("Gemini quota summary not ready yet")
+                        }
+                        return snapshot
                     }))
             await session.finishProbe(success: true, resetAfterFetch: resetAfterFetch)
         } catch {

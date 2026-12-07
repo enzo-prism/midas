@@ -16,6 +16,7 @@ extension UsageStore {
                 guard let self else { return }
                 self.observeSettingsChanges()
                 self.invalidateProviderAvailabilityCache()
+                self.dropGeminiSnapshotIfAccountChanged()
                 self.probeLogs = [:]
                 guard self.startupBehavior.automaticallyStartsBackgroundWork else { return }
                 self.startTimer()
@@ -253,6 +254,7 @@ final class UsageStore {
     @ObservationIgnored let planUtilizationHistoryStore: PlanUtilizationHistoryStore
     @ObservationIgnored let codexAccountUsageSnapshotStore: (any CodexAccountUsageSnapshotStoring)?
     @ObservationIgnored let zaiSnapshotStore: (any ZaiSnapshotStoring)?
+    @ObservationIgnored let geminiSnapshotStore: (any GeminiSnapshotStoring)?
     @ObservationIgnored var codexHistoricalDataset: CodexHistoricalDataset?
     @ObservationIgnored var codexHistoricalDatasetAccountKey: String?
     @ObservationIgnored var lastKnownResetSnapshots: [UsageProvider: UsageSnapshot] = [:]
@@ -289,6 +291,7 @@ final class UsageStore {
         planUtilizationHistoryStore: PlanUtilizationHistoryStore = .defaultAppSupport(),
         codexAccountUsageSnapshotStore: (any CodexAccountUsageSnapshotStoring)? = nil,
         zaiSnapshotStore: (any ZaiSnapshotStoring)? = nil,
+        geminiSnapshotStore: (any GeminiSnapshotStoring)? = nil,
         sessionQuotaNotifier: any SessionQuotaNotifying = SessionQuotaNotifier(),
         startupBehavior: StartupBehavior = .automatic,
         environmentBase: [String: String] = ProcessInfo.processInfo.environment)
@@ -311,6 +314,8 @@ final class UsageStore {
             (self.startupBehavior.automaticallyStartsBackgroundWork ? FileCodexAccountUsageSnapshotStore() : nil)
         self.zaiSnapshotStore = zaiSnapshotStore ??
             (self.startupBehavior.automaticallyStartsBackgroundWork ? FileZaiSnapshotStore() : nil)
+        self.geminiSnapshotStore = geminiSnapshotStore ??
+            (self.startupBehavior.automaticallyStartsBackgroundWork ? FileGeminiSnapshotStore() : nil)
         self.planUtilizationPersistenceCoordinator = PlanUtilizationHistoryPersistenceCoordinator(
             store: planUtilizationHistoryStore)
         self.providerMetadata = registry.metadata
@@ -337,13 +342,7 @@ final class UsageStore {
             self.codexAccountSnapshots = codexAccountUsageSnapshotStore.load(
                 for: self.freshCodexVisibleAccountsForSnapshotHydration())
         }
-        // Hydrate z.ai's last successful snapshot so the card renders before the first network
-        // refresh completes. This matches the Codex account-snapshot hydration pattern.
-        if let zaiSnapshotStore = self.zaiSnapshotStore,
-           let cachedZaiSnapshot = zaiSnapshotStore.load()
-        {
-            self.snapshots[.zai] = cachedZaiSnapshot
-        }
+        self.hydrateCachedProviderSnapshots()
         self.logStartupState()
         self.bindSettings()
         // Defer the synchronous login-shell PATH probe off the cold-launch critical path. The

@@ -1,5 +1,23 @@
 # Changelog
 
+## Midas 0.52.2 — December 6, 2026
+
+- **Gemini usage stays accurate across partial refreshes and restarts.** Desktop Antigravity probing now tries
+  the newest local hub first and retries `RetrieveUserQuotaSummary` once on transient failures. Remote OAuth
+  fallback prefers `paidTier` plan names (`Google AI Pro`) and checks `daily-cloudcode-pa` before settling for
+  unconsumed 100%-left production quotas. `agy` CLI probing ignores the transient `"Signing in..."` startup
+  banner instead of aborting early.
+- **Unexpired Gemini rolling windows persist across partial or offline refreshes.** Midas caches the last
+  successful Gemini snapshot (`~/Library/Application Support/Midas/gemini-snapshot.json`) for instant cold
+  launch, carries forward unexpired 5-hour and weekly pools when a partial refresh only returns per-model
+  quotas (guarded by Google account and expiry, without fabricating history samples), and keeps last-known
+  usage visible with a stale warning while Antigravity is closed.
+- **Menu bar and companion spend stay in sync with the panel.** Combined spend totals are shared consistently
+  with the menu bar and companion feed, including outside the protected widget container, alongside earlier
+  Gemini connection, usage-sync, and utilization-history improvements.
+
+Build 146.
+
 ## Midas 0.52.1 — November 25, 2026
 
 - **ElevenLabs stays signed in.** The ElevenLabs CLI deletes its login when a token refresh fails, and its

@@ -417,6 +417,39 @@ public struct UsageSnapshot: Codable, Sendable {
     }
 
     /// Keep this initializer-style copy in sync with UsageSnapshot fields so replacing windows never drops data.
+    public func withRateWindows(
+        primary: RateWindow?,
+        secondary: RateWindow?,
+        identity: ProviderIdentitySnapshot? = nil) -> UsageSnapshot
+    {
+        UsageSnapshot(
+            primary: primary,
+            secondary: secondary,
+            tertiary: self.tertiary,
+            extraRateWindows: self.extraRateWindows,
+            kiroUsage: self.kiroUsage,
+            ampUsage: self.ampUsage,
+            providerCost: self.providerCost,
+            zaiUsage: self.zaiUsage,
+            minimaxUsage: self.minimaxUsage,
+            deepseekUsage: self.deepseekUsage,
+            openRouterUsage: self.openRouterUsage,
+            openAIAPIUsage: self.openAIAPIUsage,
+            claudeAdminAPIUsage: self.claudeAdminAPIUsage,
+            mistralUsage: self.mistralUsage,
+            deepgramUsage: self.deepgramUsage,
+            cursorRequests: self.cursorRequests,
+            metaActivity: self.metaActivity,
+            metaUsage: self.metaUsage,
+            codexResetCredits: self.codexResetCredits,
+            claudeUsageExtras: self.claudeUsageExtras,
+            subscriptionExpiresAt: self.subscriptionExpiresAt,
+            subscriptionRenewsAt: self.subscriptionRenewsAt,
+            updatedAt: self.updatedAt,
+            identity: identity ?? self.identity)
+    }
+
+    /// Keep this initializer-style copy in sync with UsageSnapshot fields so replacing windows never drops data.
     public func withExtraRateWindows(_ extraRateWindows: [NamedRateWindow]?) -> UsageSnapshot {
         UsageSnapshot(
             primary: self.primary,

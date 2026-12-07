@@ -263,7 +263,7 @@ extension UsageStore {
             {
                 return
             }
-            let backfilled = await MainActor.run { () -> UsageSnapshot? in
+            let applied = await MainActor.run { () -> (backfilled: UsageSnapshot, historySource: UsageSnapshot)? in
                 guard self.isCurrentProviderRefreshGeneration(provider, generation: context.generation) else {
                     return nil
                 }
@@ -273,10 +273,8 @@ extension UsageStore {
                 let resetBackfillSource = provider == .codex
                     ? self.codexLastKnownResetSnapshot(matching: context.codexExpectedGuard)
                     : self.lastKnownResetSnapshots[provider]
-                let retained = provider == .cursor
-                    ? Self.retainingCursorGrokBot(scoped, previous: self.snapshots[.cursor])
-                    : scoped
-                let backfilled = retained.backfillingResetTimes(from: resetBackfillSource)
+                let retention = self.retainProviderSnapshot(scoped, provider: provider)
+                let backfilled = retention.retained.backfillingResetTimes(from: resetBackfillSource)
                 self.handleQuotaWarningTransitions(provider: provider, snapshot: backfilled)
                 self.handleSessionQuotaTransition(provider: provider, snapshot: backfilled)
                 self.lastKnownResetSnapshots[provider] = backfilled
@@ -284,12 +282,7 @@ extension UsageStore {
                 if provider == .cursor {
                     self.dropCursorSpendFromAnotherAccount()
                 }
-                if provider == .zai {
-                    // Persist the z.ai quota snapshot so the card renders instantly on cold launch
-                    // (the in-memory dictionary is rebuilt on each app start). modelUsage inside
-                    // ZaiUsageSnapshot is dropped at encode time to keep the cache compact.
-                    self.zaiSnapshotStore?.store(backfilled)
-                }
+                self.persistProviderSnapshotIfNeeded(backfilled, provider: provider)
                 if let tokenSnapshot = self.tokenSnapshot(fromProviderSnapshot: backfilled, provider: provider) {
                     self.tokenSnapshots[provider] = tokenSnapshot
                     self.tokenErrors[provider] = nil
@@ -306,15 +299,16 @@ extension UsageStore {
                     self.seedCodexAccountScopedRefreshGuard(accountEmail: scoped.accountEmail(for: .codex))
                     self.rememberCodexUsageCredits(result.credits)
                 }
-                return backfilled
+                return (backfilled: backfilled, historySource: retention.historySource)
             }
-            guard let backfilled else { return }
+            guard let applied else { return }
+            let backfilled = applied.backfilled
             if context.shouldConsumeClaudeKeychainFingerprint {
                 _ = await Self.consumeClaudeKeychainFingerprintChangeWithoutPrompt()
             }
             await self.recordPlanUtilizationHistorySample(
                 provider: provider,
-                snapshot: backfilled)
+                snapshot: applied.historySource)
             guard self.isCurrentProviderRefreshGeneration(provider, generation: context.generation) else { return }
             if let runtime = self.providerRuntimes[provider] {
                 let context = ProviderRuntimeContext(
@@ -351,6 +345,9 @@ extension UsageStore {
         await MainActor.run {
             self.snapshots.removeValue(forKey: provider)
             self.lastKnownResetSnapshots.removeValue(forKey: provider)
+            if provider == .gemini {
+                self.geminiSnapshotStore?.store(nil)
+            }
             self.errors[provider] = nil
             self.lastSourceLabels.removeValue(forKey: provider)
             self.lastFetchAttempts.removeValue(forKey: provider)
@@ -489,6 +486,10 @@ extension UsageStore {
             let preservesPriorData = Self.shouldPreservePriorSnapshot(
                 after: error,
                 hadPriorData: hadPriorData)
+            let preservesGeminiLastKnown = provider == .gemini && Self.shouldPreserveGeminiSnapshot(
+                after: error,
+                priorSnapshot: self.snapshots[.gemini],
+                expectedEmail: self.expectedGeminiAccountEmail())
             let shouldSurface =
                 self.failureGates[provider]?
                     .shouldSurfaceError(onFailureWithPriorData: hadPriorData) ?? true
@@ -515,7 +516,7 @@ extension UsageStore {
             }
             if shouldSurface {
                 self.errors[provider] = error.localizedDescription
-                if !preservesPriorData, !preservesClaudeWebSessionFailure {
+                if !preservesPriorData, !preservesClaudeWebSessionFailure, !preservesGeminiLastKnown {
                     self.snapshots.removeValue(forKey: provider)
                 }
             } else {

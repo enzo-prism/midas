@@ -29,12 +29,19 @@ protocol AntigravityCLIProcessLaunching: Sendable {
 
 enum AntigravityCLIAuthenticationPrompt {
     static let evidence = Data("You are currently not signed in".utf8)
+    static let loginMethodPrompt = Data("Select login method:".utf8)
+    static let signingInIndicator = Data("Signing in...".utf8)
 
     static func contains(_ output: Data) -> Bool {
-        [
-            self.evidence,
-            Data("Select login method:".utf8),
-        ].contains { output.range(of: $0) != nil }
+        if output.range(of: self.loginMethodPrompt) != nil {
+            return true
+        }
+        guard output.range(of: self.evidence) != nil else {
+            return false
+        }
+        // `agy` 1.5.25+ transiently prints "You are currently not signed in." followed by
+        // "Signing in..." while silent keyring authentication completes.
+        return output.range(of: self.signingInIndicator) == nil
     }
 }
 
@@ -405,10 +412,12 @@ actor AntigravityCLISession {
             self.recentOutput = Data(searchableOutput.suffix(4096))
         }
 
-        if !self.authenticationPromptObserved,
-           AntigravityCLIAuthenticationPrompt.contains(searchableOutput)
-        {
+        if AntigravityCLIAuthenticationPrompt.contains(searchableOutput) {
             self.authenticationPromptObserved = true
+        } else if searchableOutput.range(of: AntigravityCLIAuthenticationPrompt.signingInIndicator) != nil,
+                  searchableOutput.range(of: AntigravityCLIAuthenticationPrompt.loginMethodPrompt) == nil
+        {
+            self.authenticationPromptObserved = false
         }
         if self.authenticationPromptObserved,
            !AntigravityCLIAuthenticationPrompt.contains(searchableOutput)

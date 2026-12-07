@@ -148,22 +148,24 @@ public struct AntigravityRemoteUsageFetcher: Sendable {
                     context: context)
                 if result.geminiQuotaSummary?.hasReading == true { return result }
                 let hasResetWindows = result.modelQuotas.contains { $0.resetTime != nil }
-                if (!includeGeminiSummary && hasResetWindows) || index == baseURLs.count - 1 {
+                let hasConsumed = Self.hasConsumedQuota(result.modelQuotas)
+                if (!includeGeminiSummary && hasResetWindows && hasConsumed) || index == baseURLs.count - 1 {
                     if let previous = fallbackCandidate,
-                       !hasResetWindows,
-                       result.modelQuotas.count <= previous.modelQuotas.count
+                       Self.prefersRemoteCandidate(previous, over: result)
                     {
                         return previous
                     }
                     return result
                 }
-                if fallbackCandidate == nil || result.modelQuotas.count > (fallbackCandidate?.modelQuotas.count ?? 0) {
+                if fallbackCandidate.map({ Self.prefersRemoteCandidate(result, over: $0) }) ?? true {
                     fallbackCandidate = result
                 }
-                Self.log.info("Antigravity remote endpoint lacked reset windows; trying fallback endpoint", metadata: [
-                    "baseURL": baseURL,
-                    "modelCount": "\(result.modelQuotas.count)",
-                ])
+                Self.log.info(
+                    "Antigravity remote endpoint lacked consumed or summary quota; trying fallback endpoint",
+                    metadata: [
+                        "baseURL": baseURL,
+                        "modelCount": "\(result.modelQuotas.count)",
+                    ])
             } catch let error as AntigravityRemoteFetchError {
                 if case .notLoggedIn = error {
                     throw error
@@ -614,9 +616,34 @@ public struct AntigravityRemoteUsageFetcher: Sendable {
         }
     }
 
+    private static func prefersRemoteCandidate(
+        _ candidate: AntigravityStatusSnapshot,
+        over baseline: AntigravityStatusSnapshot) -> Bool
+    {
+        let candidateSummary = candidate.geminiQuotaSummary?.hasReading == true
+        let baselineSummary = baseline.geminiQuotaSummary?.hasReading == true
+        if candidateSummary != baselineSummary {
+            return candidateSummary
+        }
+        let candidateConsumed = Self.hasConsumedQuota(candidate.modelQuotas)
+        let baselineConsumed = Self.hasConsumedQuota(baseline.modelQuotas)
+        if candidateConsumed != baselineConsumed {
+            return candidateConsumed
+        }
+        let candidateHasResets = candidate.modelQuotas.contains { $0.resetTime != nil }
+        let baselineHasResets = baseline.modelQuotas.contains { $0.resetTime != nil }
+        if candidateHasResets != baselineHasResets {
+            return candidateHasResets
+        }
+        return candidate.modelQuotas.count > baseline.modelQuotas.count
+    }
+
     private static func resolvePlan(response: CodeAssistResponse, claims: TokenClaims) -> String? {
         if let planType = response.planInfo?.planType?.trimmedNonEmpty {
             return planType
+        }
+        if let paidTierName = response.paidTier?.name?.trimmedNonEmpty {
+            return paidTierName
         }
 
         switch (response.currentTier?.id?.trimmedNonEmpty, claims.hostedDomain) {

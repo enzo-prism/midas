@@ -6,8 +6,19 @@ extension AntigravityStatusProbe {
     func registeredDesktopSnapshot(expectedEmail: String?) async throws -> AntigravityStatusSnapshot? {
         let directory = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent(".gemini/antigravity/daemon", isDirectory: true)
-        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
-        for file in files where file.lastPathComponent.hasPrefix("hub_") && file.pathExtension == "json" {
+        let files = ((try? FileManager.default.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: [.contentModificationDateKey])) ?? [])
+            .filter { $0.lastPathComponent.hasPrefix("hub_") && $0.pathExtension == "json" }
+            .sorted { lhs, rhs in
+                let lhsDate = (try? lhs.resourceValues(forKeys: [.contentModificationDateKey])
+                    .contentModificationDate) ?? .distantPast
+                let rhsDate = (try? rhs.resourceValues(forKeys: [.contentModificationDateKey])
+                    .contentModificationDate) ?? .distantPast
+                if lhsDate != rhsDate { return lhsDate > rhsDate }
+                return lhs.lastPathComponent > rhs.lastPathComponent
+            }
+        for file in files {
             guard let data = try? Data(contentsOf: file),
                   let hub = try? JSONDecoder().decode(DesktopHub.self, from: data),
                   hub.pid > 0, (1...65535).contains(hub.httpsPort), !hub.csrfToken.isEmpty,

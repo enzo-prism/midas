@@ -6,6 +6,9 @@ extension UsageStore {
     private func clearProviderState(_ provider: UsageProvider) {
         self.refreshingProviders.remove(provider)
         self.snapshots.removeValue(forKey: provider)
+        if provider == .gemini {
+            self.geminiSnapshotStore?.store(nil)
+        }
         self.errors[provider] = nil
         self.lastSourceLabels.removeValue(forKey: provider)
         self.lastFetchAttempts.removeValue(forKey: provider)

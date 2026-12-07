@@ -1077,6 +1077,7 @@ public struct AntigravityStatusProbe: Sendable {
     static func fetchSnapshot(
         context: RequestContext,
         includeGeminiSummary: Bool = false,
+        summaryRetryDelayNanoseconds: UInt64 = 250_000_000,
         send: @escaping @Sendable (RequestPayload, AntigravityConnectionEndpoint, TimeInterval) async throws -> Data =
             sendRequest) async throws -> AntigravityStatusSnapshot
     {
@@ -1089,12 +1090,10 @@ public struct AntigravityStatusProbe: Sendable {
                 send: send,
                 parse: self.parseUserStatusResponse)
             if includeGeminiSummary {
-                let path = "/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary"
-                status.geminiQuotaSummary = try? await self.makeParsedRequest(
-                    payload: RequestPayload(path: path, body: self.defaultRequestBody()),
+                status.geminiQuotaSummary = await self.fetchGeminiQuotaSummaryWithRetry(
                     context: context,
-                    send: send,
-                    parse: { try JSONDecoder().decode(GeminiQuotaSummary.Envelope.self, from: $0).response })
+                    retryDelayNanoseconds: summaryRetryDelayNanoseconds,
+                    send: send)
             }
             return status
         } catch {
@@ -1106,6 +1105,45 @@ public struct AntigravityStatusProbe: Sendable {
                 send: send,
                 parse: self.parseCommandModelResponse)
         }
+    }
+
+    private static func fetchGeminiQuotaSummaryWithRetry(
+        context: RequestContext,
+        retryDelayNanoseconds: UInt64,
+        send: @escaping @Sendable (RequestPayload, AntigravityConnectionEndpoint, TimeInterval) async throws -> Data)
+        async -> GeminiQuotaSummary?
+    {
+        let path = "/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary"
+        let payload = RequestPayload(path: path, body: self.defaultRequestBody())
+        let first = try? await self.makeParsedRequest(
+            payload: payload,
+            context: context,
+            send: send,
+            parse: { try JSONDecoder().decode(GeminiQuotaSummary.Envelope.self, from: $0).response })
+        if first?.hasReading == true {
+            return first
+        }
+        guard !Task.isCancelled, context.timeoutForNextAttempt() != nil else {
+            return first
+        }
+        if retryDelayNanoseconds > 0 {
+            let maxSleep = context.deadline.map {
+                UInt64(max(0, $0.timeIntervalSinceNow * 0.5) * 1_000_000_000)
+            } ?? retryDelayNanoseconds
+            let delay = min(retryDelayNanoseconds, maxSleep)
+            if delay > 0 {
+                try? await Task.sleep(nanoseconds: delay)
+            }
+        }
+        guard !Task.isCancelled, context.timeoutForNextAttempt() != nil else {
+            return first
+        }
+        let second = try? await self.makeParsedRequest(
+            payload: payload,
+            context: context,
+            send: send,
+            parse: { try JSONDecoder().decode(GeminiQuotaSummary.Envelope.self, from: $0).response })
+        return second?.hasReading == true ? second : (second ?? first)
     }
 
     private static func makeRequest(
