@@ -52,6 +52,79 @@ struct MidasAnalyticsTests {
         #expect(report.projection(costs: true) == nil)
     }
 
+    @Test func providerFilterRecomputesChartsWithoutChangingCombinedData() {
+        let today = self.date("2026-03-02")
+        let report = MidasInsights(rows: [
+            self.row("2026-02-01", 10),
+            self.row("2026-03-01", 20),
+            self.row("2026-03-02", 7, provider: .claude, price: nil),
+        ], today: today)
+        let filtered = report.filtered(to: .codex)
+        #expect(filtered.revision != report.revision)
+        #expect(filtered.today == report.today)
+        #expect(filtered.providers == [.codex])
+        #expect(filtered.bucket(.lifetime, filtered.first).total.tokens == 30)
+        #expect(filtered.bucket(.day, today).total.tokens == nil)
+        #expect(filtered.compare(
+            .month,
+            start: self.date("2026-03-01"),
+            to: self.date("2026-02-01"),
+            costs: false).change == 1)
+        #expect(report.bucket(.lifetime, report.first).total.tokens == 37)
+        #expect(report.bucket(.month, self.date("2026-03-01")).total.partial)
+    }
+
+    @Test func missingTokensDoNotBecomeZeroOrDriveForecasts() {
+        let today = self.date("2026-03-04")
+        var rows = (1...3).map { self.row("2026-03-0\($0)", 10) }
+        rows.append(self.row("2026-02-01", 9))
+        rows.append(Row(
+            scope: Self.scope,
+            provider: .codex,
+            day: "2026-03-04",
+            tokens: nil,
+            estimate: 10,
+            billed: nil,
+            currency: "USD",
+            partial: false,
+            provenance: "listPriceEstimate",
+            updated: today,
+            models: []))
+        let report = MidasInsights(rows: rows, today: today)
+        let comparison = report.compare(
+            .month,
+            start: self.date("2026-03-01"),
+            to: self.date("2026-02-01"),
+            costs: false)
+        #expect(comparison.left.total.missingTokens)
+        #expect(comparison.left.total.tokens == 30)
+        #expect(comparison.change == nil)
+        #expect(report.projection(costs: false) == nil)
+        #expect(report.projection(costs: true) == 310)
+    }
+
+    @Test func dailyComparisonHonorsLengthGapsAndZero() {
+        let report = MidasInsights(rows: [
+            self.row("2026-02-01", 5), self.row("2026-02-03", 7),
+            self.row("2026-03-01", 12), self.row("2026-03-02", 0),
+            self.row("2026-03-29", 14, price: nil),
+        ], today: self.date("2026-04-01"))
+        func pairs(_ costs: Bool) -> [MidasInsights.DayPair] {
+            report.dayPairs(.month, comparison: report.compare(
+                .month,
+                start: self.date("2026-03-01"),
+                to: self.date("2026-02-01"),
+                costs: costs))
+        }
+        let days = pairs(false)
+        #expect(days.count == 31)
+        #expect(days[0].amount == 12 && days[0].baseline == 5)
+        #expect(days[1].amount == 0 && days[1].baseline == nil)
+        #expect(days[2].amount == nil && days[2].baseline == 7)
+        #expect(days[28].amount == 14 && days[28].baseline == nil)
+        #expect(pairs(true)[28].amount == nil)
+    }
+
     @Test func calendarAndLifetime() {
         let now = self.date("2026-01-01")
         let report = MidasInsights(rows: [
@@ -230,7 +303,7 @@ struct MidasAnalyticsTests {
         #expect(started.duration(to: .now) < .milliseconds(250))
     }
 
-    @Test @MainActor func renderAnalyticsWhenRequested() throws {
+    @Test @MainActor func renderAnalyticsWhenRequested() async throws {
         guard let output = ProcessInfo.processInfo.environment["MIDAS_ANALYTICS_PREVIEW"] else { return }
         try FileManager.default.createDirectory(atPath: output, withIntermediateDirectories: true)
         let suite = "analytics-\(UUID().uuidString)"
@@ -270,19 +343,30 @@ struct MidasAnalyticsTests {
         let report = MidasInsights(rows: rows, today: today)
         for (name, width, dark) in [
             ("narrow", 490, false),
+            ("explorer", 760, false),
+            ("focused", 490, true),
             ("dark", 805, true),
             ("light", 760, false),
             ("table", 470, false),
             ("value", 480, false),
             ("settings", 480, true),
         ] {
-            let size = NSSize(width: width + 48, height: 1140)
+            let size = NSSize(width: width + 48, height: 1420)
             let view = Group {
                 switch name {
-                case "table": MidasArchiveTable(report: report, select: { _ in })
+                case "explorer", "focused":
+                    MidasHistoryExplorer(
+                        report: report,
+                        store: store,
+                        scope: "Provider calendars",
+                        inspect: { _ in },
+                        table: .constant(false),
+                        selectedMonth: .constant(nil),
+                        provider: name == "focused" ? .codex : nil)
+                case "table": MidasArchiveTable(report: report, select: { _ in }, costs: .constant(false))
                 case "value": MidasValueView(report: report, store: store)
                 case "settings": MidasHistorySettings(store: store)
-                default: MidasDashboard(report: report, store: store, inspect: { _ in }, costs: dark)
+                default: MidasDashboard(report: report, store: store, inspect: { _ in }, costs: .constant(dark))
                 }
             }
             .defaultAppStorage(defaults)
@@ -300,7 +384,8 @@ struct MidasAnalyticsTests {
             window.contentView = hosting
             hosting.frame = NSRect(origin: .zero, size: size)
             hosting.layoutSubtreeIfNeeded()
-            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            try await Task.sleep(for: .milliseconds(name == "focused" ? 600 : 100))
+            hosting.layoutSubtreeIfNeeded()
             let bitmap = try #require(hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds))
             hosting.cacheDisplay(in: hosting.bounds, to: bitmap)
             let png = try #require(bitmap.representation(using: .png, properties: [:]))

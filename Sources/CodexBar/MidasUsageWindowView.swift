@@ -4,7 +4,7 @@ import SwiftUI
 /// Native sidebar navigation with a resizable workspace for usage and cost history.
 struct MidasUsageWindowView: View {
     private enum Destination: Hashable {
-        case overview, history, value, data
+        case overview, limits, history, value, data
         case provider(UsageProvider)
     }
 
@@ -30,16 +30,21 @@ struct MidasUsageWindowView: View {
                 if let provider = self.navigation.provider, self.providers.contains(provider) {
                     return .provider(provider)
                 }
+                if self.navigation.section == .limits { return .limits }
                 if self.navigation.section == .value { return .value }
                 if self.navigation.section == .data { return .data }
                 return self.navigation.showsHistory ? .history : .overview
             },
             set: { destination in
                 guard let destination else { return }
+                if destination == .limits {
+                    self.navigation.showLimits()
+                    return
+                }
                 self.navigation.showsHistory = destination == .history
                 self.navigation.section = destination == .value ? .value : destination == .data ? .data : .analytics
                 switch destination {
-                case .overview, .history, .value, .data: self.navigation.provider = nil
+                case .overview, .limits, .history, .value, .data: self.navigation.provider = nil
                 case let .provider(provider): self.navigation.provider = provider
                 }
             })
@@ -49,6 +54,7 @@ struct MidasUsageWindowView: View {
         if let provider = self.navigation.provider, self.providers.contains(provider) {
             return Self.providerName(provider)
         }
+        if self.navigation.section == .limits { return "Limits" }
         if self.navigation.section == .value { return "Subscription value" }
         if self.navigation.section == .data { return "History & alerts" }
         return self.navigation.showsHistory ? "Monthly history" : "Overview"
@@ -68,6 +74,16 @@ struct MidasUsageWindowView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     if let provider = self.navigation.provider, self.providers.contains(provider) {
                         self.providerContent(provider)
+                    } else if self.navigation.section == .limits {
+                        MidasLimitsView(
+                            limits: MidasLimits(
+                                providers: self.providers,
+                                presentation: self.presentation,
+                                accounts: self.actions.accountPresentations,
+                                hidePersonalInfo: self.settings.hidePersonalInfo),
+                            compact: false,
+                            refresh: self.actions.refresh,
+                            inspect: { self.selection.wrappedValue = .provider($0) })
                     } else if self.navigation.section == .data {
                         MidasHistorySettings(store: self.store)
                     } else if self.navigation.section == .value {
@@ -94,12 +110,11 @@ struct MidasUsageWindowView: View {
                     Button(action: self.actions.refresh) {
                         Label("Refresh usage", systemImage: "arrow.clockwise")
                     }
-                    .help("Refresh usage")
+                    .help("Refresh usage").keyboardShortcut("r", modifiers: .command)
                 }
             }
         }
         .navigationSplitViewStyle(.balanced)
-        .foregroundStyle(MidasTheme.text)
         .tint(MidasTheme.accent)
         .onAppear { self.store.analytics.update(store: self.store, force: true) }
         .frame(minWidth: 760, minHeight: 520)
@@ -117,6 +132,8 @@ struct MidasUsageWindowView: View {
             List(selection: self.selection) {
                 Label("Overview", systemImage: "square.grid.2x2")
                     .tag(Destination.overview)
+                Label("Limits", systemImage: "clock.arrow.circlepath")
+                    .tag(Destination.limits)
                 Label("Monthly history", systemImage: "chart.bar.xaxis")
                     .tag(Destination.history)
                 Label("Value", systemImage: "creditcard").tag(Destination.value)
@@ -157,29 +174,14 @@ struct MidasUsageWindowView: View {
                 Label(issue, systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
             }
             if let report = self.store.analytics.report, !report.rows.isEmpty {
-                HStack {
-                    Picker("View", selection: self.$table) {
-                        Label("Dashboard", systemImage: "chart.bar").tag(false)
-                        Label("Monthly table", systemImage: "tablecells").tag(true)
-                    }.labelsHidden().pickerStyle(.segmented).frame(width: 228)
-                    Spacer()
-                    Text(scope).font(.caption).foregroundStyle(.secondary)
-                }
-                if self.table {
-                    MidasArchiveTable(report: report) { date in
-                        self.table = false
-                        self.selectedMonth = date
-                    }
-                } else {
-                    MidasDashboard(
-                        report: report,
-                        store: self.store,
-                        inspect: { provider in
-                            self.navigation.provider = provider
-                        },
-                        selected: self.selectedMonth)
-                        .id(self.store.analytics.scopes)
-                }
+                MidasHistoryExplorer(
+                    report: report,
+                    store: self.store,
+                    scope: scope,
+                    inspect: { self.navigation.provider = $0 },
+                    table: self.$table,
+                    selectedMonth: self.$selectedMonth)
+                    .id(self.store.analytics.scopes)
             } else {
                 MidasCombinedHistoryView(
                     history: MidasCombinedHistory(sources: sources, displayTimeZone: self.store.midasDisplayTimeZone),

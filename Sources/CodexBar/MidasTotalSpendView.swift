@@ -6,6 +6,7 @@ struct MidasTotalSpendView: View {
     var periodLabel: String?
     var periodControl: AnyView?
     var compact = false
+    var openCoverage: (() -> Void)?
     @State private var showsCoverage = false
 
     private var total: MidasTotalSpend {
@@ -16,16 +17,27 @@ struct MidasTotalSpendView: View {
         let total = self.total
         VStack(alignment: .leading, spacing: self.compact ? 5 : 10) {
             HStack {
-                Text("AI Spend")
+                Text("Estimated API value")
                     .font(self.compact ? .system(size: 11, weight: .medium) : .callout)
                     .foregroundStyle(MidasTheme.secondaryText)
                     .help("Estimated AI token value at public API rates for the selected period.")
+                if total.hasIncompleteCoverage, !total.totals.isEmpty {
+                    if let openCoverage {
+                        Button(action: openCoverage) {
+                            Label("Partial", systemImage: "info.circle")
+                        }
+                        .buttonStyle(.plain).font(.caption).foregroundStyle(MidasTheme.accent)
+                        .help("Show estimate coverage")
+                    } else {
+                        Text("Partial").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 Spacer(minLength: 4)
                 if self.compact, let periodControl { periodControl }
             }
             if total.totals.isEmpty {
                 Text("—").font(.system(size: self.compact ? 34 : 44, weight: .semibold))
-                    .accessibilityLabel("AI Spend unavailable")
+                    .accessibilityLabel("Estimated API value unavailable")
             } else {
                 ForEach(total.totals) { currency in
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -88,6 +100,7 @@ struct MidasSpendCoverageView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(item.name).font(.caption.weight(.semibold))
                     Text(item.spend?.detail ?? item.spendUnavailableReason ?? "No dollar estimate available.")
+                    if let note = item.spend?.coverageNote { Text(note) }
                     if let cloud = item.cloudUsage { Text(cloud.coverage) }
                     if let spend = item.spend {
                         Text("Updated \(spend.updatedAt.formatted(date: .abbreviated, time: .shortened))")

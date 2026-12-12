@@ -28,6 +28,7 @@ final class MidasAirCoordinator: NSObject, NSPopoverDelegate, NSWindowDelegate {
         self.closePopover()
         guard let controller = self.controller else { return }
         self.anchor = button
+        self.navigation.section = .analytics
         // A status-item window can move between displays or be recreated during menu-bar updates.
         // Never reuse an AppKit presentation window that retains geometry from an earlier opening.
         self.popover.delegate = nil
@@ -110,6 +111,16 @@ final class MidasAirCoordinator: NSObject, NSPopoverDelegate, NSWindowDelegate {
     func showUsage(provider: UsageProvider?) {
         self.closePopoverIfShown()
         self.usageNavigation.showUsage(provider)
+        self.presentUsageWindow()
+    }
+
+    private func showLimits() {
+        self.closePopoverIfShown()
+        self.usageNavigation.showLimits()
+        self.presentUsageWindow()
+    }
+
+    private func presentUsageWindow() {
         if let window = self.usageWindow {
             NSApp.activate(ignoringOtherApps: true)
             window.makeKeyAndOrderFront(nil)
@@ -190,6 +201,7 @@ final class MidasAirCoordinator: NSObject, NSPopoverDelegate, NSWindowDelegate {
                 self?.closePopoverIfShown()
                 self?.controller?.quit()
             },
+            openLimits: { [weak self] in self?.showLimits() },
             checkForUpdates: { [weak self] in
                 self?.closePopoverIfShown()
                 self?.controller?.updater.checkForUpdates(nil)

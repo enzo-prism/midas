@@ -6,9 +6,15 @@ import Observation
 @Observable
 final class MidasNavigationState {
     var provider: UsageProvider?
-    enum Section { case analytics, value, data }
+    enum Section { case analytics, limits, value, data }
     var section: Section = .analytics
     var showsHistory = false
+
+    func showLimits() {
+        self.provider = nil
+        self.showsHistory = false
+        self.section = .limits
+    }
 
     func showUsage(_ provider: UsageProvider?) {
         self.provider = provider
@@ -24,6 +30,7 @@ struct MidasActions {
     let openUsage: (UsageProvider?) -> Void
     let legacyMenu: () -> Void
     let quit: () -> Void
+    var openLimits: () -> Void = {}
     var checkForUpdates: () -> Void = {}
     var accountPresentations: (UsageProvider) -> [MidasAccountPresentation] = { _ in [] }
     var menuBarAccountPresentations: (UsageProvider) -> [MidasAccountPresentation] = { _ in [] }
@@ -42,9 +49,13 @@ struct MidasQuotaMetric: Identifiable {
     var iconAssetName: String?
     /// A previous reading kept through a refresh that did not return one.
     var isLastKnown = false
+    /// Only actual rate windows participate in the reset schedule.
+    var rateWindow: RateWindow?
 
     var valueText: String {
-        self.statusText ?? "\(Int(self.remainingPercent.rounded()))% left"
+        if let statusText { return statusText }
+        if self.remainingPercent > 0, self.remainingPercent < 0.5 { return "<1% left" }
+        return "\(Int(self.remainingPercent.rounded()))% left"
     }
 
     var isExhausted: Bool {
@@ -62,6 +73,7 @@ struct MidasQuotaMetric: Identifiable {
         copy.statusText = self.statusText
         copy.iconAssetName = self.iconAssetName
         copy.isLastKnown = self.isLastKnown
+        copy.rateWindow = self.rateWindow
         return copy
     }
 
@@ -334,7 +346,8 @@ struct MidasProviderPresentation {
                         "Resets \(UsageFormatter.resetCountdownDescription(from: $0, now: Date()))"
                     } ?? session.resetDescription,
                     helpText: session.resetsAt?.formatted(date: .complete, time: .shortened),
-                    resetsAt: session.resetsAt), at: 0)
+                    resetsAt: session.resetsAt,
+                    rateWindow: session), at: 0)
             }
         }
         if provider == .claude {
@@ -349,10 +362,18 @@ struct MidasProviderPresentation {
         if provider == .cursor {
             quotaMetrics = MidasCursorLimits.arrange(quotaMetrics)
         }
-        // Named extra windows (Grok Bot, Cursor pools, model-only weekly limits) keep their reset dates.
-        for index in quotaMetrics.indices where quotaMetrics[index].resetsAt == nil {
-            quotaMetrics[index].resetsAt = snapshot?.extraRateWindows?
-                .first { $0.id == quotaMetrics[index].id }?.window.resetsAt
+        for index in quotaMetrics.indices {
+            let id = quotaMetrics[index].id
+            let window: RateWindow? = switch id {
+            case "primary": provider == .codex ? quotaMetrics[index].rateWindow : snapshot?.primary
+            case "secondary": snapshot?.secondary
+            case "tertiary": snapshot?.tertiary
+            default: snapshot?.extraRateWindows?.first { $0.id == id }?.window
+            }
+            if let window {
+                quotaMetrics[index].resetsAt = window.resetsAt
+                quotaMetrics[index].rateWindow = window
+            }
         }
         var hero: MidasQuotaMetric?
         if provider == .codex,
@@ -366,7 +387,8 @@ struct MidasProviderPresentation {
                 resetText: monthly ? quota.resetText
                     : card?.metrics.first(where: { $0.id == "secondary" })?.resetText ?? quota.resetText,
                 helpText: quota.helpText,
-                resetsAt: quota.resetsAt)
+                resetsAt: quota.resetsAt,
+                rateWindow: quota.rateWindow)
             if monthly {
                 // The API's monthly primary/secondary window is neither a session nor a weekly quota.
                 quotaMetrics.removeAll { $0.id == "primary" || $0.id == "secondary" }
@@ -374,15 +396,6 @@ struct MidasProviderPresentation {
         } else {
             // An unavailable reading (no percentage) never becomes the headline or menu-bar ring.
             hero = provider == .codex ? nil : quotaMetrics.first { $0.statusText == nil }
-        }
-        if provider != .codex {
-            for index in quotaMetrics.indices {
-                if quotaMetrics[index].id == "primary" { quotaMetrics[index].resetsAt = snapshot?.primary?.resetsAt }
-                if quotaMetrics[index]
-                    .id == "secondary" { quotaMetrics[index].resetsAt = snapshot?.secondary?.resetsAt }
-            }
-            if hero?.id == "primary" { hero?.resetsAt = snapshot?.primary?.resetsAt }
-            if hero?.id == "secondary" { hero?.resetsAt = snapshot?.secondary?.resetsAt }
         }
         // A provider's setup hint is not a measured balance or usage summary.
         let creditsText = card?.creditsText == ProviderDefaults.metadata[provider]?.creditsHint
@@ -796,6 +809,7 @@ enum MidasOrbitQuota {
                 "Resets \(UsageFormatter.resetCountdownDescription(from: $0, now: Date()))"
             } ?? window.resetDescription,
             helpText: window.resetsAt?.formatted(date: .complete, time: .shortened),
-            resetsAt: window.resetsAt)
+            resetsAt: window.resetsAt,
+            rateWindow: window)
     }
 }

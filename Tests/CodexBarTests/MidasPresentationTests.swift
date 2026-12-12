@@ -103,6 +103,15 @@ struct MidasPresentationTests {
         #expect(meta.metrics.isEmpty)
         #expect(meta.activityMetrics.map(\.id) == ["meta-activity-today", "meta-activity-week"])
         #expect(meta.activityMetrics.map(\.remainingPercent) == [75, 70])
+        let limits = MidasLimits(
+            providers: providers,
+            presentation: { provider in models.first { $0.provider == provider }! },
+            accounts: { $0 == .codex ? accounts : [] },
+            hidePersonalInfo: false)
+        #expect(limits.entries.count(where: { $0.id.provider == .codex }) == 4)
+        #expect(limits.entries.count(where: { $0.id.provider == .claude }) == 2)
+        #expect(limits.entries.contains { $0.id.window == MidasCursorLimits.cursorModelsID })
+        #expect(!limits.entries.contains { $0.id.provider == .meta })
         let totals = MidasTotalSpend(presentations: models)
         #expect(totals.hasIncompleteCoverage)
         let total = try #require(totals.totals.first)
@@ -259,6 +268,16 @@ struct MidasPresentationTests {
                     appearance: appearance,
                     output: output,
                     size: NSSize(width: MidasPanelLayout.width, height: overviewHeight))
+                if state == .healthy || state == .staleExhausted || state == .empty {
+                    navigation.showLimits()
+                    try self.export(
+                        panel,
+                        name: "limits-\(state.rawValue)",
+                        appearance: appearance,
+                        output: output,
+                        size: NSSize(width: MidasPanelLayout.width, height: overviewHeight))
+                    navigation.section = .analytics
+                }
                 guard state == .healthy else { continue }
                 try self.export(
                     panel,
@@ -303,7 +322,26 @@ struct MidasPresentationTests {
                     appearance: appearance,
                     output: output,
                     size: NSSize(width: 900, height: 640))
-                navigation.provider = .codex
+                navigation.showLimits()
+                try self.export(
+                    usage,
+                    name: "usage-limits",
+                    appearance: appearance,
+                    output: output,
+                    size: NSSize(width: 900, height: 640))
+                let narrow = MidasUsageWindowView(
+                    store: store,
+                    settings: settings,
+                    navigation: navigation,
+                    presentation: { models[$0]! },
+                    actions: actions)
+                try self.export(
+                    narrow,
+                    name: "usage-limits-narrow",
+                    appearance: appearance,
+                    output: output,
+                    size: NSSize(width: 760, height: 520))
+                navigation.showUsage(.codex)
                 try self.export(
                     usage,
                     name: "usage-codex",
@@ -360,38 +398,45 @@ struct MidasPresentationTests {
             quit: {},
             accountPresentations: { $0 == .codex ? accounts : [] })
         var usageWindow: NSWindow?
+        let presentWindow = {
+            if let usageWindow {
+                usageWindow.makeKeyAndOrderFront(nil)
+                return
+            }
+            let usage = MidasUsageWindowView(
+                store: store,
+                settings: settings,
+                navigation: usageNavigation,
+                presentation: { models[$0]! },
+                actions: usageActions)
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 940, height: 680),
+                styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                backing: .buffered,
+                defer: false)
+            window.title = "Midas Usage Design Preview"
+            window.identifier = NSUserInterfaceItemIdentifier("midas-usage-design-preview")
+            window.isReleasedWhenClosed = false
+            window.contentViewController = NSHostingController(rootView: usage)
+            window.contentMinSize = NSSize(width: 760, height: 520)
+            window.center()
+            usageWindow = window
+            window.makeKeyAndOrderFront(nil)
+        }
         let actions = MidasActions(
             refresh: {},
             settings: {},
             accounts: { _ in },
             openUsage: { provider in
-                usageNavigation.provider = provider
-                if let usageWindow {
-                    usageWindow.makeKeyAndOrderFront(nil)
-                    return
-                }
-                let usage = MidasUsageWindowView(
-                    store: store,
-                    settings: settings,
-                    navigation: usageNavigation,
-                    presentation: { models[$0]! },
-                    actions: usageActions)
-                let window = NSWindow(
-                    contentRect: NSRect(x: 0, y: 0, width: 940, height: 680),
-                    styleMask: [.titled, .closable, .miniaturizable, .resizable],
-                    backing: .buffered,
-                    defer: false)
-                window.title = "Midas Usage Design Preview"
-                window.identifier = NSUserInterfaceItemIdentifier("midas-usage-design-preview")
-                window.isReleasedWhenClosed = false
-                window.contentViewController = NSHostingController(rootView: usage)
-                window.contentMinSize = NSSize(width: 760, height: 520)
-                window.center()
-                usageWindow = window
-                window.makeKeyAndOrderFront(nil)
+                usageNavigation.showUsage(provider)
+                presentWindow()
             },
             legacyMenu: {},
             quit: {},
+            openLimits: {
+                usageNavigation.showLimits()
+                presentWindow()
+            },
             accountPresentations: { $0 == .codex ? accounts : [] })
         let navigation = MidasNavigationState()
         let height = MidasPanelLayout.height(providerCount: providers.count, availableHeight: 900)
@@ -536,9 +581,18 @@ struct MidasPresentationTests {
                 updatedAt: Date(timeIntervalSince1970: 1_792_238_400))
         }
         func metric(_ used: Double, _ minutes: Int, _ reset: String) -> RateWindow {
-            RateWindow(usedPercent: used, windowMinutes: minutes, resetsAt: nil, resetDescription: reset)
+            let hours: Double = switch minutes {
+            case 300: provider == .claude ? 0.4 : (accountIndex == 0 ? 2.2 : 3.5)
+            case 10080: provider == .cursor ? 72 : (accountIndex == 0 ? 52 : 104)
+            default: 288
+            }
+            return RateWindow(
+                usedPercent: used,
+                windowMinutes: minutes,
+                resetsAt: Date().addingTimeInterval(hours * 3600),
+                resetDescription: reset)
         }
-        let primary = metric(exhausted ? 100 : 15, 300, "Resets in 2h 10m")
+        let primary = metric(exhausted ? 100 : (provider == .claude ? 94 : 15), 300, "Resets in 2h 10m")
         let weekly = metric(exhausted ? 100 : (accountIndex == 0 ? 28 : 54), 10080, "Resets in 2d 4h")
         let extras: [NamedRateWindow]? = provider == .cursor ? [
             .init(
@@ -558,7 +612,7 @@ struct MidasPresentationTests {
             primary: provider == .cursor ? metric(exhausted ? 98 : 30, 43200, "Resets in 12d") : primary,
             secondary: provider == .cursor ? nil : weekly,
             extraRateWindows: extras,
-            updatedAt: Date(timeIntervalSince1970: 1_792_238_400),
+            updatedAt: Date(),
             identity: ProviderIdentitySnapshot(
                 providerID: provider,
                 accountEmail: "fixture-\(accountIndex)@example.com",
@@ -570,7 +624,7 @@ struct MidasPresentationTests {
         _ provider: UsageProvider, state: PreviewState, accountIndex: Int = 0, includesSpend: Bool = true) throws
         -> MidasProviderPresentation
     {
-        let now = Date(timeIntervalSince1970: 1_792_238_400)
+        let now = Date()
         let snapshot = self.previewSnapshot(provider, state: state, accountIndex: accountIndex)
         let amount = switch provider {
         case .codex: 128.42

@@ -18,6 +18,23 @@ Settings. **Set up later** returns to the menu bar; **Continue setup** remembers
 including after restarting. Optional account names, connection help, and estimate settings
 remain collapsed until needed. Privacy mode hides account identities in setup.
 
+## Checking the next reset
+
+Choose **Limits** in the menu bar panel. Sort by **Next reset**, **Least left**, or **Most left**.
+Each row belongs to one account and one limit. A session can reset while a weekly limit still
+applies. Select a row for provider details. This never changes the account used by your tools.
+
+Choose **Open limits** to compare accounts in the larger Usage window. Press Command–F to
+filter by provider, displayed account name or limit. **Even pace** divides the remaining
+percentage of the original allowance across the time left. For example, 30% remaining over
+three days gives 10% of the allowance per day. This assumes equal use. For windows under a
+day Midas shows an hourly rate, and under an hour it omits the rate. Unknown durations or
+reset dates also leave the rate blank.
+
+Reset times use your Mac’s clock. Old readings, connection errors and passed resets appear
+under **Last known** until refreshed. Midas never assumes an allowance has refilled.
+Activity estimates, trial expirations, gradual refills and saved reset credits stay separate.
+
 ## Accounts, computers, and estimates
 
 - **Account labels:** open **Settings → Providers**, select Codex or another provider with
@@ -208,10 +225,20 @@ Open **Monthly history** from the main Midas panel or the Usage window sidebar. 
 monthly totals** in Overview opens the same view. Browsing history leaves the menu bar’s
 spend period unchanged.
 
+Select a provider above the charts to filter the dashboard and monthly table together.
+**All providers** restores combined history. Changing the filter leaves your accounts,
+notifications, budget and menu bar totals alone. The token or USD selection follows you
+between these views.
+
 In **Dashboard**, click a bar or use Command–Left and Command–Right to move between periods.
 Choose **Day**, **Week** (Monday start), **Month**, **Quarter**, **Year**, or **All**. Click the
 comparison date to choose a previous period, a year earlier (52 weeks for a weekly comparison),
 or another earlier period. The largest matched change uses providers observed on both sides.
+For weeks and months, the paired bars compare daily amounts in the selected period and
+the comparison period. Hover for both values or click to inspect the selected period’s day.
+A missing or partial reading leaves a gap. Incomplete token counts stay labeled and do not
+feed token projections or percentage changes for the affected totals.
+
 Select a calendar square to inspect a day. Gray means recorded zero and blank means unavailable.
 
 The monthly projection uses the daily average including today so far. It requires at least four

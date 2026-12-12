@@ -55,12 +55,18 @@ struct MidasInsights: Sendable {
         let tokens: Int?
         let usd: Double?
         let partial: Bool
+        let missingTokens: Bool
         let days: Int
         init(_ rows: [Row]) {
             self.tokens = MidasMonthlySpend.sum(rows.map(\.tokens))
             self.usd = MidasMonthlySpend.sum(rows.map(\.estimate))
-            self.partial = rows.contains(where: \.partial)
+            self.partial = rows.contains { $0.partial || $0.estimate == nil }
+            self.missingTokens = rows.contains { $0.tokens == nil }
             self.days = Set(rows.map(\.day)).count
+        }
+
+        func incomplete(_ costs: Bool) -> Bool {
+            costs ? self.partial : self.missingTokens
         }
 
         func value(_ cost: Bool) -> Double? {
@@ -89,7 +95,7 @@ struct MidasInsights: Sendable {
         let costs: Bool
         var difference: Double? {
             guard let a = self.left.total.value(self.costs), let b = self.right.total.value(self.costs),
-                  !self.costs || (!self.left.total.partial && !self.right.total.partial) else { return nil }
+                  !self.left.total.incomplete(self.costs), !self.right.total.incomplete(self.costs) else { return nil }
             return a - b
         }
 
@@ -109,6 +115,7 @@ struct MidasInsights: Sendable {
         }
     }
 
+    let revision = UUID()
     let today: Date
     let rows: [Row]
     let bills: [Row]
@@ -155,10 +162,14 @@ struct MidasInsights: Sendable {
         self.dates = dates
         var best: [Bool: Bucket] = [:]
         for cost in [true, false] {
-            best[cost] = groups[.day]?.values.filter { $0.total.value(cost) != nil && (!cost || !$0.total.partial) }
+            best[cost] = groups[.day]?.values.filter { $0.total.value(cost) != nil && !$0.total.incomplete(cost) }
                 .max { ($0.total.value(cost) ?? 0) < ($1.total.value(cost) ?? 0) }
         }
         self.bestDay = best
+    }
+
+    func filtered(to provider: UsageProvider) -> Self {
+        Self(rows: self.rows.filter { $0.provider == provider }, today: self.today)
     }
 
     static func key(_ date: Date) -> String {
@@ -201,7 +212,7 @@ struct MidasInsights: Sendable {
         let days = Int(self.today.timeIntervalSince(start) / 86400) + 1
         let length = MidasDayKey.calendar.range(of: .day, in: .month, for: start)?.count ?? 0
         guard days >= 4, days < length, month.total.days == days,
-              !costs || !month.total.partial, let value = month.total.value(costs),
+              !month.total.incomplete(costs), let value = month.total.value(costs),
               month.parts.values.allSatisfy({ $0.days == days && $0.value(costs) != nil }) else { return nil }
         let projection = value / Double(days) * Double(length)
         return projection.isFinite ? projection : nil
@@ -211,7 +222,7 @@ struct MidasInsights: Sendable {
         let yesterday = Period.day.advance(self.today, by: -1)
         func value(_ date: Date) -> Double? {
             let totals = self.bucket(.day, date).total
-            return costs && totals.partial ? nil : totals.value(costs)
+            return totals.incomplete(costs) ? nil : totals.value(costs)
         }
         let recent = (1...14).compactMap { value(Period.day.advance(yesterday, by: -$0)) }
         guard recent.count >= 7, let amount = value(yesterday) else { return nil }

@@ -4,7 +4,8 @@ import SwiftUI
 struct MidasArchiveTable: View {
     let report: MidasInsights
     let select: (Date) -> Void
-    @State private var costs = false
+    @Binding var costs: Bool
+    var provider: UsageProvider?
     @State private var expanded: Date?
     private typealias Style = MidasChartStyle
 
@@ -13,7 +14,7 @@ struct MidasArchiveTable: View {
         let peak = months.compactMap { self.report.bucket(.month, $0).total.value(self.costs) }.max() ?? 0
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Combined usage").font(.title2.bold())
+                Text(self.provider.map(Style.name) ?? "Combined usage").font(.title2.bold())
                 Spacer()
                 Picker("Compare", selection: self.$costs) {
                     Text("Tokens").tag(false)
@@ -63,14 +64,16 @@ struct MidasArchiveTable: View {
             }
             Text(
                 "Current month compares matching days. * Coverage differs or is incomplete. "
-                    + "† Partial pricing. A dash means a value or comparison is unavailable.")
+                    + "† Partial total. A dash means a value or comparison is unavailable.")
                 .font(.caption).foregroundStyle(.secondary)
         }.lineLimit(2).minimumScaleFactor(0.75).monospacedDigit().midasCard()
     }
 
     private func values(_ total: MidasInsights.Totals) -> some View {
         Group {
-            Text(total.tokens?.formatted() ?? "—").frame(width: 108, alignment: .trailing)
+            Text((total.tokens?.formatted() ?? "—") + (total.missingTokens && total.tokens != nil ? "†" : "")).frame(
+                width: 108,
+                alignment: .trailing)
             Text(Style.number(total.usd, costs: true) + (total.partial && total.usd != nil ? "†" : ""))
                 .frame(width: 96, alignment: .trailing)
         }.lineLimit(1).minimumScaleFactor(0.66)

@@ -1,5 +1,17 @@
 # Changelog
 
+## Midas 0.55.0 — December 12, 2026
+
+- **Find the next reset.** Open Limits in the menu bar to sort account limits by reset time or
+  remaining percentage. Open the larger window to filter accounts and see an even pace per hour
+  or day. Old readings and passed resets stay separate until a refresh confirms the balance.
+- **Compare daily usage.** Filter the dashboard and monthly table by provider. Compare weeks
+  and months day by day, then choose a day to inspect its usage.
+- **Spot gaps.** Partial estimates link to coverage details. Missing token counts no longer
+  drive projections or percentage changes for affected totals.
+- **Reduce repeated work.** Resolve accounts once per provider detail update and keep activity
+  calendar hover changes local.
+
 ## Midas 0.54.0 — December 11, 2026
 
 - **See what changed.** Monthly history now opens a dashboard with a stacked provider chart,

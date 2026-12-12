@@ -57,15 +57,7 @@ struct MidasActivityGrid: View {
         let week = MidasInsights.Period.week.start(self.report.today)
         let peak = self.report.bestDay[self.costs]?.total.value(self.costs) ?? 0
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Activity").font(.headline)
-                Spacer()
-                if let hover {
-                    Text(self.label(hover))
-                } else {
-                    Text("Last 26 weeks").foregroundStyle(.secondary)
-                }
-            }
+            MidasActivityHeader(hover: self.$hover, label: self.label)
             HStack(spacing: 4) {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(0..<7, id: \.self) { index in
@@ -95,17 +87,58 @@ struct MidasActivityGrid: View {
     private func cell(_ date: Date, peak: Double) -> some View {
         let value = self.report.groups[.day]?[date]?.total.value(self.costs)
         let intensity = min(1, sqrt((value ?? 0) / max(peak, 0.0001)))
-        return Button { self.select(date) } label: {
+        return MidasActivityCell(
+            date: date,
+            value: value,
+            intensity: intensity,
+            label: self.label(date),
+            hover: self.$hover,
+            select: self.select)
+    }
+}
+
+/// A pointer move invalidates the header and the touched cells, without formatting all 182 dates again.
+private struct MidasActivityHeader: View {
+    @Binding var hover: Date?
+    let label: (Date) -> String
+
+    var body: some View {
+        HStack {
+            Text("Activity").font(.headline)
+            Spacer()
+            if let hover {
+                Text(self.label(hover))
+            } else {
+                Text("Last 26 weeks").foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+private struct MidasActivityCell: View {
+    let date: Date
+    let value: Double?
+    let intensity: Double
+    let label: String
+    @Binding var hover: Date?
+    let select: (Date) -> Void
+    @State private var highlighted = false
+
+    var body: some View {
+        Button { self.select(self.date) } label: {
             RoundedRectangle(cornerRadius: 3)
-                .fill(value == nil ? Color.clear : value == 0 ? Color.gray.opacity(0.25) :
-                    Color.teal.opacity(0.18 + intensity * 0.82))
+                .fill(self.value == nil ? Color.clear : self.value == 0 ? Color.gray.opacity(0.25) :
+                    Color.teal.opacity(0.18 + self.intensity * 0.82))
                 .overlay(RoundedRectangle(cornerRadius: 3)
-                    .strokeBorder(.primary.opacity(self.hover == date ? 0.85 : 0.08)))
+                    .strokeBorder(.primary.opacity(self.highlighted ? 0.85 : 0.08)))
                 .frame(height: 13)
         }.buttonStyle(.plain)
-            .accessibilityLabel(self.label(date))
-            .disabled(value == nil)
-            .onHover { self.hover = $0 ? date : nil }
+            .accessibilityLabel(self.label)
+            .disabled(self.value == nil)
+            .onHover { inside in
+                self.highlighted = inside
+                if inside { self.hover = self.date } else if self.hover == self.date { self.hover = nil }
+            }
     }
 }
 
@@ -125,6 +158,8 @@ struct MidasPulse: View {
             start: month,
             to: MidasInsights.Period.month.advance(month, by: -1),
             costs: false)
+        let monthly = self.report.bucket(.month, month).total
+        let change = comparison.change.map { " · " + MidasChartStyle.percent($0) + (comparison.limited ? "*" : "") }
         return Button(action: self.open) {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
@@ -132,16 +167,15 @@ struct MidasPulse: View {
                     let spend = self.hideSpend ? "" : " · " + MidasChartStyle.number(
                         today?.usd,
                         costs: true,
-                        compact: true) + " est."
+                        compact: true) + (today?.partial == true ? " partial" : " est.")
                     Text("Today · " + MidasChartStyle.number(
                         today?.tokens.map(Double.init),
                         costs: false,
-                        compact: true) + " tokens" + spend).font(.callout.weight(.medium))
+                        compact: true) + (today?.missingTokens == true ? " tokens · partial" : " tokens") + spend)
+                        .font(.callout.weight(.medium))
                     Text("Month · " + MidasChartStyle.number(
-                        self.report.bucket(.month, month).total.value(false),
-                        costs: false,
-                        compact: true) + " tokens · " + MidasChartStyle
-                        .percent(comparison.change) + (comparison.limited ? "*" : ""))
+                        monthly.value(false), costs: false, compact: true)
+                        + " tokens" + (monthly.missingTokens ? " · partial" : change ?? ""))
                         .font(.caption).foregroundStyle(.secondary)
                 }.lineLimit(1).minimumScaleFactor(0.75)
                 Spacer()

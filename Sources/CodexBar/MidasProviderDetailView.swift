@@ -6,15 +6,6 @@ struct MidasProviderDetailView: View {
     let actions: MidasActions
     var showsOpenUsage = true
 
-    private var accounts: [MidasAccountPresentation] {
-        self.actions.accountPresentations(self.presentation.provider)
-    }
-
-    private var usagePresentation: MidasProviderPresentation {
-        guard self.presentation.provider == .codex, self.accounts.count == 1 else { return self.presentation }
-        return self.accounts[0].presentation
-    }
-
     var body: some View {
         if let spark = self.presentation.dgxSpark {
             MidasDGXSparkDetailView(
@@ -22,11 +13,28 @@ struct MidasProviderDetailView: View {
                 actions: self.actions,
                 isRefreshing: self.presentation.isRefreshing)
         } else {
-            self.cloudProviderDetail
+            MidasCloudProviderDetail(
+                presentation: self.presentation,
+                actions: self.actions,
+                showsOpenUsage: self.showsOpenUsage,
+                accounts: self.actions.accountPresentations(self.presentation.provider))
         }
     }
+}
 
-    private var cloudProviderDetail: some View {
+/// Resolve the scoped account models once per detail update, including expanded disclosures.
+private struct MidasCloudProviderDetail: View {
+    let presentation: MidasProviderPresentation
+    let actions: MidasActions
+    let showsOpenUsage: Bool
+    let accounts: [MidasAccountPresentation]
+
+    private var usagePresentation: MidasProviderPresentation {
+        guard self.presentation.provider == .codex, self.accounts.count == 1 else { return self.presentation }
+        return self.accounts[0].presentation
+    }
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             self.identity
             self.spendHeadline

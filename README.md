@@ -32,6 +32,13 @@ Midas 0.37.0 adopts data written by earlier Midas builds (which still used the C
 on first launch, without touching an upstream CodexBar install on the same Mac. See
 [the changelog](CHANGELOG.md) for the one-time manual update step.
 
+## Midas 0.55.0 — Account limits and daily comparisons
+
+Choose **Limits** in the menu bar to see upcoming resets and compare remaining allowances.
+**Open limits** adds search and an even-use pace per hour or day. In **Monthly history**,
+select a provider to filter both views, or choose a day in a weekly or monthly comparison
+to inspect it. See [the setup guide](docs/MIDAS_SETUP.md#checking-the-next-reset).
+
 ## Midas 0.54.0 — Usage history and subscription value
 
 Open **Monthly history → Monthly table** for one row per month across providers. Expand a row

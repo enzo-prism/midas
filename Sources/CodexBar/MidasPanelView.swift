@@ -41,6 +41,20 @@ struct MidasPanelView: View {
                         .padding(16)
                 }
                 .id(provider)
+            } else if self.navigation.section == .limits {
+                Divider()
+                ScrollView {
+                    MidasLimitsView(
+                        limits: MidasLimits(
+                            providers: self.providers,
+                            presentation: self.presentation,
+                            accounts: self.actions.accountPresentations,
+                            hidePersonalInfo: self.settings.hidePersonalInfo),
+                        compact: true,
+                        refresh: self.actions.refresh,
+                        inspect: { self.navigation.provider = $0 })
+                        .padding(.horizontal, 16).padding(.vertical, 10)
+                }
             } else {
                 let providers = self.providers
                 let totalProviders = self.store.midasProvidersForTotalDisplay()
@@ -54,7 +68,8 @@ struct MidasPanelView: View {
                     periodLabel: MidasSpendPeriod(selection: self.settings.midasSpendPeriodSelection)
                         .label(reportingTimeZone: self.store.midasDisplayTimeZone),
                     periodControl: AnyView(MidasSpendPeriodControl(settings: self.settings, store: self.store)),
-                    compact: true)
+                    compact: true,
+                    openCoverage: { self.infoPage = .coverage })
                     .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 12)
                 if let report = self.store.analytics.report, !report.rows.isEmpty {
                     MidasPulse(report: report, hideSpend: self.settings.midasMenuBarHideSpend) {
@@ -93,24 +108,31 @@ struct MidasPanelView: View {
                         .frame(width: 28, height: 28)
                 }
                 .buttonStyle(.borderless)
-                .help("Back to overview").accessibilityLabel("Back to overview")
+                .help("Back").accessibilityLabel("Back")
                 .keyboardShortcut("[", modifiers: .command)
             } else {
                 Image(systemName: "crown.fill")
                     .foregroundStyle(MidasTheme.accent)
                     .accessibilityHidden(true)
             }
-            Text("Midas").font(.headline)
-            Spacer(minLength: 8)
+            if self.navigation.provider == nil, self.infoPage == nil {
+                Picker("Midas", selection: self.$navigation.section) {
+                    Text("Usage").tag(MidasNavigationState.Section.analytics)
+                    Text("Limits").tag(MidasNavigationState.Section.limits)
+                }.labelsHidden().pickerStyle(.segmented).controlSize(.small).fixedSize()
+            } else {
+                Text("Midas").font(.headline)
+            }
+            Spacer(minLength: 4)
             MidasNavigationGlass(forceOpaque: self.opaqueNavigation) {
                 HStack(spacing: 0) {
                     Button(action: self.actions.refresh) {
-                        Image(systemName: "arrow.clockwise").frame(width: 28, height: 28)
+                        Image(systemName: "arrow.clockwise").foregroundStyle(.primary).frame(width: 28, height: 28)
                     }
                     .help("Refresh usage").accessibilityLabel("Refresh usage")
                     .keyboardShortcut("r", modifiers: .command)
                     Button(action: self.actions.settings) {
-                        Image(systemName: "gearshape").frame(width: 28, height: 28)
+                        Image(systemName: "gearshape").foregroundStyle(.primary).frame(width: 28, height: 28)
                     }
                     .help("Settings").accessibilityLabel("Settings")
                     .keyboardShortcut(",", modifiers: .command)
@@ -240,15 +262,22 @@ struct MidasPanelView: View {
             .help("Usage scope and sync status")
             .accessibilityLabel("Usage scope: \(self.syncPresentation.title). Show sync status")
             Spacer(minLength: 4)
-            Button { self.actions.openUsage(self.navigation.provider) } label: {
-                Label(
-                    self.navigation.provider == nil ? "Monthly history" : "Spend history",
-                    systemImage: "chart.bar.xaxis")
-                    .font(.system(size: 11, weight: .medium))
-                    .frame(minHeight: 24)
+            if self.navigation.section == .limits, self.navigation.provider == nil, self.infoPage == nil {
+                Button(action: self.actions.openLimits) {
+                    Label("Open limits", systemImage: "arrow.up.right.square")
+                        .font(.system(size: 11, weight: .medium)).frame(minHeight: 24)
+                }.buttonStyle(.borderless).help("Open limits in the Usage window")
+            } else {
+                Button { self.actions.openUsage(self.navigation.provider) } label: {
+                    Label(
+                        self.navigation.provider == nil ? "Monthly history" : "Spend history",
+                        systemImage: "chart.bar.xaxis")
+                        .font(.system(size: 11, weight: .medium))
+                        .frame(minHeight: 24)
+                }
+                .buttonStyle(.borderless)
+                .help("Open usage and spend history")
             }
-            .buttonStyle(.borderless)
-            .help("Open usage and spend history")
         }
         .controlSize(.small)
         .frame(minHeight: 22)

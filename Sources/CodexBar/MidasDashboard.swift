@@ -10,11 +10,13 @@ struct MidasDashboard: View {
     @State var period: Period = .month
     @State var selected: Date?
     @State var baseline: Date?
-    @State var costs = false
+    @Binding var costs: Bool
     @State var detail: UsageProvider?
 
     private var date: Date {
-        self.period == .lifetime ? self.report.first : self.selected ?? self.period.start(self.report.today)
+        if self.period == .lifetime { return self.report.first }
+        let today = self.period.start(self.report.today)
+        return min(today, max(self.period.start(self.report.first), self.selected ?? today))
     }
 
     var body: some View {
@@ -51,6 +53,7 @@ struct MidasDashboard: View {
                 .font(.caption).foregroundStyle(.secondary)
         }
         .monospacedDigit()
+        .onChange(of: self.report.providers) { self.detail = nil }
     }
 
     private var controls: some View {
@@ -96,7 +99,8 @@ struct MidasDashboard: View {
                 Text(Style.number(current.total.value(self.costs), costs: self.costs))
                     .font(.system(size: 36, weight: .semibold, design: .rounded))
                     .textSelection(.enabled).lineLimit(1).minimumScaleFactor(0.65)
-                Text(self.costs ? (current.total.partial ? "partial estimate" : "estimated USD") : "tokens")
+                Text(self.costs ? (current.total.partial ? "partial estimate" : "estimated USD") :
+                    (current.total.missingTokens ? "tokens · partial" : "tokens"))
                     .foregroundStyle(.secondary)
             }
             if current.rows.isEmpty {
@@ -132,7 +136,7 @@ struct MidasDashboard: View {
         let total = bucket.total
         return HStack {
             self.stat(
-                self.costs ? "Tokens" : "Est. USD" + (total.partial ? " · partial" : ""),
+                (self.costs ? "Tokens" : "Est. USD") + (total.incomplete(!self.costs) ? " · partial" : ""),
                 Style.number(total.value(!self.costs), costs: !self.costs, compact: true))
             Spacer()
             self.stat("Recorded days", String(total.days))
@@ -189,9 +193,17 @@ struct MidasDashboard: View {
             if let ordinal = c.matchedDays {
                 Text("To date · through day \(ordinal) of each period")
             }
+            if self.period == .month || self.period == .week, !c.left.rows.isEmpty, !c.right.rows.isEmpty {
+                MidasDailyComparison(
+                    pairs: self.report.dayPairs(self.period, comparison: c),
+                    costs: self.costs,
+                    current: self.period.label(c.left.id),
+                    previous: self.period.label(c.right.id))
+                { self.choose(.day, date: $0) }
+            }
             if c.difference == nil {
                 Text("Comparison unavailable. One period has missing records or prices.")
-            } else if let (provider, delta) = c.driver {
+            } else if self.report.providers.count > 1, let (provider, delta) = c.driver {
                 Label(
                     "\(Style.name(provider)) had the largest matched provider change, "
                         + "\(delta > 0 ? "up" : "down") \(Style.number(abs(delta), costs: self.costs, compact: true)).",
@@ -228,7 +240,7 @@ struct MidasDashboard: View {
                         Spacer(minLength: 0)
                         Text(Style
                             .number(value, costs: self.costs, compact: true) +
-                            (self.costs && part?.partial == true ? "†" : ""))
+                            (part?.incomplete(self.costs) == true ? "†" : ""))
                             .frame(width: 112, alignment: .trailing)
                         Text(value == nil || current.total.value(self.costs) == 0 ? "—" :
                             share.formatted(.percent.precision(.fractionLength(0))))
@@ -249,14 +261,14 @@ struct MidasDashboard: View {
                         chooseDay: { self.choose(.day, date: $0) })
                 }
             }
-            if self.costs,
-               current.total.partial { Text("† Partial estimate. Share uses available estimates.").font(.caption) }
+            if current.total
+                .incomplete(self.costs) { Text("† Partial total. Share uses available records.").font(.caption) }
         }.midasCard()
     }
 
     private func delta(_ left: MidasInsights.Totals?, _ right: MidasInsights.Totals?) -> String {
         guard let left, let right, let a = left.value(self.costs), let b = right.value(self.costs), b > 0,
-              !self.costs || !(left.partial || right.partial) else { return "—" }
+              !left.incomplete(self.costs), !right.incomplete(self.costs) else { return "—" }
         return Style.percent((a - b) / b)
     }
 }

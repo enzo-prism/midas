@@ -58,7 +58,8 @@ struct MidasTrendChart: View {
         let peak = bars.compactMap { $0.total.value(self.costs) }.max() ?? 0
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(self.period == .lifetime ? "By year" : "Provider mix")
+                Text(self.period == .lifetime ? "By year" :
+                    self.report.providers.count == 1 ? Style.name(self.report.providers[0]) : "Provider mix")
                     .font(.headline)
                 Spacer()
                 if let hover {
