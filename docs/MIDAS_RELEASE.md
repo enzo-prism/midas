@@ -4,6 +4,28 @@ Midas releases belong exclusively to [enzo-prism/midas](https://github.com/enzo-
 The inherited `.mac-release.env`, `Scripts/release.sh`, and `Scripts/sign-and-notarize.sh` target
 upstream CodexBar and must not be used unchanged to publish this fork.
 
+## 0.53.0 — Monthly usage across providers
+
+[0.53.0, build 147](https://github.com/enzo-prism/midas/releases/tag/v0.53.0-midas.1)
+ships from `e5bff438`. Monthly history combines recorded tokens and estimated API spend across
+providers, compares the current month through matching days, and flags gaps and missing pricing.
+The provider view adds calendar-month filtering and lazy daily rows.
+
+Local verification included light, dark, and narrow native fixtures, expanding and collapsing
+months, and switching metrics. All 4,767 Swift tests passed serially after a timing-sensitive
+animation failure in parallel. The release rerun passed 101 focused tests and `make check`.
+
+Apple accepted submission `8131acb7-4e08-4ce8-b63e-07a14747b1bd`. The executable and dSYM share arm64
+UUID `C660FD0F-2071-3CB7-8C2D-1B99676B4349`. Developer ID, stapling, Gatekeeper, and the Sparkle key
+and signatures verified. Draft and unauthenticated public downloads matched all local checksums.
+Both latest feeds matched their signed originals. The app archive SHA-256 is
+`f7cc89ad647328d2fc32514a16dce645d19ceff0013a92e42dd64b455106a98d`.
+
+The Mac Studio runs the verified public bundle in Applications. The previous 0.52.2 installation
+and three 0.52.1 build copies went to the Trash. Site commit `1a7888d` reached production on
+midas-ai.dev. All 50 local browser tests passed after isolating the development analytics script.
+The 46 production checks excluded the analytics spec. The live download matched the signed ZIP.
+
 ## 0.52.2 changes: Reliable Gemini rolling usage
 
 Gemini usage could drop its rolling 5-hour and weekly pools or fall back to fake 100%-left model rows
