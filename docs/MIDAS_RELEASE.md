@@ -4,6 +4,34 @@ Midas releases belong exclusively to [enzo-prism/midas](https://github.com/enzo-
 The inherited `.mac-release.env`, `Scripts/release.sh`, and `Scripts/sign-and-notarize.sh` target
 upstream CodexBar and must not be used unchanged to publish this fork.
 
+## 0.54.0 — Usage dashboard and local history
+
+[0.54.0, build 148](https://github.com/enzo-prism/midas/releases/tag/v0.54.0-midas.1)
+ships from `4819e8d9`. See [setup](MIDAS_SETUP.md#comparing-months) for comparison
+rules, source coverage, local attribution, retention, and encrypted backup behavior.
+
+The final source passed `make check` with zero lint violations across 1,336 files.
+Two serial Swift runs succeeded. The full suite listed 4,780 tests, with 4,778 executed
+and two gated tests skipped per run. We then ran the large-history integration separately
+with the shipped Python 3.12 runtime. It passed with two 75,000-record histories, a lost
+commit response, and cache restore. The live Codex account probe stayed off.
+The standalone Python suite passed 111 tests with 11 skips. A separate focused run
+passed 262 tests with the large integration initially gated. Native fixtures covered light and dark appearance,
+the narrow dashboard, monthly table, plan entry, and archive settings.
+
+Apple accepted submission `9e55dcb9-698c-489d-b948-be4936b57337`. The arm64 executable and dSYM
+share UUID `607DE201-4529-3DBD-9A02-ED638811FA5F`. Developer ID, hardened runtime, ticket,
+Gatekeeper, and Sparkle signatures verified. All five draft and unauthenticated public assets
+matched local files, including both signed XML feeds through their latest URLs.
+The app ZIP SHA-256 is `995c886633d5f2deda00ba99a3c35081a2b407ca625469bac15e2965fd492cc7`.
+
+The Mac Studio runs the verified public bundle from Applications. A read-only SQLite
+integrity check passed. Daily token counts and estimates for the full widget overlap
+matched the local archive. Keep checking the overlap after sync and account changes.
+Site commit `2b7340b` reached production on midas-ai.dev. All 50 local and 46 production
+browser tests passed. Production excluded the analytics spec. The live link delivered the
+same signed archive.
+
 ## 0.53.0 — Monthly usage across providers
 
 [0.53.0, build 147](https://github.com/enzo-prism/midas/releases/tag/v0.53.0-midas.1)
