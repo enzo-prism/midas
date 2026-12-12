@@ -109,7 +109,7 @@ final class MidasAirCoordinator: NSObject, NSPopoverDelegate, NSWindowDelegate {
 
     func showUsage(provider: UsageProvider?) {
         self.closePopoverIfShown()
-        self.usageNavigation.provider = provider
+        self.usageNavigation.showUsage(provider)
         if let window = self.usageWindow {
             NSApp.activate(ignoringOtherApps: true)
             window.makeKeyAndOrderFront(nil)

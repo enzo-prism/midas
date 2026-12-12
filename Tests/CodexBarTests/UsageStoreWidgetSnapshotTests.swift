@@ -5,6 +5,13 @@ import Testing
 
 @MainActor
 struct UsageStoreWidgetSnapshotTests {
+    @Test func storeNeverSchedulesARealWidgetWrite() throws {
+        let (store, _) = try Self.makeStore(suite: "UsageStoreWidgetSnapshotTests-isolated")
+        store.persistWidgetSnapshot(reason: "no-test-sink")
+        #expect(store.widgetSnapshotPersistTask == nil)
+        #expect(store.lastScheduledWidgetSnapshot == nil)
+    }
+
     @Test func geminiWidgetLabelsMatchSharedLimits() async throws {
         let (store, _) = try Self.makeStore(suite: "UsageStoreWidgetSnapshotTests-gemini")
         let usage = UsageSnapshot(

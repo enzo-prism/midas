@@ -82,6 +82,28 @@ struct MidasUsageSyncDisplayTests {
         #expect(!store.usesSyncedUsage(for: .codex))
     }
 
+    @Test func historyUsesOnlyCombinedDisplaySourcesAndRespectsAccountFilter() throws {
+        let fixture = Fixture()
+        defer { fixture.cleanup() }
+        let store = fixture.store
+        store._test_widgetSnapshotSaveOverride = { _ in }
+        store._setTokenSnapshotForTesting(Self.snapshot(tokens: 999, cost: 99), provider: .codex)
+        store.midasUsageSync.snapshots[.codex] = Self.snapshot(tokens: 20, cost: 2)
+        store.midasUsageSync.snapshots[.claude] = Self.snapshot(tokens: 10, cost: 1)
+        store.midasUsageSync.isEnabled = true
+        let now = try #require(MidasDayKey("2026-10-13")?.date)
+        func latest() -> MidasCombinedHistory.Total? {
+            let sources = store.midasProvidersForTotalDisplay().map(store.midasHistorySource)
+            return MidasCombinedHistory(sources: sources, now: now, displayTimeZone: store.midasDisplayTimeZone)
+                .months.first?.total
+        }
+        #expect(latest()?.tokens == 30)
+        #expect(latest()?.estimate == 3)
+        store.settings.midasCodexAccountEmailFilter = "person@example.com"
+        #expect(latest()?.tokens == 10)
+        #expect(latest()?.estimate == 1)
+    }
+
     @Test func missingSharedHistoryDoesNotFallBackToOverlappingLocalTotals() {
         let fixture = Fixture()
         defer { fixture.cleanup() }

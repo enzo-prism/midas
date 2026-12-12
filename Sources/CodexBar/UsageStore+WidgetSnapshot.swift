@@ -10,7 +10,16 @@ extension UsageStore {
     /// widget's relative "updated" label can't drift unboundedly while usage is idle.
     private static let widgetSnapshotMaxSkipInterval: TimeInterval = 15 * 60
 
+    private static let widgetTestProcess = UsageStore.isRunningTestsProcess()
+
+    private var allowsWidgetPublication: Bool {
+        self.startupBehavior != .testing && !Self.widgetTestProcess
+    }
+
     func persistWidgetSnapshot(reason: String) {
+        // Unbundled tests can resolve the installed app's group container. Never publish fixtures there.
+        if !self.allowsWidgetPublication, self._test_widgetSnapshotSaveResultOverride == nil,
+           self._test_widgetSnapshotSaveOverride == nil { return }
         let snapshot = self.makeWidgetSnapshot()
         if let last = self.lastScheduledWidgetSnapshot,
            snapshot.generatedAt.timeIntervalSince(last.generatedAt) < Self.widgetSnapshotMaxSkipInterval,
@@ -28,6 +37,9 @@ extension UsageStore {
             } else if let override = self._test_widgetSnapshotSaveOverride {
                 await override(snapshot)
                 result = .saved(path: "test-widget-snapshot-override")
+            } else if !self.allowsWidgetPublication {
+                // A fixture may have cleared its override while the previous save drained.
+                return
             } else {
                 result = await Task.detached(priority: .utility) {
                     let result = WidgetSnapshotStore.save(snapshot)
@@ -67,7 +79,7 @@ extension UsageStore {
         }
 
         #if canImport(WidgetKit)
-        WidgetCenter.shared.reloadAllTimelines()
+        if self.allowsWidgetPublication { WidgetCenter.shared.reloadAllTimelines() }
         #endif
     }
 
@@ -91,15 +103,9 @@ extension UsageStore {
         else { return nil }
         let first = min(rolling.start, month.start)
         return self.midasProvidersForTotalDisplay().compactMap { provider in
-            guard let snapshot = self.displayTokenSnapshot(for: provider), snapshot.currencyCode == "USD"
+            let source = self.midasHistorySource(provider)
+            guard let snapshot = source.snapshot, snapshot.currencyCode == "USD", source.includesEstimates
             else { return nil }
-            if provider == .codex, !self.usesSyncedUsage(for: provider), self.settings.midasCloudUsageEnabled {
-                guard self.lastTokenFetchScope[.codex]?.hasPrefix("cloud:") == true,
-                      self.midasCodexEstimate != nil, snapshot.last30DaysCostUSD != nil else { return nil }
-            } else {
-                guard MidasSpendPresentation.make(provider: provider, snapshot: snapshot)?.isEstimate == true
-                else { return nil }
-            }
             let daily = snapshot.daily.filter { $0.date >= first && $0.date <= rolling.end }
             return WidgetSnapshot.CombinedSpendSource(provider: provider, daily: daily, updatedAt: snapshot.updatedAt)
         }

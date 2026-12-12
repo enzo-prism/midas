@@ -1,5 +1,14 @@
 # Changelog
 
+## Midas 0.53.0 — December 11, 2026
+
+- **Compare monthly usage across providers.** Open Monthly history in the panel to see combined tokens
+  or estimated API spend. Expand a month to see how each provider contributed and which days have data.
+- **See a fairer comparison for the current month.** Midas compares the month so far with the same
+  stretch of the previous month. It flags gaps in coverage and skips spend percentages when pricing is missing.
+- **Browse provider history faster.** Jump to a calendar month, with less repeated date processing and
+  rows that load as you scroll.
+
 ## Midas 0.52.2 — December 6, 2026
 
 - **Gemini usage stays accurate across partial refreshes and restarts.** Desktop Antigravity probing now tries

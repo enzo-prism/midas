@@ -88,7 +88,7 @@ enum MidasSpendPeriod: Equatable, Sendable {
         var sum = 0.0
         var pricedRows = 0
         for row in snapshot.daily {
-            guard Self.isValidDay(row.date) else {
+            guard MidasDayKey(row.date) != nil else {
                 partial = true
                 continue
             }
@@ -127,7 +127,7 @@ enum MidasSpendPeriod: Equatable, Sendable {
         var total = 0
         var reported = 0
         for row in snapshot.daily {
-            guard Self.isValidDay(row.date) else { partial = true; continue }
+            guard MidasDayKey(row.date) != nil else { partial = true; continue }
             guard range.contains(row.date) else { continue }
             guard seen.insert(row.date).inserted else {
                 return TokenAmount(tokens: nil, range: range, isPartial: true)
@@ -150,14 +150,5 @@ enum MidasSpendPeriod: Equatable, Sendable {
     private static func key(_ date: Date, calendar: Calendar) -> String {
         let components = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", components.year ?? 0, components.month ?? 0, components.day ?? 0)
-    }
-
-    private static func isValidDay(_ text: String) -> Bool {
-        let parts = text.split(separator: "-")
-        guard parts.count == 3, text.count == 10,
-              let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]),
-              let date = Self.calendar(Self.utc).date(from: DateComponents(year: year, month: month, day: day))
-        else { return false }
-        return Self.key(date, calendar: Self.calendar(Self.utc)) == text
     }
 }

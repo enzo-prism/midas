@@ -135,19 +135,21 @@ struct MidasUsageHistoryView: View {
     private var dailyTable: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Daily records").font(.system(size: 17, weight: .semibold))
-            Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 12) {
-                GridRow {
+            LazyVStack(alignment: .leading, spacing: 12) {
+                HStack {
                     Text("Date").frame(maxWidth: .infinity, alignment: .leading)
-                    Text("Tokens")
-                    Text(self.showsCosts ? self.model.currency : "Requests")
+                    Text("Tokens").frame(width: 140, alignment: .trailing)
+                    Text(self.showsCosts ? self.model.currency : "Requests").frame(width: 128, alignment: .trailing)
                 }.font(.caption).foregroundStyle(MidasTheme.secondaryText)
                 ForEach(self.model.days.reversed()) { day in
-                    GridRow {
-                        Text(day.id)
-                        Text(self.number(day.tokens)).monospacedDigit().gridColumnAlignment(.trailing)
+                    HStack {
+                        Text(day.id).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(self.number(day.tokens)).frame(width: 140, alignment: .trailing)
                         Text(self.showsCosts ? self.model.money(day.cost) : self.number(day.requests))
-                            .monospacedDigit().gridColumnAlignment(.trailing)
+                            .frame(width: 128, alignment: .trailing)
                     }
+                    .monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.7)
                 }
             }
             .textSelection(.enabled)

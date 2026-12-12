@@ -6,6 +6,12 @@ import Observation
 @Observable
 final class MidasNavigationState {
     var provider: UsageProvider?
+    var showsHistory = false
+
+    func showUsage(_ provider: UsageProvider?) {
+        self.provider = provider
+        self.showsHistory = provider == nil
+    }
 }
 
 struct MidasActions {

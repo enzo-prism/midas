@@ -19,14 +19,12 @@ extension MidasSpendPeriod {
     func label(reportingTimeZone: TimeZone, now: Date = Date()) -> String {
         guard self != .rolling30Days else { return "Last 30 days" }
         guard let range = self.range(now: now, timeZone: reportingTimeZone) else { return "Month unavailable" }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "yyyy-MM-dd"
-        guard let date = formatter.date(from: range.start) else { return "Month unavailable" }
-        formatter.locale = .current
-        formatter.dateFormat = self == .currentMonth ? "MMMM" : "MMM yyyy"
-        return formatter.string(from: date)
+        guard let date = MidasDayKey(range.start)?.date else { return "Month unavailable" }
+        var style = Date.FormatStyle().month(self == .currentMonth ? .wide : .abbreviated)
+        if self != .currentMonth { style = style.year() }
+        style.calendar = MidasDayKey.calendar
+        style.timeZone = .gmt
+        return date.formatted(style)
     }
 }
 

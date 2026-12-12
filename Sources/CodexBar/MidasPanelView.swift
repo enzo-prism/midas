@@ -42,10 +42,15 @@ struct MidasPanelView: View {
                 }
                 .id(provider)
             } else {
+                let providers = self.providers
+                let totalProviders = self.store.midasProvidersForTotalDisplay()
+                let items = Dictionary(uniqueKeysWithValues: Set(providers + totalProviders).map {
+                    ($0, self.presentation($0))
+                })
                 MidasTotalSpendView(
-                    presentations: self.store.midasProvidersForTotalDisplay().map(self.presentation),
+                    presentations: totalProviders.compactMap { items[$0] },
                     tokenTotal: self.store
-                        .midasRecordedTokenTotal(providers: self.store.midasProvidersForTotalDisplay()),
+                        .midasRecordedTokenTotal(providers: totalProviders),
                     periodLabel: MidasSpendPeriod(selection: self.settings.midasSpendPeriodSelection)
                         .label(reportingTimeZone: self.store.midasDisplayTimeZone),
                     periodControl: AnyView(MidasSpendPeriodControl(settings: self.settings, store: self.store)),
@@ -53,7 +58,7 @@ struct MidasPanelView: View {
                     .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 12)
                 Divider()
                 ScrollView {
-                    self.providerList
+                    self.providerList(providers.compactMap { items[$0] })
                         .padding(.horizontal, 16)
                 }
                 .scrollIndicators(.automatic)
@@ -198,9 +203,9 @@ struct MidasPanelView: View {
         self.store.midasProvidersForUsageDisplay()
     }
 
-    private var providerList: some View {
+    private func providerList(_ items: [MidasProviderPresentation]) -> some View {
         VStack(spacing: 0) {
-            if self.providers.isEmpty {
+            if items.isEmpty {
                 VStack(spacing: 10) {
                     Text("Your usage, at a glance").font(.headline)
                     Button("Connect an account", action: self.actions.settings)
@@ -208,9 +213,9 @@ struct MidasPanelView: View {
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 18)
             } else {
-                ForEach(self.providers, id: \.self) { provider in
-                    if provider != self.providers.first { Divider() }
-                    self.providerRow(self.presentation(provider))
+                ForEach(items, id: \.provider) { item in
+                    if item.provider != items.first?.provider { Divider() }
+                    self.providerRow(item)
                 }
             }
         }
@@ -231,7 +236,9 @@ struct MidasPanelView: View {
             .accessibilityLabel("Usage scope: \(self.syncPresentation.title). Show sync status")
             Spacer(minLength: 4)
             Button { self.actions.openUsage(self.navigation.provider) } label: {
-                Label("Spend history", systemImage: "chart.bar.xaxis")
+                Label(
+                    self.navigation.provider == nil ? "Monthly history" : "Spend history",
+                    systemImage: "chart.bar.xaxis")
                     .font(.system(size: 11, weight: .medium))
                     .frame(minHeight: 24)
             }

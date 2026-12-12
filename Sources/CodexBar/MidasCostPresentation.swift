@@ -3,20 +3,21 @@ import Foundation
 
 /// A display-only projection. Missing values and days never become zero.
 struct MidasCostPresentation {
-    enum Period: String, CaseIterable, Identifiable {
-        case week = "7 days"
-        case month = "30 days"
-        case all = "All available"
-        var id: String {
-            self.rawValue
-        }
+    enum Period: Hashable {
+        case week, month, all
+        case calendarMonth(String)
 
         var days: Int? {
             switch self {
             case .week: 7
             case .month: 30
-            case .all: nil
+            case .all, .calendarMonth: nil
             }
+        }
+
+        func includes(_ key: String) -> Bool {
+            if case let .calendarMonth(month) = self { return key.hasPrefix(month + "-") }
+            return true
         }
     }
 
@@ -56,65 +57,32 @@ struct MidasCostPresentation {
     {
         self.currency = snapshot?.currencyCode ?? "USD"
         self.updatedAt = snapshot?.updatedAt
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = calendar.timeZone
-        formatter.dateFormat = "yyyy-MM-dd"
-        formatter.isLenient = false
-        // Preserve source date keys as neutral calendar days. Cursor/local token logs use local dates;
-        // parsing at UTC midnight is only a stable plotting coordinate, not a claim about the source zone.
-        let localDayFormatter = DateFormatter()
-        localDayFormatter.calendar = calendar
-        localDayFormatter.locale = Locale(identifier: "en_US_POSIX")
-        localDayFormatter.timeZone = reportingCalendar.timeZone
-        localDayFormatter.dateFormat = "yyyy-MM-dd"
-        let today = formatter.date(from: localDayFormatter.string(from: now)) ?? calendar.startOfDay(for: now)
+        var source = Calendar(identifier: .gregorian)
+        source.timeZone = reportingCalendar.timeZone
+        let calendar = MidasDayKey.calendar
+        let today = calendar.date(from: source.dateComponents([.year, .month, .day], from: now)) ?? now
         let lower = period.days.flatMap { calendar.date(byAdding: .day, value: 1 - $0, to: today) }
-        let entries = (snapshot?.daily ?? []).filter { entry in
-            guard let date = formatter.date(from: entry.date), formatter.string(from: date) == entry.date else {
-                return false
-            }
-            return date <= today && (lower == nil || date >= lower!)
-        }.sorted { $0.date < $1.date }
-        // The chart sums daily records only; meteredCostUSD is shown separately below it.
-        // Cursor marks their enclosing snapshot mixed even when every daily row is an API estimate.
-        let dailyProvenance = CostProvenance.forWindow(
-            snapshot: snapshot?.costProvenance ?? .unknown,
-            hasWindowCosts: entries.contains { Self.valid($0.costUSD) != nil },
-            includesMetered: false)
-        switch dailyProvenance {
-        case .listPriceEstimate:
-            if entries.contains(where: { Self.valid($0.apiEquivalentCostUSD) != nil }) {
-                self.costLabel = "Estimated model-tier cost"
-                self.explanation = "Token usage valued at the model's pricing tier. This is an estimate, not a bill. "
-                    + "Standard API-equivalent value is shown separately."
-            } else {
-                self.costLabel = "API-equivalent value"
-                self.explanation = "Token usage valued at public API rates. This is an estimate, not a bill."
-            }
-        case .vendorMetered:
-            self.costLabel = "Provider-metered usage"
-            self.explanation = "Usage reported by the provider. Plan deductions are not necessarily cash charges."
-        case .mixed:
-            self.costLabel = "Mixed-source usage value"
-            self.explanation = "These records mix provider metering and API-rate estimates; they are not billed spend."
-        case .vendorBilled:
-            self.costLabel = "Billed API spend"
-            self.explanation = "Charges from the provider's organization cost report, in UTC days. "
-                + "This is billed spend, kept separate from inference estimates."
-        case .unknown:
-            self.costLabel = "Usage value · source unspecified"
-            self.explanation = "The source does not establish how these values were calculated. Billing is unavailable."
+        var dates: [String: Date] = [:]
+        var conflicts: Set<String> = []
+        for row in snapshot?.daily ?? [] {
+            guard period.includes(row.date), let date = MidasDayKey(row.date)?.date,
+                  date <= today, date >= (lower ?? .distantPast)
+            else { continue }
+            if dates.updateValue(date, forKey: row.date) != nil { conflicts.insert(row.date) }
         }
+        let entries = (snapshot?.daily ?? []).filter {
+            dates[$0.date] != nil && !conflicts.contains($0.date)
+        }.sorted { $0.date < $1.date }
+        (self.costLabel, self.explanation) = Self.labels(
+            provenance: snapshot?.costProvenance ?? .unknown,
+            hasCosts: entries.contains { Self.valid($0.costUSD) != nil },
+            hasEquivalent: entries.contains { Self.valid($0.apiEquivalentCostUSD) != nil })
         self.days = entries.compactMap { entry in
-            guard let date = formatter.date(from: entry.date) else { return nil }
+            guard let date = dates[entry.date] else { return nil }
             return Day(
                 id: entry.date,
                 date: date,
-                tokens: entry.totalTokens,
+                tokens: entry.totalTokens.flatMap { $0 >= 0 ? $0 : nil },
                 requests: entry.requestCount,
                 cost: Self.valid(entry.costUSD),
                 apiEquivalent: Self.valid(entry.apiEquivalentCostUSD))
@@ -132,12 +100,52 @@ struct MidasCostPresentation {
         self.meteredTotal = Self.valid(snapshot?.meteredCostUSD)
         self.meteredPeriod = snapshot?.historyLabel ?? "\(snapshot?.historyDays ?? 0)-day source window"
         let priced = self.days.count(where: { $0.cost != nil })
-        if self.days.isEmpty {
+        if !conflicts.isEmpty {
+            self.coverage = "\(self.days.count) recorded days · conflicting dates excluded (\(conflicts.count))."
+        } else if self.days.isEmpty {
             self.coverage = "No daily records available for this period. Missing days are not treated as zero."
         } else {
             self.coverage = "\(self.days.count) recorded days · \(priced) with a usage value. "
                 + "Totals include recorded values only; missing days and unpriced usage are excluded."
         }
+    }
+
+    static func labels(
+        provenance: CostProvenance, hasCosts: Bool, hasEquivalent: Bool) -> (String, String)
+    {
+        let costLabel: String
+        let explanation: String
+        // The chart sums daily records only; meteredCostUSD is shown separately below it.
+        // Cursor marks their enclosing snapshot mixed even when every daily row is an API estimate.
+        let dailyProvenance = CostProvenance.forWindow(
+            snapshot: provenance,
+            hasWindowCosts: hasCosts,
+            includesMetered: false)
+        switch dailyProvenance {
+        case .listPriceEstimate:
+            if hasEquivalent {
+                costLabel = "Estimated model-tier cost"
+                explanation = "Token usage valued at the model's pricing tier. This is an estimate, not a bill. "
+                    + "Standard API-equivalent value is shown separately."
+            } else {
+                costLabel = "API-equivalent value"
+                explanation = "Token usage valued at public API rates. This is an estimate, not a bill."
+            }
+        case .vendorMetered:
+            costLabel = "Provider-metered usage"
+            explanation = "Usage reported by the provider. Plan deductions are not necessarily cash charges."
+        case .mixed:
+            costLabel = "Mixed-source usage value"
+            explanation = "These records mix provider metering and API-rate estimates; they are not billed spend."
+        case .vendorBilled:
+            costLabel = "Billed API spend"
+            explanation = "Charges from the provider's organization cost report, in UTC days. "
+                + "This is billed spend, kept separate from inference estimates."
+        case .unknown:
+            costLabel = "Usage value · source unspecified"
+            explanation = "The source does not establish how these values were calculated. Billing is unavailable."
+        }
+        return (costLabel, explanation)
     }
 
     func money(_ amount: Double?) -> String {
@@ -159,8 +167,11 @@ struct MidasCostPresentation {
         return value
     }
 
-    private static func sum<T: AdditiveArithmetic>(_ values: [T?]) -> T? {
-        let known = values.compactMap(\.self)
-        return known.isEmpty ? nil : known.reduce(.zero, +)
+    private static func sum(_ values: [Int?]) -> Int? {
+        MidasMonthlySpend.sum(values.map { $0.flatMap { $0 >= 0 ? $0 : nil } })
+    }
+
+    private static func sum(_ values: [Double?]) -> Double? {
+        MidasMonthlySpend.sum(values)
     }
 }

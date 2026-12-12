@@ -4,7 +4,7 @@ import SwiftUI
 /// Native sidebar navigation with a resizable workspace for usage and cost history.
 struct MidasUsageWindowView: View {
     private enum Destination: Hashable {
-        case overview
+        case overview, history
         case provider(UsageProvider)
     }
 
@@ -14,10 +14,9 @@ struct MidasUsageWindowView: View {
     let presentation: (UsageProvider) -> MidasProviderPresentation
     let actions: MidasActions
     @State private var showsCosts = false
-    @State private var period: MidasCostPresentation.Period = .month
+    @State private var periods: [UsageProvider: MidasCostPresentation.Period] = [:]
     @State private var monthlyShowsCosts = true
     @State private var monthCount = 6
-    @State private var comparisonProvider: UsageProvider = .codex
 
     private var providers: [UsageProvider] {
         self.store.midasProvidersForUsageDisplay()
@@ -29,20 +28,28 @@ struct MidasUsageWindowView: View {
                 if let provider = self.navigation.provider, self.providers.contains(provider) {
                     return .provider(provider)
                 }
-                return .overview
+                return self.navigation.showsHistory ? .history : .overview
             },
             set: { destination in
                 guard let destination else { return }
+                self.navigation.showsHistory = destination == .history
                 switch destination {
-                case .overview: self.navigation.provider = nil
+                case .overview, .history: self.navigation.provider = nil
                 case let .provider(provider): self.navigation.provider = provider
                 }
             })
     }
 
     private var navigationTitle: String {
-        guard let provider = self.navigation.provider, self.providers.contains(provider) else { return "Overview" }
-        return self.presentation(provider).name
+        if let provider = self.navigation.provider, self.providers.contains(provider) {
+            return Self.providerName(provider)
+        }
+        return self.navigation.showsHistory ? "Monthly history" : "Overview"
+    }
+
+    private static func providerName(_ provider: UsageProvider) -> String {
+        provider == .localInference ? "DGX Spark" : ProviderDefaults.metadata[provider]?.displayName ?? provider
+            .rawValue
     }
 
     var body: some View {
@@ -54,6 +61,8 @@ struct MidasUsageWindowView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     if let provider = self.navigation.provider, self.providers.contains(provider) {
                         self.providerContent(provider)
+                    } else if self.navigation.showsHistory {
+                        self.history
                     } else {
                         self.overview
                     }
@@ -62,6 +71,7 @@ struct MidasUsageWindowView: View {
                 .frame(maxWidth: 880, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
+            .id(self.selection.wrappedValue)
             .background(MidasTheme.background)
             .navigationTitle(self.navigationTitle)
             .toolbar {
@@ -91,10 +101,12 @@ struct MidasUsageWindowView: View {
             List(selection: self.selection) {
                 Label("Overview", systemImage: "square.grid.2x2")
                     .tag(Destination.overview)
+                Label("Monthly history", systemImage: "chart.bar.xaxis")
+                    .tag(Destination.history)
                 Section("Providers") {
                     ForEach(self.providers, id: \.self) { provider in
                         Label {
-                            Text(self.presentation(provider).name)
+                            Text(Self.providerName(provider))
                                 .lineLimit(1)
                         } icon: {
                             MidasProviderLogo(provider: provider, size: 18)
@@ -118,18 +130,62 @@ struct MidasUsageWindowView: View {
         }
     }
 
+    private var history: some View {
+        let sources = self.store.midasProvidersForTotalDisplay().map(self.store.midasHistorySource)
+        let shared = self.store.midasUsesCombinedTotals
+        let scope = shared ? "Across devices · UTC" : "Provider calendars"
+        return VStack(alignment: .leading, spacing: 14) {
+            MidasCombinedHistoryView(
+                history: MidasCombinedHistory(sources: sources, displayTimeZone: self.store.midasDisplayTimeZone),
+                scope: scope)
+            if shared, self.settings.midasCodexAccountEmailFilter != nil {
+                Text("Codex uses the selected account’s verified history.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if !shared, self.settings.costUsageEnabled, self.settings.costUsageHistoryDays < 365 {
+                HStack {
+                    Text("Local history is set to \(self.settings.costUsageHistoryDays) days.")
+                    Spacer()
+                    self.loadHistoryButton
+                }
+            }
+            if sources.allSatisfy({ $0.snapshot?.daily.isEmpty != false }) ||
+                (!shared && !self.settings.costUsageEnabled)
+            {
+                Button("Open Settings", action: self.actions.settings)
+            }
+            DisclosureGroup("Usage scope & sync") {
+                MidasSyncStatusView(coordinator: self.store.midasUsageSync)
+                    .padding(.top, 8)
+            }
+        }
+    }
+
+    private var loadHistoryButton: some View {
+        Button("Load up to 12 months") {
+            self.settings.costUsageHistoryDays = 365
+            self.actions.refresh()
+        }
+        .disabled(self.store.isRefreshing)
+    }
+
     private var overview: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        let providers = self.providers
+        let totalProviders = self.store.midasProvidersForTotalDisplay()
+        let items = Dictionary(uniqueKeysWithValues: Set(providers + totalProviders).map {
+            ($0, self.presentation($0))
+        })
+        return VStack(alignment: .leading, spacing: 16) {
             MidasTotalSpendView(
-                presentations: self.store.midasProvidersForTotalDisplay().map(self.presentation),
-                tokenTotal: self.store.midasRecordedTokenTotal(providers: self.store.midasProvidersForTotalDisplay()),
+                presentations: totalProviders.compactMap { items[$0] },
+                tokenTotal: self.store.midasRecordedTokenTotal(providers: totalProviders),
                 periodLabel: MidasSpendPeriod(selection: self.settings.midasSpendPeriodSelection)
                     .label(reportingTimeZone: self.store.midasDisplayTimeZone),
                 periodControl: AnyView(MidasSpendPeriodControl(settings: self.settings, store: self.store)))
                 .padding(20)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(MidasTheme.surface, in: RoundedRectangle(cornerRadius: 12))
-            if self.providers.isEmpty {
+            if providers.isEmpty {
                 ContentUnavailableView {
                     Label("Make yourself at home", systemImage: "sparkles")
                 } description: {
@@ -138,28 +194,16 @@ struct MidasUsageWindowView: View {
                     Button("Set up providers", action: self.actions.settings)
                 }
             } else {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 16)], alignment: .leading, spacing: 16) {
-                    ForEach(self.providers, id: \.self) { provider in
-                        self.overviewCard(self.presentation(provider))
-                    }
+                Button {
+                    self.navigation.showUsage(nil)
+                } label: {
+                    Label("Compare monthly totals", systemImage: "chart.bar.xaxis")
                 }
-                if let provider = self.providers.first(where: { $0 == self.comparisonProvider })
-                    ?? self.providers.first
-                {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Picker("Compare provider", selection: Binding(
-                            get: { provider },
-                            set: { self.comparisonProvider = $0 }))
-                        {
-                            ForEach(self.providers, id: \.self) { provider in
-                                Text(self.presentation(provider).name).tag(provider)
-                            }
-                        }
-                        .fixedSize()
-                        self.monthlyComparison(provider)
+                .buttonStyle(.link)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 16)], alignment: .leading, spacing: 16) {
+                    ForEach(providers.compactMap { items[$0] }, id: \.provider) { item in
+                        self.overviewCard(item)
                     }
-                    .padding(20)
-                    .background(MidasTheme.surface, in: RoundedRectangle(cornerRadius: 12))
                 }
             }
             DisclosureGroup("Usage scope & sync") {
@@ -222,7 +266,16 @@ struct MidasUsageWindowView: View {
     }
 
     private func providerContent(_ provider: UsageProvider) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
+        let snapshot = self.costSnapshot(provider)
+        let timeZone = self.store.spendReportingTimeZone(for: provider, snapshot: snapshot)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let period = self.periods[provider] ?? .month
+        let daily = MidasCostPresentation(snapshot: snapshot, period: period, reportingCalendar: calendar)
+        let dates = snapshot?.daily.map(\.date) ?? []
+        let selected = if case let .calendarMonth(key) = period { key } else { "currentMonth" }
+        let months = MidasSpendPeriodChoices.recordedMonths(dates: dates, selection: selected, timeZone: timeZone)
+        return VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text(provider == .localInference ? "DGX Spark" : "Spend & usage")
                     .font(.title2.weight(.semibold))
@@ -239,26 +292,37 @@ struct MidasUsageWindowView: View {
                     presentation: self.presentation(provider), actions: self.actions, showsOpenUsage: false)
                 Divider()
             }
-            self.monthlyComparison(provider)
+            self.monthlyComparison(provider, snapshot: snapshot, timeZone: timeZone)
             Divider()
             HStack {
                 Text(self.showsCosts
-                    ? self.dailyHistory(provider).costLabel
+                    ? daily.costLabel
                     : "Activity history")
                     .font(.title3.weight(.semibold))
                 Spacer()
-                Picker("History period", selection: self.$period) {
-                    ForEach(MidasCostPresentation.Period.allCases) { period in
-                        Text(period.rawValue).tag(period)
+                Picker("History period", selection: Binding(
+                    get: { period },
+                    set: { self.periods[provider] = $0 }))
+                {
+                    Text("7 days").tag(MidasCostPresentation.Period.week)
+                    Text("30 days").tag(MidasCostPresentation.Period.month)
+                    Text("All available").tag(MidasCostPresentation.Period.all)
+                    if !months.isEmpty {
+                        Section("Recorded months") {
+                            ForEach(months, id: \.self) { key in
+                                Text(MidasSpendPeriod(selection: key).label(reportingTimeZone: timeZone))
+                                    .tag(MidasCostPresentation.Period.calendarMonth(key))
+                            }
+                        }
                     }
                 }
                 .fixedSize()
             }
             MidasUsageHistoryView(
-                model: self.dailyHistory(provider),
+                model: daily,
                 showsCosts: self.showsCosts,
                 isRefreshing: self.store.isTokenRefreshInFlight(for: provider))
-            if self.costSnapshot(provider) == nil {
+            if snapshot == nil {
                 let explanation = self.store.usesSyncedUsage(for: provider)
                     ? "Shared history appears after a connected Mac supplies supported usage records."
                     : (self.settings.costUsageEnabled
@@ -276,16 +340,9 @@ struct MidasUsageWindowView: View {
         self.store.displayTokenSnapshot(for: provider)
     }
 
-    private func dailyHistory(_ provider: UsageProvider) -> MidasCostPresentation {
-        let snapshot = self.costSnapshot(provider)
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = self.store.spendReportingTimeZone(for: provider, snapshot: snapshot)
-        return MidasCostPresentation(snapshot: snapshot, period: self.period, reportingCalendar: calendar)
-    }
-
-    private func monthlyComparison(_ provider: UsageProvider) -> some View {
-        let snapshot = self.costSnapshot(provider)
-        let timeZone = self.store.spendReportingTimeZone(for: provider, snapshot: snapshot)
+    private func monthlyComparison(
+        _ provider: UsageProvider, snapshot: CostUsageTokenSnapshot?, timeZone: TimeZone) -> some View
+    {
         let utcDays = timeZone == MidasSpendPeriod.utc
         return VStack(alignment: .leading, spacing: 16) {
             MidasMonthlySpendView(
@@ -313,11 +370,7 @@ struct MidasUsageWindowView: View {
                         + "Load a longer window to compare more months where the source supports it.")
                         .font(.caption).foregroundStyle(MidasTheme.secondaryText)
                     Spacer(minLength: 8)
-                    Button("Load up to 12 months") {
-                        self.settings.costUsageHistoryDays = 365
-                        self.actions.refresh()
-                    }
-                    .disabled(self.store.isRefreshing)
+                    self.loadHistoryButton
                 }
             }
             if !self.settings.costUsageEnabled, !UsageStore.tokenCostRequiresProviderSnapshot(provider),

@@ -21,10 +21,12 @@ struct MidasSpendPeriodControl: View {
             Picker("Spend period", selection: self.$settings.midasSpendPeriodSelection) {
                 Text("This month").tag("currentMonth")
                 Text("Last 30 days").tag("rolling30Days")
-                if !self.months.isEmpty {
+                let months = self.months
+                if !months.isEmpty {
                     Section("Recorded months") {
-                        ForEach(self.months, id: \.self) { month in
-                            Text(MidasSpendPeriod(selection: month).label).tag(month)
+                        ForEach(months, id: \.self) { month in
+                            Text(MidasSpendPeriod(selection: month)
+                                .label(reportingTimeZone: self.store.midasDisplayTimeZone)).tag(month)
                         }
                     }
                 }
@@ -57,11 +59,10 @@ enum MidasSpendPeriodChoices {
         now: Date = Date(),
         timeZone: TimeZone = .current) -> [String]
     {
-        let formatter = self.formatter
         let current = String(MidasSpendPeriod.currentMonth.range(now: now, timeZone: timeZone)?.start.prefix(7) ?? "")
         let candidates = dates + (selection.count == 7 ? [selection + "-01"] : [])
         return Set(candidates.compactMap { day -> String? in
-            guard day.count == 10, let date = formatter.date(from: day), formatter.string(from: date) == day else {
+            guard MidasDayKey(day) != nil else {
                 return nil
             }
             let month = String(day.prefix(7))
@@ -71,21 +72,11 @@ enum MidasSpendPeriodChoices {
 
     static func dateLabel(selection: String, now: Date = Date(), timeZone: TimeZone = .current) -> String {
         guard let range = MidasSpendPeriod(selection: selection).range(now: now, timeZone: timeZone),
-              let start = self.formatter.date(from: range.start), let end = self.formatter.date(from: range.end)
+              let start = MidasDayKey(range.start)?.date, let end = MidasDayKey(range.end)?.date
         else { return "Dates unavailable" }
         let format = DateIntervalFormatter()
         format.timeZone = TimeZone(secondsFromGMT: 0)
         format.dateTemplate = "MMM d"
         return format.string(from: start, to: end)
-    }
-
-    private static var formatter: DateFormatter {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "yyyy-MM-dd"
-        formatter.isLenient = false
-        return formatter
     }
 }

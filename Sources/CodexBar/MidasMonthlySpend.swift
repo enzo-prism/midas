@@ -36,7 +36,7 @@ struct MidasMonthlySpend {
         let throughDay: Int?
     }
 
-    private struct Day {
+    struct Day {
         let ordinal: Int
         let tokens: Int?
         let cost: Double?
@@ -69,37 +69,16 @@ struct MidasMonthlySpend {
         self.currency = snapshot?.currencyCode ?? "USD"
         self.updatedAt = snapshot?.updatedAt
 
-        // Only the shared provenance copy is needed here. Avoid its unrelated unchecked token/model sums.
-        let presentation = MidasCostPresentation(
-            snapshot: snapshot.map(Self.provenanceSnapshot),
-            period: .all,
-            now: now,
-            reportingCalendar: reportingCalendar)
-        self.costLabel = presentation.costLabel
-        self.explanation = presentation.costLabel == "Estimated model-tier cost"
+        let entries = Self.validEntries(snapshot, now: now, timeZone: reportingTimeZone)
+        let labels = MidasCostPresentation.labels(
+            provenance: snapshot?.costProvenance ?? .unknown,
+            hasCosts: entries.contains { Self.valid($0.costUSD) != nil },
+            hasEquivalent: entries.contains { Self.valid($0.apiEquivalentCostUSD) != nil })
+        self.costLabel = labels.0
+        self.explanation = labels.0 == "Estimated model-tier cost"
             ? "Token usage valued at the model's pricing tier. This is an estimate, not a bill."
-            : presentation.explanation
-
-        let entries = (snapshot?.daily ?? []).filter { entry in
-            guard let date = Self.sourceDate(entry.date) else { return false }
-            return date <= today
-        }
-        let groupedDays = Dictionary(grouping: entries, by: \.date)
-        let groupedMonths = Dictionary(grouping: groupedDays.keys, by: { String($0.prefix(7)) })
-        let daysByMonth: [String: [Day]] = groupedMonths.mapValues { keys in
-            keys.sorted().compactMap { key in
-                guard let rows = groupedDays[key], let first = rows.first,
-                      let ordinal = Int(key.suffix(2))
-                else { return nil }
-                let duplicate = rows.count > 1
-                return Day(
-                    ordinal: ordinal,
-                    tokens: duplicate ? nil : Self.valid(first.totalTokens),
-                    cost: duplicate ? nil : Self.valid(first.costUSD),
-                    isDuplicate: duplicate,
-                    hasUnpricedUsage: rows.contains { ($0.unpricedRequestCount ?? 0) > 0 })
-            }
-        }
+            : labels.1
+        let daysByMonth = Self.grouped(entries)
         self.daysByMonth = daysByMonth
         self.months = (0..<min(12, max(1, monthCount))).reversed().compactMap { offset in
             guard let date = calendar.date(byAdding: .month, value: -offset, to: currentMonth) else { return nil }
@@ -198,24 +177,33 @@ struct MidasMonthlySpend {
         return calendar
     }
 
-    private static func sourceDate(_ key: String) -> Date? {
-        let parts = key.split(separator: "-")
-        guard key.count == 10, parts.count == 3,
-              let year = Int(parts[0]), (1...9999).contains(year),
-              let month = Int(parts[1]), (1...12).contains(month),
-              let day = Int(parts[2]), (1...31).contains(day),
-              let date = self.calendar.date(from: DateComponents(year: year, month: month, day: day))
-        else { return nil }
-        let components = self.calendar.dateComponents([.year, .month, .day], from: date)
-        let roundTrip = String(
-            format: "%04d-%02d-%02d",
-            components.year ?? 0,
-            components.month ?? 0,
-            components.day ?? 0)
-        return roundTrip == key ? date : nil
+    static func validEntries(
+        _ snapshot: CostUsageTokenSnapshot?, now: Date, timeZone: TimeZone) -> [CostUsageDailyReport.Entry]
+    {
+        guard let end = MidasSpendPeriod.currentMonth.range(now: now, timeZone: timeZone)?.end else { return [] }
+        return (snapshot?.daily ?? []).filter { $0.date <= end && MidasDayKey($0.date) != nil }
     }
 
-    private static func monthKey(_ date: Date) -> String {
+    static func grouped(_ entries: [CostUsageDailyReport.Entry]) -> [String: [Day]] {
+        let groupedDays = Dictionary(grouping: entries, by: \.date)
+        let groupedMonths = Dictionary(grouping: groupedDays.keys, by: { String($0.prefix(7)) })
+        return groupedMonths.mapValues { keys in
+            keys.sorted().compactMap { key in
+                guard let rows = groupedDays[key], let first = rows.first,
+                      let ordinal = Int(key.suffix(2))
+                else { return nil }
+                let duplicate = rows.count > 1
+                return Day(
+                    ordinal: ordinal,
+                    tokens: duplicate ? nil : Self.valid(first.totalTokens),
+                    cost: duplicate ? nil : Self.valid(first.costUSD),
+                    isDuplicate: duplicate,
+                    hasUnpricedUsage: rows.contains { ($0.unpricedRequestCount ?? 0) > 0 })
+            }
+        }
+    }
+
+    static func monthKey(_ date: Date) -> String {
         let components = self.calendar.dateComponents([.year, .month], from: date)
         return String(format: "%04d-%02d", components.year ?? 0, components.month ?? 0)
     }
@@ -230,7 +218,7 @@ struct MidasMonthlySpend {
         return value
     }
 
-    private static func sum(_ values: [Int?]) -> Int? {
+    static func sum(_ values: [Int?]) -> Int? {
         let known = values.compactMap(\.self)
         guard !known.isEmpty else { return nil }
         var total = 0
@@ -242,7 +230,7 @@ struct MidasMonthlySpend {
         return total
     }
 
-    private static func sum(_ values: [Double?]) -> Double? {
+    static func sum(_ values: [Double?]) -> Double? {
         let known = values.compactMap(\.self)
         guard !known.isEmpty else { return nil }
         var total = 0.0
@@ -251,27 +239,5 @@ struct MidasMonthlySpend {
             guard total.isFinite else { return nil }
         }
         return total
-    }
-
-    private static func provenanceSnapshot(_ snapshot: CostUsageTokenSnapshot) -> CostUsageTokenSnapshot {
-        .init(
-            sessionTokens: nil,
-            sessionCostUSD: nil,
-            last30DaysTokens: nil,
-            last30DaysCostUSD: nil,
-            currencyCode: snapshot.currencyCode,
-            costProvenance: snapshot.costProvenance,
-            daily: snapshot.daily.map { entry in
-                .init(
-                    date: entry.date,
-                    inputTokens: nil,
-                    outputTokens: nil,
-                    totalTokens: nil,
-                    costUSD: entry.costUSD,
-                    apiEquivalentCostUSD: entry.apiEquivalentCostUSD,
-                    modelsUsed: nil,
-                    modelBreakdowns: nil)
-            },
-            updatedAt: snapshot.updatedAt)
     }
 }

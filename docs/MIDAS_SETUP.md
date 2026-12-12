@@ -193,16 +193,10 @@ Finishing setup does not wait for every provider request; background refresh con
 
 ## Choosing a spend period
 
-Click the calendar control below the total to expand **This month**, **Last 30 days**, and any
-recorded months **inline in the panel**. Options preview their date range in this Mac’s time zone,
-or UTC when combined Sync usage is selected; gold marks the
-selected period. Each provider’s days are counted in its source calendar: local days for history
-scanned on this Mac, UTC for shared history, Cursor account history, OpenAI cloud history, and
-Anthropic cost reports. Choosing an option updates the estimate total and collapses the list.
-**Partial total** / **Estimate details** also expand inline. The Air panel is already an
-`NSPopover`, so those lists must not open a nested SwiftUI popover or take AppKit
-first-responder focus — that combination aborts on macOS 27 (`swift_abortRetainUnowned` in
-`KeyViewProxy` while `NSPopover` selects a first key view).
+Use the spend period menu next to **AI Spend** to choose **This month**, **Last 30 days**, or
+a recorded month. Each provider uses its source calendar. Shared history and cloud reports use
+UTC, while local transcript scans use this Mac’s time zone. Open **Estimate details** to see
+which providers contribute to the total.
 
 Recorded months come from valid daily history for displayed providers. A selected historical
 month remains selectable if its cached history disappears. Recorded history can be incomplete,
@@ -210,18 +204,34 @@ and changing the spend period does not change provider quota reset schedules.
 
 ## Comparing months
 
-Open **Spend history** from the Midas panel. **Month by month** appears in Overview with a
-provider selector, and on each provider page. Choose **Costs** or **Tokens**, then **6 months**
-or **12 months**. Hover over a bar, use the previous/next month buttons, or select an entry in
-**Monthly records** to inspect that month. The daily-history period filter does not limit this chart.
+Open **Monthly history** from the main Midas panel or the Usage window sidebar. **Compare
+monthly totals** in Overview opens the same view. Browsing history leaves the menu bar’s
+spend period unchanged.
 
-Bars show recorded calendar-month subtotals. The current month is marked **month to date** and
-uses a lighter bar. Gaps mean unavailable data; a recorded zero remains zero. A comparison uses
-the immediately preceding month only. For the current month, both periods stop at the same day
-number, capped at the previous month's length. Percentage change is omitted when the previous
-value is zero. Comparisons are withheld when record coverage differs, values are missing or
-invalid, costs include unpriced activity, or duplicate daily records conflict. Sparse matching
-records can be compared, but they do not establish complete account or month coverage.
+Each row shows recorded tokens and estimated USD for a calendar month, newest first. Choose
+**Tokens** or **Est. spend** to change the bars and percentage column. Click a row to see the
+absolute change, then inspect each provider’s contribution and recorded days. Click again to
+collapse the breakdown. The provider set follows Overview, including its sync and account
+filters. Bills and metered balances stay separate. An estimate can cover fewer sources or days
+than the token count. A dagger (†) marks a partial estimate. Spend changes are withheld
+when either comparison period has unpriced records.
+
+The clock marks the current month. Its change compares both months through the latest recorded
+day, capped at the prior month’s length. For example, on March 31 the March total still includes
+all recorded days, while the comparison stops on the 28th or 29th. Completed months compare
+their recorded subtotals. An asterisk flags differences in coverage or incomplete records.
+A dash means no value or no comparison, including a zero denominator. A gap never counts as
+zero, and a change never skips over a missing month. A 365-day window can include parts of
+13 calendar months.
+
+### Inspecting a provider
+
+Open a provider in the sidebar or choose **Spend history** from its panel. Under **Month by month**,
+choose **Costs** or **Tokens** and a six- or twelve-month window. Hover over a bar, use the
+previous and next buttons, or select a month in **Monthly records**. Provider comparisons require
+matching recorded days or two complete months. They omit estimates with unpriced activity.
+The separate **History period** picker filters daily and model details to a recorded month,
+the last seven or 30 days, or all available records.
 
 Estimates, provider metering, and billed API costs retain their source labels. Each provider is
 shown separately in its original currency. Local records describe activity captured on this Mac;
