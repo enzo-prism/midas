@@ -8,6 +8,18 @@ extension UsageStore {
             guard let self else { return MidasUsageSyncLocalUsage() }
             return try await self.makeMidasSyncUsage(workspace: workspace, now: now)
         }
+        self.midasUsageSync.inputHint = { [weak self] workspace in
+            guard let self else { return nil }
+            let cursor = self.enabledProvidersForBackgroundWork().contains(.cursor)
+                ? self.midasCursorSyncDays(workspace: workspace) : []
+            let roots = MidasSyncInputs.roots(extra: self.midasCodexSyncAdditionalSessionsRoots)
+            let signature = await Task.detached(priority: .utility) {
+                MidasSyncInputs.inventory(roots: roots)
+            }.value
+            return signature.map {
+                MidasSyncInputs(signature: $0, cursor: cursor, day: MidasUsageSyncPublication.day(Date()))
+            }
+        }
         self.midasUsageSync.start()
         self.observeMidasSyncForWidgets()
     }

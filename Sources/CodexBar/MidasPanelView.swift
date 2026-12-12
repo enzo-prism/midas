@@ -56,6 +56,11 @@ struct MidasPanelView: View {
                     periodControl: AnyView(MidasSpendPeriodControl(settings: self.settings, store: self.store)),
                     compact: true)
                     .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 12)
+                if let report = self.store.analytics.report, !report.rows.isEmpty {
+                    MidasPulse(report: report, hideSpend: self.settings.midasMenuBarHideSpend) {
+                        self.actions.openUsage(nil)
+                    }.padding(.horizontal, 16).padding(.bottom, 9)
+                }
                 Divider()
                 ScrollView {
                     self.providerList(providers.compactMap { items[$0] })

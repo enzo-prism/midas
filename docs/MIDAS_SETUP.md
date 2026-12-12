@@ -208,21 +208,80 @@ Open **Monthly history** from the main Midas panel or the Usage window sidebar. 
 monthly totals** in Overview opens the same view. Browsing history leaves the menu bar’s
 spend period unchanged.
 
-Each row shows recorded tokens and estimated USD for a calendar month, newest first. Choose
-**Tokens** or **Est. spend** to change the bars and percentage column. Click a row to see the
+In **Dashboard**, click a bar or use Command–Left and Command–Right to move between periods.
+Choose **Day**, **Week** (Monday start), **Month**, **Quarter**, **Year**, or **All**. Click the
+comparison date to choose a previous period, a year earlier (52 weeks for a weekly comparison),
+or another earlier period. The largest matched change uses providers observed on both sides.
+Select a calendar square to inspect a day. Gray means recorded zero and blank means unavailable.
+
+The monthly projection uses the daily average including today so far. It requires at least four
+days, every day through today for each contributing provider, and complete prices for USD.
+It disappears on the last day of the month. A spike means yesterday reached at least twice the
+average of at least seven recorded days in the preceding 14 days.
+
+In **Monthly table**, each row shows recorded tokens and estimated USD for a calendar month,
+newest first. Choose **Tokens** or **Est. USD** to change the bars and percentage column.
+Click a row to see the
 absolute change, then inspect each provider’s contribution and recorded days. Click again to
 collapse the breakdown. The provider set follows Overview, including its sync and account
 filters. Bills and metered balances stay separate. An estimate can cover fewer sources or days
 than the token count. A dagger (†) marks a partial estimate. Spend changes are withheld
 when either comparison period has unpriced records.
 
-The clock marks the current month. Its change compares both months through the latest recorded
+The current month appears first. Its change compares both months through the latest recorded
 day, capped at the prior month’s length. For example, on March 31 the March total still includes
 all recorded days, while the comparison stops on the 28th or 29th. Completed months compare
 their recorded subtotals. An asterisk flags differences in coverage or incomplete records.
 A dash means no value or no comparison, including a zero denominator. A gap never counts as
 zero, and a change never skips over a missing month. A 365-day window can include parts of
 13 calendar months.
+
+Choose **Explore month** to open that period in the dashboard. Expand a provider to inspect
+model totals, reported days, and any estimate revisions. When the same recorded token and model
+counts are repriced, the breakdown can show the first complete estimate alongside the latest.
+The total uses the latest accepted source value.
+
+### Local details and privacy
+
+**Inspect devices** shows individual reports before cross-device deduplication. Copies can
+overlap. Use the combined total for actual recorded usage. **Explore projects and sessions on
+this Mac** uses the local Codex or Claude scanner cache where attribution exists. Filter by
+model and click a directory label for sessions, or group by agent or hour. Directory names
+can coincide. The detail may cover only a subset of a shared period. Codex account filters
+and cloud-only history exclude unverified local sessions. **Hide Personal Info** hides local
+and device details. Project and session labels stay out of shared publications and backups.
+
+### Value and alerts
+
+Enter a monthly USD plan price per provider in **Value**. Ratios divide this month’s API
+estimate by a positive monthly price. A partial estimate has no ratio. A ratio does not
+establish savings. Reported charges remain in their source currency.
+
+Use **History & alerts** to opt into the weekly recap, token spikes, connection failures,
+10%-remaining notices, and daily or local session USD thresholds. macOS notification
+permission is required. A session threshold checks one session’s recorded cost for the day
+on this Mac. It uses the available Codex and Claude caches at most every five minutes on
+refresh and skips project lookup. Each alert type fires at most once a day.
+
+In **Settings → Display**, Minimal shows the amount, Compact adds a change when the current
+month has comparable USD coverage, and Live adds up to two provider readings.
+
+### Retention, export, and restore
+
+The local SQLite archive at `~/Library/Application Support/Midas/analytics/history.sqlite`
+keeps daily usage for the current sources beyond their rolling windows. It defaults to
+lifetime retention starting with available history. Shared records use workspace identity.
+Local and cloud records use their source and available account scope. Records outside the
+current scope stay out of the displayed totals. Shortening retention to 365 or 730 days
+after confirmation prunes the analytics archive across all scopes on this Mac. Original
+logs, provider reports, and shared records remain intact.
+
+In **History & alerts**, export the visible daily reports as unencrypted CSV or JSON, or
+choose **Encrypted backup** and enter a passphrase of at least 12 characters twice. The
+backup uses PBKDF2-HMAC-SHA256 and AES-GCM. Keep the passphrase separately. To restore,
+enter it once, choose **Restore backup**, and select the .midas file. Only missing days for
+matching sources are inserted in a single transaction. The active retention limit still
+applies. Backups exclude plan prices, settings, credentials, and source transcripts.
 
 ### Inspecting a provider
 

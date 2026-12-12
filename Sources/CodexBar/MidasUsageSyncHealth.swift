@@ -1,6 +1,38 @@
 import CodexBarCore
 import Foundation
 
+enum MidasUsageSyncTransport: String, CaseIterable, Identifiable {
+    case folder
+    case tailscaleHub
+
+    var id: String {
+        self.rawValue
+    }
+
+    var title: String {
+        switch self {
+        case .folder: "Shared folder"
+        case .tailscaleHub: "Tailscale hub"
+        }
+    }
+}
+
+struct MidasUsageSyncLocalUsage: Sendable {
+    var events: [MidasUsageSyncEvent] = []
+    var accountDays: [MidasUsageSyncAccountDay] = []
+    var excludedRecords = 0
+}
+
+struct MidasUsageSyncDeviceStatus: Identifiable, Equatable {
+    let id: UUID
+    let name: String
+    let lastSeenAt: Date
+    let isThisMac: Bool
+    let eventCount: Int
+    var lastContactAt: Date?
+    var hasAppliedLatest: Bool?
+}
+
 enum MidasUsageSyncPhase: String, Codable, Sendable {
     case idle, checking, collecting, saving, uploading, applying
     var title: String {
@@ -85,5 +117,33 @@ extension MidasUsageSyncCoordinator {
 
     var peerDeliverySummary: String? {
         self.deliveryHealth?.pendingSummary
+    }
+}
+
+extension MidasUsageSyncCoordinator {
+    static func safeDeviceName(_ name: String) -> String {
+        let clean = name.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) }
+        let value = String(String.UnicodeScalarView(clean)).trimmingCharacters(in: .whitespacesAndNewlines)
+        var bounded = ""
+        for character in value {
+            guard bounded.utf8.count + String(character).utf8.count <= 80 else { break }
+            bounded.append(character)
+        }
+        return bounded.isEmpty ? "Mac" : bounded
+    }
+}
+
+extension MidasUsageSyncCoordinator {
+    func applyReceipts(_ receipts: [MidasUsageHubPeerReceipt], hubState: MidasUsageHubSyncState) {
+        self.peerReceipts = receipts
+        for index in self.devices.indices {
+            let deviceID = self.devices[index].id
+            let receipt = self.peerReceipts.first { $0.deviceID == deviceID }
+            self.devices[index].lastContactAt = receipt?.checkedAt
+            if let revision = hubState.acceptedLocalRevision, !self.devices[index].isThisMac {
+                self.devices[index].hasAppliedLatest =
+                    (receipt?.appliedRevisions[self.syncDeviceID.uuidString] ?? -1) >= revision
+            }
+        }
     }
 }

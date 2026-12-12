@@ -6,10 +6,13 @@ import Observation
 @Observable
 final class MidasNavigationState {
     var provider: UsageProvider?
+    enum Section { case analytics, value, data }
+    var section: Section = .analytics
     var showsHistory = false
 
     func showUsage(_ provider: UsageProvider?) {
         self.provider = provider
+        self.section = .analytics
         self.showsHistory = provider == nil
     }
 }

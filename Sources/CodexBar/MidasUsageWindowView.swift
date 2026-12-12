@@ -4,7 +4,7 @@ import SwiftUI
 /// Native sidebar navigation with a resizable workspace for usage and cost history.
 struct MidasUsageWindowView: View {
     private enum Destination: Hashable {
-        case overview, history
+        case overview, history, value, data
         case provider(UsageProvider)
     }
 
@@ -17,6 +17,8 @@ struct MidasUsageWindowView: View {
     @State private var periods: [UsageProvider: MidasCostPresentation.Period] = [:]
     @State private var monthlyShowsCosts = true
     @State private var monthCount = 6
+    @State private var table = false
+    @State private var selectedMonth: Date?
 
     private var providers: [UsageProvider] {
         self.store.midasProvidersForUsageDisplay()
@@ -28,13 +30,16 @@ struct MidasUsageWindowView: View {
                 if let provider = self.navigation.provider, self.providers.contains(provider) {
                     return .provider(provider)
                 }
+                if self.navigation.section == .value { return .value }
+                if self.navigation.section == .data { return .data }
                 return self.navigation.showsHistory ? .history : .overview
             },
             set: { destination in
                 guard let destination else { return }
                 self.navigation.showsHistory = destination == .history
+                self.navigation.section = destination == .value ? .value : destination == .data ? .data : .analytics
                 switch destination {
-                case .overview, .history: self.navigation.provider = nil
+                case .overview, .history, .value, .data: self.navigation.provider = nil
                 case let .provider(provider): self.navigation.provider = provider
                 }
             })
@@ -44,6 +49,8 @@ struct MidasUsageWindowView: View {
         if let provider = self.navigation.provider, self.providers.contains(provider) {
             return Self.providerName(provider)
         }
+        if self.navigation.section == .value { return "Subscription value" }
+        if self.navigation.section == .data { return "History & alerts" }
         return self.navigation.showsHistory ? "Monthly history" : "Overview"
     }
 
@@ -61,6 +68,14 @@ struct MidasUsageWindowView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     if let provider = self.navigation.provider, self.providers.contains(provider) {
                         self.providerContent(provider)
+                    } else if self.navigation.section == .data {
+                        MidasHistorySettings(store: self.store)
+                    } else if self.navigation.section == .value {
+                        if let report = self.store.analytics.report {
+                            MidasValueView(report: report, store: self.store)
+                        } else {
+                            Text(self.store.analytics.issue ?? "Loading recorded usage…")
+                        }
                     } else if self.navigation.showsHistory {
                         self.history
                     } else {
@@ -86,6 +101,7 @@ struct MidasUsageWindowView: View {
         .navigationSplitViewStyle(.balanced)
         .foregroundStyle(MidasTheme.text)
         .tint(MidasTheme.accent)
+        .onAppear { self.store.analytics.update(store: self.store, force: true) }
         .frame(minWidth: 760, minHeight: 520)
     }
 
@@ -103,6 +119,8 @@ struct MidasUsageWindowView: View {
                     .tag(Destination.overview)
                 Label("Monthly history", systemImage: "chart.bar.xaxis")
                     .tag(Destination.history)
+                Label("Value", systemImage: "creditcard").tag(Destination.value)
+                Label("History & alerts", systemImage: "externaldrive").tag(Destination.data)
                 Section("Providers") {
                     ForEach(self.providers, id: \.self) { provider in
                         Label {
@@ -135,9 +153,38 @@ struct MidasUsageWindowView: View {
         let shared = self.store.midasUsesCombinedTotals
         let scope = shared ? "Across devices · UTC" : "Provider calendars"
         return VStack(alignment: .leading, spacing: 14) {
-            MidasCombinedHistoryView(
-                history: MidasCombinedHistory(sources: sources, displayTimeZone: self.store.midasDisplayTimeZone),
-                scope: scope)
+            if let issue = self.store.analytics.issue {
+                Label(issue, systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
+            }
+            if let report = self.store.analytics.report, !report.rows.isEmpty {
+                HStack {
+                    Picker("View", selection: self.$table) {
+                        Label("Dashboard", systemImage: "chart.bar").tag(false)
+                        Label("Monthly table", systemImage: "tablecells").tag(true)
+                    }.labelsHidden().pickerStyle(.segmented).frame(width: 228)
+                    Spacer()
+                    Text(scope).font(.caption).foregroundStyle(.secondary)
+                }
+                if self.table {
+                    MidasArchiveTable(report: report) { date in
+                        self.table = false
+                        self.selectedMonth = date
+                    }
+                } else {
+                    MidasDashboard(
+                        report: report,
+                        store: self.store,
+                        inspect: { provider in
+                            self.navigation.provider = provider
+                        },
+                        selected: self.selectedMonth)
+                        .id(self.store.analytics.scopes)
+                }
+            } else {
+                MidasCombinedHistoryView(
+                    history: MidasCombinedHistory(sources: sources, displayTimeZone: self.store.midasDisplayTimeZone),
+                    scope: scope)
+            }
             if shared, self.settings.midasCodexAccountEmailFilter != nil {
                 Text("Codex uses the selected account’s verified history.")
                     .font(.caption).foregroundStyle(.secondary)
@@ -194,6 +241,9 @@ struct MidasUsageWindowView: View {
                     Button("Set up providers", action: self.actions.settings)
                 }
             } else {
+                if let report = self.store.analytics.report, !report.rows.isEmpty {
+                    MidasPulse(report: report, hideSpend: false) { self.navigation.showUsage(nil) }.midasCard()
+                }
                 Button {
                     self.navigation.showUsage(nil)
                 } label: {

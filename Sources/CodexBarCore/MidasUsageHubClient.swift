@@ -120,6 +120,23 @@ public enum MidasUsageHubClient {
         return workspace
     }
 
+    /// Only compare against a manifest whose pages this process has applied and persisted.
+    public static func unchangedState(
+        connection: MidasUsageHubConnection,
+        workspace: MidasUsageSyncWorkspace,
+        matching digest: String) async throws -> MidasUsageHubSyncState?
+    {
+        try connection.validate()
+        try workspace.validate()
+        if let expected = connection.workspaceID, expected != workspace.id { throw MidasUsageSyncError.wrongWorkspace }
+        do {
+            let manifest = try await MidasUsageHubTransportV2.manifest(
+                connection: connection, workspace: workspace, allowUnsupported: true)
+            let state = try MidasUsageHubTransportV2.state(manifest)
+            return state.manifestDigest == digest ? state : nil
+        } catch MidasUsageHubError.unsupportedProtocol { return nil }
+    }
+
     public static func exchange(
         connection: MidasUsageHubConnection,
         workspace: MidasUsageSyncWorkspace,

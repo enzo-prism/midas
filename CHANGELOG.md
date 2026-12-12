@@ -1,5 +1,21 @@
 # Changelog
 
+## Midas 0.54.0 — December 11, 2026
+
+- **See what changed.** Monthly history now opens a dashboard with a stacked provider chart,
+  a side-by-side comparison, and an activity calendar. Choose Monthly table for exact totals.
+  Compare previous periods, a year earlier, or an earlier period you select.
+- **Trace usage.** Expand a provider for models, recorded days, and supported device details.
+  Inspect identifiable local Codex and Claude sessions by project, agent, model, or hour.
+- **Check the pace.** See weekly recaps, record days, unusual activity, and a month-end estimate
+  when enough data exists. Enter plan prices in Value for a separate API-rate comparison.
+- **Keep history.** Retain daily records locally, export CSV or JSON, and protect backups with
+  a passphrase. Restore fills missing records for matching sources without replacing existing days.
+- **Choose what appears.** Try Minimal, Compact, or Live and the panel’s seven-day trend.
+  Weekly recaps, spikes, daily and session thresholds, low limits, and refresh alerts are opt-in.
+- **Reduce repeat work.** Restore large shared histories off the main thread, reuse unchanged
+  hub data, and pace automatic scans according to the previous run time.
+
 ## Midas 0.53.0 — December 11, 2026
 
 - **Compare monthly usage across providers.** Open Monthly history in the panel to see combined tokens

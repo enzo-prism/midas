@@ -56,6 +56,7 @@ public struct MidasUsageHubSyncState: Codable, Sendable, Equatable {
     public let peers: [MidasUsageHubPeerReceipt]
     public let uploadedPages: Int
     public let downloadedPages: Int
+    public internal(set) var manifestDigest: String?
 
     public init(
         protocolVersion: Int = 2,

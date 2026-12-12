@@ -20,6 +20,7 @@ extension UsageStore {
         // Unbundled tests can resolve the installed app's group container. Never publish fixtures there.
         if !self.allowsWidgetPublication, self._test_widgetSnapshotSaveResultOverride == nil,
            self._test_widgetSnapshotSaveOverride == nil { return }
+        if self.allowsWidgetPublication { self.analytics.update(store: self) }
         let snapshot = self.makeWidgetSnapshot()
         if let last = self.lastScheduledWidgetSnapshot,
            snapshot.generatedAt.timeIntervalSince(last.generatedAt) < Self.widgetSnapshotMaxSkipInterval,

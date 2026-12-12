@@ -83,6 +83,18 @@ extension StatusItemController {
             let name = ProviderDefaults.metadata[provider]?.displayName ?? provider.rawValue
             return (provider, "\(name) service status: \(status.indicator.label)")
         })
+        let change: Double? = {
+            guard self.settings.midasMenuBarMode == .compact,
+                  MidasSpendPeriod(selection: self.settings.midasSpendPeriodSelection) == .currentMonth,
+                  let report = self.store.analytics.report else { return nil }
+            let start = MidasInsights.Period.month.start(report.today)
+            let comparison = report.compare(
+                .month,
+                start: start,
+                to: MidasInsights.Period.month.advance(start, by: -1),
+                costs: true)
+            return comparison.limited ? nil : comparison.change
+        }()
         let presentation = MidasMenuBarPresentation(
             mode: self.settings.midasMenuBarMode,
             presentations: presentations,
@@ -96,7 +108,7 @@ extension StatusItemController {
                 guard self.store.tokenErrors[provider] != nil else { return nil }
                 let name = ProviderDefaults.metadata[provider]?.displayName ?? provider.rawValue
                 return "\(name) token spend: refresh failed; any displayed value is last known"
-            })
+            }, monthlyChange: change)
         self.statusItem.length = presentation.width
         button.image = nil
         button.title = ""

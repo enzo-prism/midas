@@ -17,6 +17,7 @@ extension UsageStore {
                 self.observeSettingsChanges()
                 self.invalidateProviderAvailabilityCache()
                 self.dropGeminiSnapshotIfAccountChanged()
+                self.analytics.update(store: self)
                 self.probeLogs = [:]
                 guard self.startupBehavior.automaticallyStartsBackgroundWork else { return }
                 self.startTimer()
@@ -25,35 +26,6 @@ extension UsageStore {
                 await self.refreshForSettingsChange()
             }
         }
-    }
-
-    var backgroundWorkSettingsObservationToken: Int {
-        _ = self.settings.refreshFrequency
-        _ = self.settings.statusChecksEnabled
-        _ = self.settings.sessionQuotaNotificationsEnabled
-        _ = self.settings.quotaWarningNotificationsEnabled
-        _ = self.settings.quotaWarningThresholds
-        _ = self.settings.quotaWarningThresholds(.session)
-        _ = self.settings.quotaWarningThresholds(.weekly)
-        _ = self.settings.quotaWarningSoundEnabled
-        _ = self.settings.usageBarsShowUsed
-        _ = self.settings.costUsageEnabled
-        _ = self.settings.costUsageHistoryDays
-        _ = self.settings.randomBlinkEnabled
-        _ = self.settings.configRevision
-        for implementation in ProviderCatalog.all {
-            implementation.observeSettings(self.settings)
-        }
-        _ = self.settings.midasCodexAccountEmailFilter
-        _ = self.settings.midasTrackAllAccounts
-        _ = self.settings.multiAccountMenuLayout
-        _ = self.settings.tokenAccountsByProvider
-        _ = self.settings.mergeIcons
-        _ = self.settings.debugLoadingPattern
-        _ = self.settings.debugKeepCLISessionsAlive
-        _ = self.settings.historicalTrackingEnabled
-        _ = self.settings.providerStorageFootprintsEnabled
-        return 0
     }
 
     var attachedOpenAIDashboardSnapshot: OpenAIDashboardSnapshot? {
@@ -277,6 +249,7 @@ final class UsageStore {
     /// Overrides the Cursor spend cache location; tests point this at a temporary directory.
     @ObservationIgnored var cursorSpendCacheRoot: URL?
     @ObservationIgnored let startupBehavior: StartupBehavior
+    let analytics = MidasAnalytics()
     let midasUsageSync: MidasUsageSyncCoordinator
     @ObservationIgnored let planUtilizationPersistenceCoordinator: PlanUtilizationHistoryPersistenceCoordinator
 
@@ -359,6 +332,7 @@ final class UsageStore {
         self.scheduleCostUsageCacheMaintenance()
         self.hydrateCachedTokenSnapshots()
         self.hydrateCachedCursorSpend()
+        self.analytics.update(store: self, force: true)
         self.detectVersions()
         self.updateProviderRuntimes()
         Task { @MainActor [weak self] in

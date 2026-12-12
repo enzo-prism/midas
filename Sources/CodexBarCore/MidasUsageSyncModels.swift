@@ -241,7 +241,8 @@ public struct MidasUsageSyncPublication: Codable, Sendable, Equatable {
 
     /// Legacy aggregates survive migration, but their erased member identities cannot be reconstructed.
     public var legacyAggregateDayCount: Int {
-        Set(self.events.filter { MidasUsageSyncRollup.isRollup($0, deviceID: self.deviceID) }
+        var matcher = MidasUsageSyncRollup.Matcher(deviceID: self.deviceID)
+        return Set(self.events.filter { matcher.matches($0) }
             .map { $0.provider.rawValue + ":" + $0.day }).count
     }
 

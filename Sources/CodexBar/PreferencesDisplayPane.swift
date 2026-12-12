@@ -287,6 +287,9 @@ struct DisplayPane: View {
     static func menuBarDescription(_ mode: MidasMenuBarMode) -> String {
         switch mode {
         case .orbit: "Estimated inference spend first, with an orb for your chosen provider’s remaining capacity."
+        case .minimal: "Show only the estimate for your selected spend period."
+        case .compact: "Add a matched change for This month when price and date coverage allow it."
+        case .live: "Show your estimate and up to two remaining quota readings."
         case .ledger: "A compact estimate of usage value, with source and coverage details inside Midas."
         case .focus: "Keep one provider in view. Codex always shows weekly capacity remaining."
         case .constellation: "Up to three enabled providers, prioritizing Codex, Cursor, and Meta."
@@ -297,6 +300,9 @@ struct DisplayPane: View {
     static func menuBarPreview(_ mode: MidasMenuBarMode) -> String {
         switch mode {
         case .orbit: "$73.20 ◉"
+        case .minimal: "$73.20"
+        case .compact: "$73.20 +12%"
+        case .live: "$73 · C72% · U38%"
         case .ledger: "✦ ≈$73.20"
         case .focus: "C 72%"
         case .constellation: "C 72% · U 38% · M —"

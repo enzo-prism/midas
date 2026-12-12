@@ -6,38 +6,6 @@ import Foundation
 import Network
 import Observation
 
-enum MidasUsageSyncTransport: String, CaseIterable, Identifiable {
-    case folder
-    case tailscaleHub
-
-    var id: String {
-        self.rawValue
-    }
-
-    var title: String {
-        switch self {
-        case .folder: "Shared folder"
-        case .tailscaleHub: "Tailscale hub"
-        }
-    }
-}
-
-struct MidasUsageSyncDeviceStatus: Identifiable, Equatable {
-    let id: UUID
-    let name: String
-    let lastSeenAt: Date
-    let isThisMac: Bool
-    let eventCount: Int
-    var lastContactAt: Date?
-    var hasAppliedLatest: Bool?
-}
-
-struct MidasUsageSyncLocalUsage: Sendable {
-    var events: [MidasUsageSyncEvent] = []
-    var accountDays: [MidasUsageSyncAccountDay] = []
-    var excludedRecords = 0
-}
-
 /// Owns explicit opt-in, an offline outbox and the received numeric view. Provider authentication stays elsewhere.
 @MainActor
 @Observable
@@ -149,6 +117,21 @@ final class MidasUsageSyncCoordinator {
     @ObservationIgnored private var activeSync: Task<Void, Never>?
     @ObservationIgnored private var activeSyncID: UUID?
     @ObservationIgnored private var poller: Task<Void, Never>?
+    var analyticsWorkspace: UUID? {
+        self.workspace?.id
+    }
+
+    var activityPublications: [MidasUsageSyncPublication] {
+        self.received
+    }
+
+    @ObservationIgnored private var checkedManifest: (digest: String, generation: UUID, date: Date)?
+    @ObservationIgnored private var automaticResume: Date?
+    @ObservationIgnored var inputHint: ((MidasUsageSyncWorkspace) async -> MidasSyncInputs?)?
+    @ObservationIgnored private var lastInputCheck: Date?
+    @ObservationIgnored private var lastInputs: MidasSyncInputs?
+    @ObservationIgnored private var collectionInterval: TimeInterval = 60
+    @ObservationIgnored private var restoringHistory: Task<Void, Never>?
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private var accountObservation: MidasSyncAccountObservation?
     @ObservationIgnored private let worker: Worker
@@ -442,8 +425,18 @@ final class MidasUsageSyncCoordinator {
             : "Disconnected. Usage already received by the hub is retained there."
         self.issue = nil
     }
+}
+
+extension MidasUsageSyncCoordinator {
+    static func cooldown(duration: TimeInterval) -> TimeInterval {
+        min(180, max(15, duration * 3))
+    }
 
     func syncNow(forceCollection: Bool = true) async {
+        if let restoringHistory { await restoringHistory.value }
+        let started = self.currentTime()
+        if !forceCollection, self.automaticallySyncs, let resume = self.automaticResume,
+           resume > started, resume.timeIntervalSince(started) <= 180 { return }
         guard self.isEnabled, !Task.isCancelled, !self.isReplacingConnection else { return }
         guard self.activeSync == nil else {
             self.dirtyWhileSyncing = true
@@ -464,6 +457,9 @@ final class MidasUsageSyncCoordinator {
             task.cancel()
         }
         if self.activeSyncID == syncID {
+            let finished = self.currentTime()
+            self.automaticResume = finished
+                .addingTimeInterval(Self.cooldown(duration: finished.timeIntervalSince(started)))
             self.activeSync = nil
             self.activeSyncID = nil
         }
@@ -499,6 +495,7 @@ final class MidasUsageSyncCoordinator {
         // Every hub cycle checks peers before local collection. This also reconciles a
         // restored nonempty local cache against this device's authoritative hub head.
         let receivedSuccessfully = await self.receiveHubUsage(
+            automatic: !forceCollection,
             workspace: workspace,
             generation: generation)
         guard self.generation == generation, self.isEnabled else { return }
@@ -554,13 +551,27 @@ final class MidasUsageSyncCoordinator {
             }
         }
         guard let makeLocalUsage = self.makeLocalUsage,
-              forceCollection || self.lastCollectedAt.map({ self.currentTime().timeIntervalSince($0) >= 60 }) ?? true
+              forceCollection || self.lastCollectedAt
+                  .map({ self.currentTime().timeIntervalSince($0) >= self.collectionInterval }) ?? true
         else { return }
+        if !forceCollection, let last = self.lastInputCheck,
+           (0..<60).contains(self.currentTime().timeIntervalSince(last)) { return }
+        let hint = self.transport == .tailscaleHub ? await self.inputHint?(workspace) : nil
+        guard self.generation == generation, self.isEnabled, !Task.isCancelled else { return }
+        if hint != nil { self.lastInputCheck = self.currentTime() }
+        if !forceCollection, let hint, self.lastInputs == hint, self.pendingLocal == nil,
+           let last = self.lastCollectedAt, (0..<1800).contains(self.currentTime().timeIntervalSince(last))
+        {
+            return
+        }
+        self.lastInputs = nil
         await self.collectAndPublish(
             workspace: workspace,
             generation: generation,
             receivedSuccessfully: receivedSuccessfully,
             makeLocalUsage: makeLocalUsage)
+        if self.generation == generation, self.isEnabled, self.issue == nil,
+           !Task.isCancelled, !self.hasPendingUpload { self.lastInputs = hint }
     }
 
     private func collectAndPublish(
@@ -585,6 +596,7 @@ final class MidasUsageSyncCoordinator {
             try Task.checkCancellation()
             guard self.generation == generation, self.isEnabled, self.identityStillMatches() else { return }
             self.lastCollectedAt = self.currentTime()
+            self.collectionInterval = min(600, max(60, self.currentTime().timeIntervalSince(collectionStartedAt) * 5))
             let now = self.currentTime()
             let previous = self.pendingLocal ?? self.received.first { $0.deviceID == self.syncDeviceID }
             let publishedAt = previous.map { max(now, $0.publishedAt.addingTimeInterval(0.001)) } ?? now
@@ -643,6 +655,7 @@ final class MidasUsageSyncCoordinator {
                 workspace: workspace,
                 generation: generation,
                 hubState: outcome.state)
+            self.checkedManifest = outcome.state?.manifestDigest.map { ($0, generation, self.currentTime()) }
         } catch {
             guard self.generation == generation else { return }
             if case MidasUsageSyncError.wrongWorkspace = error {
@@ -687,6 +700,7 @@ final class MidasUsageSyncCoordinator {
 
     /// Receiving is independent of collection, including for a restored nonempty cache.
     private func receiveHubUsage(
+        automatic: Bool,
         workspace: MidasUsageSyncWorkspace,
         generation: UUID) async -> Bool
     {
@@ -695,7 +709,31 @@ final class MidasUsageSyncCoordinator {
         self.phase = .checking
         self.status = "Checking shared usage…"
         do {
-            let result = try await self.hubExchange(connection, workspace, nil, self.currentTime())
+            let now = self.currentTime()
+            if automatic, let last = self.checkedManifest, last.generation == generation,
+               now >= last.date, now.timeIntervalSince(last.date) < 1800,
+               MidasUsageSyncPublication.day(now) == MidasUsageSyncPublication.day(last.date),
+               self.hubSyncState?.manifestDigest == last.digest, !self.hasPendingUpload,
+               let state = try await MidasUsageHubClient.unchangedState(
+                   connection: connection, workspace: workspace, matching: last.digest)
+            {
+                try Task.checkCancellation()
+                guard self.generation == generation, self.isEnabled, self.workspace == workspace,
+                      self.hubConnection == connection, self.identityStillMatches() else { return false }
+                try await self.recordExchange(
+                    MidasUsageSyncFolder.Result(
+                        workspace: workspace,
+                        publications: self.received,
+                        publicationSucceeded: false,
+                        unavailableFiles: 0,
+                        rejectedFiles: 0),
+                    publication: nil,
+                    workspace: workspace,
+                    generation: generation,
+                    hubState: state)
+                return true
+            }
+            let result = try await self.hubExchange(connection, workspace, nil, now)
             try Task.checkCancellation()
             guard self.generation == generation, self.isEnabled, self.workspace == workspace,
                   self.hubConnection == connection, self.identityStillMatches() else { return false }
@@ -712,6 +750,7 @@ final class MidasUsageSyncCoordinator {
                 workspace: workspace,
                 generation: generation,
                 hubState: result.syncState)
+            self.checkedManifest = result.syncState?.manifestDigest.map { ($0, generation, now) }
             return true
         } catch {
             guard self.generation == generation, self.isEnabled else { return false }
@@ -743,7 +782,9 @@ final class MidasUsageSyncCoordinator {
             self.lastCheckedAt = checkedAt
             self.hubSyncState = hubState ?? self.hubSyncState
             if let hubState, let connection = self.hubConnection {
-                self.peerReceipts = try await self.hubAcknowledge(connection, workspace, hubState)
+                let receipts = try await self.hubAcknowledge(connection, workspace, hubState)
+                guard generation == self.generation, self.isEnabled else { throw CancellationError() }
+                self.applyReceipts(receipts, hubState: hubState)
             }
             self.issue = nil
             self.consecutiveFailures = 0
@@ -824,6 +865,7 @@ final class MidasUsageSyncCoordinator {
             try Task.checkCancellation()
             guard self.generation == generation, self.isEnabled else { throw CancellationError() }
         } catch {
+            guard generation == self.generation else { throw CancellationError() }
             self.received = previousReceived
             self.snapshots = previousSnapshots
             self.devices = previousDevices
@@ -841,16 +883,9 @@ final class MidasUsageSyncCoordinator {
         self.consecutiveFailures = 0
         self.nextRetryAt = nil
         if let hubState, let connection = self.hubConnection {
-            self.peerReceipts = try await self.hubAcknowledge(connection, workspace, hubState)
-            for index in self.devices.indices {
-                let deviceID = self.devices[index].id
-                let receipt = self.peerReceipts.first { $0.deviceID == deviceID }
-                self.devices[index].lastContactAt = receipt?.checkedAt
-                if let revision = hubState.acceptedLocalRevision, !self.devices[index].isThisMac {
-                    self.devices[index].hasAppliedLatest =
-                        (receipt?.appliedRevisions[self.syncDeviceID.uuidString] ?? -1) >= revision
-                }
-            }
+            let receipts = try await self.hubAcknowledge(connection, workspace, hubState)
+            guard generation == self.generation, self.isEnabled else { throw CancellationError() }
+            self.applyReceipts(receipts, hubState: hubState)
         }
         self.status = self.peerDeliverySummary ?? (self.transport == .tailscaleHub
             ? "This Mac is up to date. Shared usage is saved locally."
@@ -859,6 +894,13 @@ final class MidasUsageSyncCoordinator {
     }
 
     private func pause() {
+        self.restoringHistory?.cancel()
+        self.restoringHistory = nil
+        self.checkedManifest = nil
+        self.lastInputCheck = nil
+        self.lastInputs = nil
+        self.automaticResume = nil
+        self.collectionInterval = 60
         self.generation = UUID()
         self.operation?.cancel()
         self.operation = nil
@@ -1088,6 +1130,10 @@ extension MidasUsageSyncCoordinator {
                       now: self.currentTime())) != nil
             else { return }
         }
+        self.applyRestored(ledger, cache: cache)
+    }
+
+    private func applyRestored(_ ledger: MidasUsageSyncLedger, cache: Cache) {
         self.received = ledger.publications
         self.snapshots = ledger.snapshots
         self.pendingLocal = cache.pendingLocal
@@ -1103,12 +1149,42 @@ extension MidasUsageSyncCoordinator {
         }
     }
 
-    private func restoreHubConnection() {
+    private func restoreHubConnection(deferred: Bool = true) {
         guard self.isEnabled, self.identityStillMatches() else { return }
         do {
             let connection = try MidasUsageHubConnectionFile.load(at: self.hubConnectionURL)
             self.hubConnection = connection
             self.accountFingerprint = Self.hubFingerprint(connection)
+            if deferred, self.automaticallySyncs, !UsageStore.isRunningTestsProcess(),
+               let url = self.cacheURL,
+               let metadata = Self.validatedCheckpoint(
+                   url,
+                   connection: connection,
+                   binding: self.deviceBinding,
+                   fingerprint: self.accountFingerprint)
+            {
+                self.workspace = metadata.workspace
+                self.status = "Opening saved history…"
+                let generation = self.generation
+                let now = self.currentTime()
+                self.restoringHistory = Task { [weak self] in
+                    let restored = await Task.detached(priority: .utility) {
+                        Self.hydrate(url: url, metadata: metadata, now: now)
+                    }.value
+                    guard let self, self.generation == generation, self.hubConnection == connection,
+                          self.isEnabled, self.identityStillMatches() else { return }
+                    self.restoringHistory = nil
+                    guard let restored else {
+                        self.restoreHubConnection(deferred: false)
+                        return
+                    }
+                    self.applyRestored(restored.ledger, cache: restored.cache)
+                    self.pendingLocal = restored.pending
+                    self.status = "Showing last received usage. Checking for changes."
+                    MemoryPressureRelief.releaseFreeMallocPages()
+                }
+                return
+            }
             guard let cache = self.readCache() else {
                 if self.hasNoCacheFile() {
                     // A secure per-device file plus enabled preferences is an explicit installer opt-in.
@@ -1246,6 +1322,7 @@ extension MidasUsageSyncCoordinator {
         {
             var retained = Dictionary(uniqueKeysWithValues: previous.map { ($0.deviceID, $0) })
             for head in heads {
+                if retained[head.deviceID] == head { continue }
                 retained[head.deviceID] = try MidasUsageSyncLedger.retainingCanonicalHistory(
                     previous: retained[head.deviceID], fresh: head)
             }
@@ -1359,7 +1436,9 @@ extension MidasUsageSyncCoordinator {
         if let target, target.lastPathComponent == "hub-state.json" {
             let checkpoint = target.deletingLastPathComponent().appendingPathComponent("hub-checkpoint-v2.json")
             var info = stat()
-            if Darwin.lstat(checkpoint.path, &info) == 0 { return self.readPagedCache(legacyURL: target) }
+            if Darwin.lstat(checkpoint.path, &info) == 0 { return Self.readPagedCache(
+                legacyURL: target,
+                now: self.currentTime()) }
         }
         return autoreleasepool {
             guard let url = target,
@@ -1410,38 +1489,6 @@ extension MidasUsageSyncCoordinator {
                 cache,
                 to: url)
         }
-    }
-
-    private func readPagedCache(legacyURL: URL) -> Cache? {
-        let root = legacyURL.deletingLastPathComponent()
-        guard let data = try? LocalPersistence.read(root.appendingPathComponent("hub-checkpoint-v2.json")),
-              let value = try? JSONDecoder().decode(
-                  PagedCache.self,
-                  from: data), value.schemaVersion == 3,
-              (try? value.workspace.validate()) != nil,
-              value.publications.count <= 128,
-              Set(value.publications.map(\.deviceID)).count == value.publications.count,
-              let store = try? MidasUsageCanonicalStore(root: root.appendingPathComponent("hub-received-records"))
-        else { return nil }
-        var publications: [MidasUsageSyncPublication] = []
-        for reference in value.publications {
-            guard let publication = try? store.load(
-                workspaceID: value.workspace.id,
-                deviceID: reference.deviceID,
-                revision: reference.revision,
-                now: self.currentTime())
-            else { return nil }
-            publications.append(publication)
-        }
-        return Cache(
-            localDeviceID: value.localDeviceID,
-            deviceBinding: value.deviceBinding,
-            accountFingerprint: value.accountFingerprint,
-            workspace: value.workspace,
-            publications: publications,
-            pendingLocal: nil,
-            lastPublishedAt: value.lastPublishedAt,
-            lastReceivedAt: value.lastReceivedAt)
     }
 
     private func restoreOutbox(
@@ -1535,16 +1582,5 @@ extension MidasUsageSyncCoordinator {
                 outboxPending: self.hasPendingUpload,
                 phase: self.phase)),
             to: root.appendingPathComponent("sync-receipt.json"))
-    }
-
-    private static func safeDeviceName(_ name: String) -> String {
-        let clean = name.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) }
-        let value = String(String.UnicodeScalarView(clean)).trimmingCharacters(in: .whitespacesAndNewlines)
-        var bounded = ""
-        for character in value {
-            guard bounded.utf8.count + String(character).utf8.count <= 80 else { break }
-            bounded.append(character)
-        }
-        return bounded.isEmpty ? "Mac" : bounded
     }
 }

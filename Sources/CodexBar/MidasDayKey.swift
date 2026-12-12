@@ -43,6 +43,7 @@ struct MidasDayKey {
 
     static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = Locale.current
         calendar.timeZone = .gmt
         return calendar
     }()

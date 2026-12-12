@@ -32,6 +32,18 @@ Midas 0.37.0 adopts data written by earlier Midas builds (which still used the C
 on first launch, without touching an upstream CodexBar install on the same Mac. See
 [the changelog](CHANGELOG.md) for the one-time manual update step.
 
+## Midas 0.54.0 — Usage history and subscription value
+
+Open **Monthly history → Monthly table** for one row per month across providers. Expand a row
+and choose **Explore month** for a breakdown by provider, day, and model. The dashboard supports
+day, week, month, quarter, year, and lifetime views. Use **Value** to compare your monthly plan
+prices with estimated API usage. Billed reports stay separate.
+
+**History & alerts** controls local retention, encrypted backups, CSV and JSON exports, and
+optional notifications. The local archive grows from available records. It cannot recover days
+that a source never supplied. See [history and privacy](docs/MIDAS_SETUP.md#comparing-months)
+for coverage, comparisons, and what stays on this Mac.
+
 ## Midas 0.51.0: Gemini provider and local Gemini spend
 
 Version **0.51.0, build 140** adds first-class Gemini support in Midas with account-pinned Google AI

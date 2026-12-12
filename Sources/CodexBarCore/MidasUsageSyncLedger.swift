@@ -23,12 +23,13 @@ public struct MidasUsageSyncLedger: Sendable {
             max(previous?.events.count ?? 0, fresh.events.count), MidasUsageSyncPublication.maximumRecords))
         var previousRollups: [MidasUsageSyncRollup.DayKey: [MidasUsageSyncEvent]] = [:]
         var freshRollups: [MidasUsageSyncRollup.DayKey: [MidasUsageSyncEvent]] = [:]
+        var matcher = MidasUsageSyncRollup.Matcher(deviceID: deviceID)
         for (isFresh, source) in [
             (false, previous.map(Self.canonicalDisplayEvents) ?? []),
             (true, Self.canonicalDisplayEvents(fresh)),
         ] {
             for event in source where event.day >= cutoff {
-                if MidasUsageSyncRollup.isRollup(event, deviceID: deviceID) {
+                if matcher.matches(event) {
                     let key = MidasUsageSyncRollup.DayKey(event)
                     if isFresh { freshRollups[key, default: []].append(event) } else {
                         previousRollups[key, default: []].append(event)
@@ -166,7 +167,7 @@ public struct MidasUsageSyncLedger: Sendable {
         try fresh.validateCanonical(workspaceID: fresh.workspaceID, now: validationDate)
         if let previous { try previous.validateCanonical(workspaceID: fresh.workspaceID, now: validationDate) }
         var events: [EventKey: MidasUsageSyncEvent] = [:]
-        for event in (previous?.events ?? []) + fresh.events {
+        for event in [previous?.events ?? [], fresh.events].joined() {
             let key = EventKey(event)
             if let old = events[key], !Self.prefers(event, over: old) { continue }
             events[key] = event
@@ -192,6 +193,19 @@ public struct MidasUsageSyncLedger: Sendable {
     /// A legacy aggregate has unknown constituents. Keep all raw candidates in canonical storage,
     /// but never add fine rows on top of an overlapping opaque provider/day aggregate in the display.
     public static func canonicalDisplayEvents(_ publication: MidasUsageSyncPublication) -> [MidasUsageSyncEvent] {
+        var matcher = MidasUsageSyncRollup.Matcher(deviceID: publication.deviceID)
+        // Canonical publications are normally strictly ordered by provider and identity.
+        // Only legacy rollups or duplicates require the full baseline reconciliation.
+        var prior: MidasUsageSyncEvent?
+        var ordered = true
+        for event in publication.events {
+            if matcher.matches(event) || prior.map({ !Self.eventPrecedes($0, event) }) == true {
+                ordered = false
+                break
+            }
+            prior = event
+        }
+        if ordered { return publication.events }
         var fine: [MidasUsageSyncRollup.DayKey: [MidasUsageSyncEvent]] = [:]
         var legacy: [MidasUsageSyncRollup.DayKey: [MidasUsageSyncEvent]] = [:]
         var unique: [EventKey: MidasUsageSyncEvent] = [:]
@@ -202,7 +216,7 @@ public struct MidasUsageSyncLedger: Sendable {
         }
         for event in unique.values.sorted(by: Self.eventPrecedes) {
             let key = MidasUsageSyncRollup.DayKey(event)
-            if MidasUsageSyncRollup.isRollup(event, deviceID: publication.deviceID) {
+            if matcher.matches(event) {
                 legacy[key, default: []].append(event)
             } else {
                 fine[key, default: []].append(event)

@@ -47,7 +47,28 @@ public enum MidasUsageSyncRollup {
             key.model ?? "", key.provenance.rawValue, key.priced ? "priced" : "unpriced",
         ]
         let data = (try? JSONEncoder().encode(value)) ?? Data()
-        return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        let hex = Array("0123456789abcdef".utf8)
+        return String(
+            bytes: SHA256.hash(data: data).flatMap { [hex[Int($0 >> 4)], hex[Int($0 & 15)]] },
+            encoding: .utf8)!
+    }
+
+    /// Rollup identity depends on the device and group, not on the individual request.
+    struct Matcher {
+        let deviceID: UUID?
+        private var ids: [GroupKey: String] = [:]
+
+        init(deviceID: UUID?) {
+            self.deviceID = deviceID
+        }
+
+        mutating func matches(_ event: MidasUsageSyncEvent) -> Bool {
+            let group = GroupKey(event)
+            if let id = self.ids[group] { return event.id == id }
+            let id = MidasUsageSyncRollup.id(deviceID: self.deviceID, key: group)
+            self.ids[group] = id
+            return event.id == id
+        }
     }
 
     public static func isRollup(_ event: MidasUsageSyncEvent, deviceID: UUID?) -> Bool {

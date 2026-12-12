@@ -153,13 +153,33 @@ enum MidasUsageHubTransportV2 {
         }
         index.heads = manifest.devices
         try storage.saveIndex(index)
-        let state = MidasUsageHubSyncState(
+        let state = try self.state(
+            manifest,
+            acceptedRevision: accepted ? index.acceptedRevision : nil,
+            uploaded: uploaded,
+            downloaded: downloaded)
+        return MidasUsageHubExchange(
+            workspace: workspace,
+            publications: publications,
+            publicationSucceeded: accepted,
+            unavailableFiles: 0,
+            rejectedFiles: 0,
+            syncState: state)
+    }
+
+    static func state(
+        _ manifest: MidasUsageHubV2Manifest,
+        acceptedRevision: Int? = nil,
+        uploaded: Int = 0,
+        downloaded: Int = 0) throws -> MidasUsageHubSyncState
+    {
+        var state = MidasUsageHubSyncState(
             hubVersion: manifest.hubVersion,
             checkedAt: manifest.checkedAt,
             appliedRevisions: Dictionary(uniqueKeysWithValues: manifest.devices.map { (
                 $0.deviceID.uuidString,
                 $0.revision) }),
-            acceptedLocalRevision: accepted ? index.acceptedRevision : nil,
+            acceptedLocalRevision: acceptedRevision,
             devices: manifest.devices.map {
                 MidasUsageHubDeviceRevision(
                     deviceID: $0.deviceID,
@@ -172,13 +192,10 @@ enum MidasUsageHubTransportV2 {
             peers: self.peers(manifest),
             uploadedPages: uploaded,
             downloadedPages: downloaded)
-        return MidasUsageHubExchange(
-            workspace: workspace,
-            publications: publications,
-            publicationSucceeded: accepted,
-            unavailableFiles: 0,
-            rejectedFiles: 0,
-            syncState: state)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        state.manifestDigest = try Data(SHA256.hash(data: encoder.encode(manifest.devices))).base64EncodedString()
+        return state
     }
 
     static func acknowledge(

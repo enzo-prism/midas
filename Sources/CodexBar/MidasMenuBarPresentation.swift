@@ -2,7 +2,7 @@ import CodexBarCore
 import Foundation
 
 enum MidasMenuBarMode: String, CaseIterable, Identifiable {
-    case orbit, ledger, focus, constellation, legacy
+    case orbit, ledger, minimal, compact, live, focus, constellation, legacy
 
     var id: String {
         self.rawValue
@@ -12,6 +12,9 @@ enum MidasMenuBarMode: String, CaseIterable, Identifiable {
         switch self {
         case .orbit: "Orbit"
         case .ledger: "Ledger"
+        case .minimal: "Minimal"
+        case .compact: "Compact"
+        case .live: "Live"
         case .focus: "Focus"
         case .constellation: "Constellation"
         case .legacy: "Legacy"
@@ -66,7 +69,8 @@ struct MidasMenuBarPresentation: Equatable {
         now: Date = Date(),
         incidentDescriptions: [String] = [],
         incidentDescriptionsByProvider: [UsageProvider: String] = [:],
-        spendStatusDescriptions: [String] = [])
+        spendStatusDescriptions: [String] = [],
+        monthlyChange: Double? = nil)
     {
         var seen = Set<UsageProvider>()
         let unique = presentations.filter { seen.insert($0.provider).inserted }
@@ -79,7 +83,7 @@ struct MidasMenuBarPresentation: Equatable {
             let ordered = priority.compactMap { provider in unique.first { $0.provider == provider } }
                 + unique.filter { !priority.contains($0.provider) }
             displayed = Array(ordered.prefix(3))
-        case .ledger, .legacy:
+        case .ledger, .minimal, .compact, .live, .legacy:
             displayed = unique
         }
         let selectedIncidents = mode == .orbit
@@ -99,9 +103,26 @@ struct MidasMenuBarPresentation: Equatable {
         }
         let total = MidasTotalSpend(presentations: unique.filter { totalProviders?.contains($0.provider) ?? true })
         self.isStale = displayed.contains { Self.stale($0, now: now, includeSpend: !hideSpend && mode != .orbit) }
-        self.isPartial = (mode == .ledger || mode == .orbit) && !hideSpend && total.includedProviderCount > 0
+        self.isPartial = [.ledger, .orbit, .minimal, .compact, .live].contains(mode) && !hideSpend && total
+            .includedProviderCount > 0
             && total.hasIncompleteCoverage
         switch mode {
+        case .minimal, .compact, .live:
+            let amount = total.totals.first
+            let base = hideSpend ? "••••" : total.totals.count > 1 ? "FX" :
+                amount.map { Self.compactMoney($0.amount, currency: $0.currency) } ?? "—"
+            if mode == .compact, !hideSpend, let monthlyChange, monthlyChange.isFinite,
+               !self.isPartial, amount?.currency == "USD", total.totals.count == 1
+            {
+                self.title = base + " " + monthlyChange.formatted(.percent.precision(.fractionLength(0))
+                    .sign(strategy: .always(includingZero: false)))
+            } else if mode == .live {
+                let readings = displayed.compactMap { item -> String? in
+                    let value = Self.reading(item)
+                    return value == "—" ? nil : Self.initial(item.provider) + value
+                }.prefix(2)
+                self.title = ([base] + readings).joined(separator: " · ")
+            } else { self.title = base }
         case .ledger, .orbit:
             if hideSpend {
                 self.title = "••••"
@@ -134,7 +155,7 @@ struct MidasMenuBarPresentation: Equatable {
         if mode == .constellation, unique.count > displayed.count {
             descriptions.append("\(unique.count - displayed.count) more providers in Midas")
         }
-        if !hideSpend, mode == .ledger || mode == .orbit {
+        if !hideSpend, [.ledger, .orbit, .minimal, .compact, .live].contains(mode) {
             let amounts = total.totals.map { "\($0.value) \($0.currency)" }.joined(separator: ", ")
             descriptions.insert(
                 amounts.isEmpty ? "Estimated inference spend unavailable" : "Estimated inference spend: \(amounts)",
