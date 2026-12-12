@@ -4,6 +4,32 @@ Midas releases belong exclusively to [enzo-prism/midas](https://github.com/enzo-
 The inherited `.mac-release.env`, `Scripts/release.sh`, and `Scripts/sign-and-notarize.sh` target
 upstream CodexBar and must not be used unchanged to publish this fork.
 
+## 0.55.0 — Account limits and daily comparisons
+
+[0.55.0, build 149](https://github.com/enzo-prism/midas/releases/tag/v0.55.0-midas.1)
+ships from `e4caed79`. Limits sorts account windows by next reset or remaining percentage.
+Monthly history filters by provider and compares weeks or months day by day.
+Partial token totals no longer drive percentage changes or forecasts.
+
+Local verification covered 1,341 files with zero lint violations. Two Swift test runs
+listed 4,788 tests in total, with two gated skips. The large-history integration then
+passed separately with two 75,000-record histories, a lost commit response, and cache
+restore. The live account probe stayed off. All 122 Python tests passed. Native fixtures
+covered light and dark appearance, narrow windows, and accessibility settings.
+
+Apple accepted submission `6af6ff13-4cd5-4fd9-adc4-9a276a90a866`. The arm64 executable and
+dSYM share UUID `A6CA7A7E-8644-3B60-A559-95A01AEB67DF`. Developer ID, hardened runtime,
+notarization ticket, Gatekeeper, and both Sparkle feeds verified. All five draft and
+public assets matched the originals. The archive signature verified against the public
+key in the prior release. The app ZIP SHA-256 is
+`5974776276bf2649ba0c31d9ca6fad6334d5f390ab66173a814f857d541f9449`.
+
+The public bundle launched from Applications and passed signature verification again.
+The local history database passed read-only integrity checks before and after installation.
+Site commit `e02bbf5` reached production on midas-ai.dev. All 50 local browser tests and
+46 production tests passed. The production run excluded analytics. Both live download
+buttons pointed to the same verified archive.
+
 ## 0.54.0 — Usage dashboard and local history
 
 [0.54.0, build 148](https://github.com/enzo-prism/midas/releases/tag/v0.54.0-midas.1)
@@ -408,19 +434,16 @@ a download followed from the live page matches the published SHA-256 above.
 
 ## Current distribution
 
-The release selected in `version.env` is **0.50.1**, build **139**, published as the latest stable release. 0.37.0 (build 109) was the first build with
+Use the [latest stable release](https://github.com/enzo-prism/midas/releases/latest) to
+identify the published archive. `version.env` identifies the build selected in the source tree.
+
+0.37.0 (build 109) was the first build with
 Midas’s own identity: bundle identifier `com.designprism.midas`, `Midas.app` with a `Midas` executable, team
 `L49MKXGVM4`, its own app group, Keychain services, `~/Library/*/Midas` folders, and Sparkle feed.
 Everything is defined once in `Sources/CodexBarCore/MidasIdentity.swift` and mirrored by
 `Scripts/package_app.sh`.
 
-The current **signed, notarized, Sparkle-published** binary is **0.50.1**, build **139**, tagged
-`v0.50.1-midas.1`, superseding 0.50.0 (build 138, `v0.50.0-midas.1`), 0.49.5 (build 137, `v0.49.5-midas.1`), 0.49.4 (build 136, `v0.49.4-midas.1`), 0.49.3 (build 135, `v0.49.3-midas.1`), 0.49.2 (build 134, `v0.49.2-midas.1`), 0.49.1 (build 133, `v0.49.1-midas.1`), 0.49.0 (build 132, `v0.49.0-midas.1`), 0.48.4 (build 130, `v0.48.4-midas.1`), 0.48.3 (build 129, `v0.48.3-midas.1`), 0.48.2 (build 128, `v0.48.2-midas.1`),
-0.48.1 (build 127, `v0.48.1-midas.1`),
-0.48.0 (build 126, `v0.48.0-midas.1`),
-0.47.1 (build 125, `v0.47.1-midas.2`),
-0.47.0 (build 124, `v0.47.0-midas.1`), and the earlier 0.46.x releases. Check GitHub releases for the current published binary; source and installed local
-builds are not publication proof. 0.36.0 (build 108) was the last CodexBar-identity build.
+0.36.0 (build 108) was the last CodexBar-identity build.
 The downloadable app is for Apple Silicon Macs running macOS 14 or later.
 
 ### Update feeds after 0.37.0
