@@ -4,6 +4,32 @@ Midas releases belong exclusively to [enzo-prism/midas](https://github.com/enzo-
 The inherited `.mac-release.env`, `Scripts/release.sh`, and `Scripts/sign-and-notarize.sh` target
 upstream CodexBar and must not be used unchanged to publish this fork.
 
+## 0.57.0 — Monochrome and Liquid Glass
+
+[0.57.0, build 152](https://github.com/enzo-prism/midas/releases/tag/v0.57.0-midas.1)
+ships from `166214b7`. The panel and Overview use monochrome typography, capacity bars,
+and a shared provider ring. Navigation uses Liquid Glass on macOS 26, with solid controls
+on earlier systems and when Reduce Transparency is enabled.
+
+Native fixtures produced 108 renders including compact and wide windows. The focused
+run passed 91 tests. Lint reported zero violations in 1,342 files. All 52 XCTest cases,
+29 Linux compatibility cases on this Mac, and 122 Python tests passed. The first
+4,761-test Swift Testing run missed one synthetic watchdog stall. All six watchdog
+tests passed three times in isolation. The identical 4,761-test bundle passed on rerun,
+including large-history recovery. Only the live account probe was skipped.
+
+Apple accepted submission `dfd81603-ce6a-44a0-83e8-f7c60729af2c`. The arm64 app and
+dSYM share UUID `ADBBBBDE-B2DB-3F16-AD43-E8A04F8DC54B`.
+Developer ID, hardened runtime, Gatekeeper, the notarization ticket, and both signed
+Sparkle feeds verified. All five draft and public assets matched the originals.
+The archive verified against the prior release’s public key. Its SHA-256 is
+`027da360065d4d9908c2999cf36dc63b9db6fe2ef1f2866d719415c3345b6777`.
+
+The published app launched from Applications. Local history passed integrity checks
+before and after installation. Site commit `917af54` reached production. All 50 local
+and 46 live site checks passed. The live run excluded analytics. Both live download
+buttons linked to the verified archive.
+
 ## 0.56.1 — Grok Bot identity
 
 [0.56.1, build 151](https://github.com/enzo-prism/midas/releases/tag/v0.56.1-midas.1)
