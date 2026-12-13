@@ -4,6 +4,31 @@ Midas releases belong exclusively to [enzo-prism/midas](https://github.com/enzo-
 The inherited `.mac-release.env`, `Scripts/release.sh`, and `Scripts/sign-and-notarize.sh` target
 upstream CodexBar and must not be used unchanged to publish this fork.
 
+## 0.58.0 — Color by provider
+
+[0.58.0, build 154](https://github.com/enzo-prism/midas/releases/tag/v0.58.0-midas.1)
+ships from `f8835c85`. The full window tracks providers by color across estimates,
+capacity and history. The status panel retains its monochrome appearance.
+
+The focused run passed 105 tests and generated 116 native renders. Reviewed light,
+dark, increased-contrast, wide and narrow fixtures. Tests cover provider contrast,
+ring selection, panel color isolation and reporting-day gaps. Strict lint reported
+zero violations in 1,345 files. All 52 XCTest cases and 122 Python tests passed.
+The Swift Testing runs reported 4,768 and 29 tests, including large-history recovery.
+Only the opt-in live account check was skipped.
+
+Apple accepted submission `7c83f635-4e3c-4462-a907-46cf0f69091a`. The arm64 app and
+dSYM share UUID `BA202312-D8B6-3074-82B0-CC55C241A3B7`. Developer ID, hardened
+runtime, Gatekeeper, ticket and both signed Sparkle feeds verified. All five draft
+and public assets matched the originals. The app ZIP verified against the prior
+release’s public key. Its SHA-256 is
+`d062713353c6c0370898c779dfcd48e79810d238e0f0ed1af1de3463f69357cb`.
+
+The published app launched from Applications. Local history passed integrity checks
+before and after installation. Site commit `531c2fc` reached production. All 50
+local and 46 live checks passed. The live run excluded analytics. Both download
+buttons linked to the verified archive.
+
 ## 0.57.1 — Crown and controls
 
 [0.57.1, build 153](https://github.com/enzo-prism/midas/releases/tag/v0.57.1-midas.1)
