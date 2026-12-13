@@ -7,18 +7,13 @@ struct MidasOnboardingServiceRow: View {
     let action: () -> Void
 
     private var title: String {
-        switch self.provider {
-        case .codex: "Codex"
-        case .cursor: CursorProviderDescriptor.descriptor.metadata.displayName
-        case .gemini: "Gemini"
-        case .meta: "Meta"
-        default: self.provider.rawValue
-        }
+        MidasChartStyle.name(self.provider)
     }
 
     private var detail: String {
         switch self.provider {
         case .codex: "OpenAI accounts across your computers"
+        case .claude: "Personal and business account limits"
         case .cursor: "Shared account usage and bot limits"
         case .gemini: "Google AI Pro and Gemini usage"
         case .meta: "Muse activity on this Mac"
