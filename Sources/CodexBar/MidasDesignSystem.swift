@@ -1,15 +1,15 @@
 import AppKit
 import SwiftUI
 
-/// Adaptive surfaces keep provider hues and the Midas gold readable in both appearances.
+/// Neutral chrome lets typography carry the hierarchy. Reserve color for attention.
 enum MidasTheme {
-    static let background = MidasTheme.adaptive(light: 0xF5F5F7, dark: 0x101115)
-    static let surface = MidasTheme.adaptive(light: 0xFFFFFF, dark: 0x1A1B20)
-    static let sidebar = MidasTheme.adaptive(light: 0xEEEEF1, dark: 0x15161A)
-    static let text = MidasTheme.adaptive(light: 0x202126, dark: 0xF2F2F6)
-    static let secondaryText = MidasTheme.adaptive(light: 0x60616B, dark: 0xAFB0BC)
-    static let accent = MidasTheme.adaptive(light: 0x875209, dark: 0xF2C36D)
-    static let warning = MidasTheme.adaptive(light: 0xB32631, dark: 0xFF7D76)
+    static let background = MidasTheme.adaptive(light: 0xF8F8F9, dark: 0x0D0D0E)
+    static let surface = MidasTheme.adaptive(light: 0xFFFFFF, dark: 0x19191A)
+    static let sidebar = MidasTheme.adaptive(light: 0xEFEFF0, dark: 0x141415)
+    static let text = MidasTheme.adaptive(light: 0x111112, dark: 0xF6F6F7)
+    static let secondaryText = MidasTheme.adaptive(light: 0x626266, dark: 0xB1B1B6)
+    static let accent = MidasTheme.text
+    static let warning = MidasTheme.adaptive(light: 0xAC302A, dark: 0xFF8980)
 
     static func adaptive(light: Int, dark: Int) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in
@@ -23,34 +23,21 @@ enum MidasTheme {
     }
 }
 
-extension EnvironmentValues {
-    @Entry var midasMeterColor = MidasTheme.accent
-}
-
 extension View {
-    func midasSurface(tint: Color? = nil, radius: CGFloat = 15) -> some View {
-        self.modifier(MidasSurface(tint: tint, radius: radius))
+    func midasSurface() -> some View {
+        self.modifier(MidasSurface())
     }
 }
 
 private struct MidasSurface: ViewModifier {
     @Environment(\.colorSchemeContrast) private var contrast
-    let tint: Color?
-    let radius: CGFloat
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: self.radius, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         content.background {
             shape.fill(MidasTheme.surface)
-                .overlay {
-                    if let tint {
-                        shape.fill(LinearGradient(
-                            colors: [tint.opacity(0.105), tint.opacity(0.015), .clear],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing))
-                    }
-                }
-                .overlay(shape.strokeBorder(Color.primary.opacity(self.contrast == .increased ? 0.38 : 0.105)))
+                .shadow(color: .black.opacity(0.035), radius: 6, y: 2)
+                .overlay(shape.strokeBorder(MidasTheme.text.opacity(self.contrast == .increased ? 0.42 : 0.075)))
         }
     }
 }
@@ -98,20 +85,84 @@ struct MidasQuietButtonStyle: ButtonStyle {
 /// A single glass layer for navigation; data stays on an opaque, legible system surface.
 struct MidasNavigationGlass<Content: View>: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
     var forceOpaque = false
     @ViewBuilder let content: Content
 
     var body: some View {
-        if #available(macOS 26, *), !self.reduceTransparency, !self.forceOpaque {
+        if #available(macOS 26, *), !self.reduceTransparency, !self.forceOpaque, self.contrast != .increased {
             GlassEffectContainer {
                 self.content
+                    .background(MidasTheme.text.opacity(0.045), in: Capsule())
                     .glassEffect(.regular, in: .capsule)
+                    .overlay {
+                        Capsule().strokeBorder(
+                            LinearGradient(
+                                colors: [.white.opacity(0.24), .clear, MidasTheme.text.opacity(0.07)],
+                                startPoint: .top,
+                                endPoint: .bottom),
+                            lineWidth: 0.75)
+                            .allowsHitTesting(false)
+                    }
             }
         } else {
             self.content
-                .background(MidasTheme.surface, in: Capsule())
+                .background(MidasTheme.sidebar, in: Capsule())
                 .overlay(Capsule().strokeBorder(Color(nsColor: .separatorColor), lineWidth: 0.5))
         }
+    }
+}
+
+/// The selection slides locally. Data changes and list updates never inherit its animation.
+struct MidasGlassPicker<Value: Hashable>: View {
+    let label: String
+    let values: [Value]
+    @Binding var selection: Value
+    let width: CGFloat
+    var forceOpaque = false
+    let title: (Value) -> String
+    @Namespace private var indicator
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @FocusState private var focus: Value?
+
+    var body: some View {
+        MidasNavigationGlass(forceOpaque: self.forceOpaque) {
+            HStack(spacing: 0) {
+                ForEach(self.values, id: \.self) { value in
+                    let active = self.selection == value
+                    Button {
+                        self.selection = value
+                    } label: {
+                        Text(self.title(value))
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(active ? MidasTheme.background : MidasTheme.text)
+                            .frame(width: self.width, height: 26)
+                            .background {
+                                if active {
+                                    Capsule().fill(MidasTheme.text)
+                                        .matchedGeometryEffect(id: "selection", in: self.indicator)
+                                }
+                            }
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .focused(self.$focus, equals: value)
+                    .accessibilityAddTraits(active ? .isSelected : [])
+                    .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
+                        guard let index = self.values.firstIndex(of: value) else { return .ignored }
+                        let next = index + (press.key == .leftArrow ? -1 : 1)
+                        guard self.values.indices.contains(next) else { return .handled }
+                        self.selection = self.values[next]
+                        self.focus = self.selection
+                        return .handled
+                    }
+                }
+            }
+            .padding(3)
+            .animation(self.reduceMotion ? nil : .snappy(duration: 0.2), value: self.selection)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(self.label)
     }
 }
 
@@ -132,26 +183,20 @@ struct MidasRemainingBar: View {
     let percent: Double
     /// Quota bars warn when nearly exhausted; activity bars stay accent at any level.
     var warningWhenLow = true
-    @Environment(\.midasMeterColor) private var color
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let fraction = self.percent.isFinite ? min(100, max(0, self.percent)) / 100 : 0
-        let ink = self.warningWhenLow && self.percent <= 10 ? MidasTheme.warning : self.color
-        let empty = Color.primary.opacity(self.contrast == .increased ? 0.29 : 0.13)
-        Canvas { context, size in
-            let count = max(1, Int(size.width / 5))
-            let step = size.width / CGFloat(count)
-            var ticks = Path()
-            for index in 0..<count {
-                let rect = CGRect(x: CGFloat(index) * step, y: 0, width: max(0, step - 1), height: size.height)
-                ticks.addRoundedRect(in: rect, cornerSize: CGSize(width: 0.9, height: 0.9))
+        let ink = self.warningWhenLow && self.percent <= 10 ? MidasTheme.warning : MidasTheme.text
+        Capsule()
+            .fill(MidasTheme.text.opacity(self.contrast == .increased ? 0.26 : 0.105))
+            .overlay(alignment: .leading) {
+                GeometryReader { geometry in
+                    Capsule().fill(ink)
+                        .frame(width: geometry.size.width * fraction)
+                }
             }
-            context.fill(ticks, with: .color(empty))
-            context.clip(to: Path(CGRect(x: 0, y: 0, width: size.width * fraction, height: size.height)))
-            context.fill(ticks, with: .color(ink))
-        }
-        .frame(height: 6)
-        .accessibilityHidden(true)
+            .frame(height: self.contrast == .increased ? 6 : 4)
+            .accessibilityHidden(true)
     }
 }

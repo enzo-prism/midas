@@ -2,20 +2,23 @@ import CodexBarCore
 import SwiftUI
 
 enum MidasChartStyle {
-    private static let codex = MidasTheme.adaptive(light: 0x2265BF, dark: 0x75AFFF)
-    private static let claude = MidasTheme.adaptive(light: 0xC05026, dark: 0xF3926C)
-    private static let cursor = MidasTheme.adaptive(light: 0x087D6A, dark: 0x5BD1B1)
-    private static let gemini = MidasTheme.adaptive(light: 0x7456CC, dark: 0xB19CFF)
-    private static let meta = MidasTheme.adaptive(light: 0x147EA6, dark: 0x68CDF5)
+    /// A provider keeps the same shade across the chart, key and history filters.
+    private static let tones = [
+        MidasTheme.text,
+        MidasTheme.adaptive(light: 0x77777B, dark: 0x98989D),
+        MidasTheme.adaptive(light: 0x48484B, dark: 0xC6C6CA),
+        MidasTheme.adaptive(light: 0xA7A7AD, dark: 0x626268),
+        MidasTheme.adaptive(light: 0x8C8C92, dark: 0x78787D),
+    ]
+
     static func color(_ provider: UsageProvider) -> Color {
         switch provider {
-        case .codex: self.codex
-        case .claude: self.claude
-        case .gemini: self.gemini
-        case .cursor: self.cursor
-        case .meta: self.meta
-        case .localInference: MidasDGXSparkStyle.green
-        default: [.mint, .cyan, .brown, .yellow, .green][provider.rawValue.utf8.reduce(0) { $0 + Int($1) } % 5]
+        case .codex: self.tones[0]
+        case .claude: self.tones[1]
+        case .cursor: self.tones[2]
+        case .meta: self.tones[3]
+        case .gemini: self.tones[4]
+        default: self.tones[provider.rawValue.utf8.reduce(0) { $0 + Int($1) } % self.tones.count]
         }
     }
 
@@ -119,7 +122,7 @@ struct MidasTrendChart: View {
                             }
                         }
                         .clipShape(UnevenRoundedRectangle(topLeadingRadius: 5, topTrailingRadius: 5))
-                        .opacity(active ? 1 : 0.72)
+                        .opacity(active ? 1 : 0.8)
                     } else if amount != nil {
                         Capsule().fill(.secondary).frame(height: 2)
                     } else {
@@ -159,9 +162,9 @@ struct MidasTrendChart: View {
 }
 
 extension View {
-    func midasCard(tint: Color? = nil) -> some View {
+    func midasCard() -> some View {
         self.padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .midasSurface(tint: tint)
+            .midasSurface()
     }
 }

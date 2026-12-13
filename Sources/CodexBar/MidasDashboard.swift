@@ -39,7 +39,7 @@ struct MidasDashboard: View {
                     self.choose(self.period == .lifetime ? .year : self.period, date: value)
                 }
                 self.keyFigures(current)
-            }.midasCard(tint: MidasTheme.accent)
+            }.midasCard()
             if self.period != .lifetime {
                 self.comparison(comparison)
             }

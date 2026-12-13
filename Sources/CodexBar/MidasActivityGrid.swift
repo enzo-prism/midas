@@ -31,7 +31,7 @@ struct MidasRecap: View {
                         + "the prior 14-day average across recorded days.")
                 {
                     self.select(spike.date)
-                }.buttonStyle(.link)
+                }.buttonStyle(.plain).foregroundStyle(MidasTheme.text).underline()
             }
             if let best = self.report.bestDay[self.costs] {
                 Button {
@@ -41,7 +41,7 @@ struct MidasRecap: View {
                         "Highest recorded day · \(MidasInsights.Period.day.label(best.id)) · "
                             + "\(MidasChartStyle.number(best.total.value(self.costs), costs: self.costs))",
                         systemImage: "trophy")
-                }.buttonStyle(.link)
+                }.buttonStyle(.plain).foregroundStyle(MidasTheme.text).underline()
             }
         }.midasCard()
     }
@@ -74,7 +74,7 @@ struct MidasActivityGrid: View {
                     }
                 }
             }
-            Text("Stronger color means more activity. Gray means zero. Blank means unavailable.")
+            Text("Higher contrast means more activity. Faint squares are zero. Empty squares have no data.")
                 .font(.caption).foregroundStyle(.secondary)
         }.midasCard()
     }
@@ -127,8 +127,8 @@ private struct MidasActivityCell: View {
     var body: some View {
         Button { self.select(self.date) } label: {
             RoundedRectangle(cornerRadius: 3)
-                .fill(self.value == nil ? Color.clear : self.value == 0 ? Color.gray.opacity(0.25) :
-                    MidasTheme.accent.opacity(0.18 + self.intensity * 0.82))
+                .fill(self.value == nil ? Color.clear : self.value == 0 ? MidasTheme.text.opacity(0.07) :
+                    MidasTheme.text.opacity(0.24 + self.intensity * 0.76))
                 .overlay(RoundedRectangle(cornerRadius: 3)
                     .strokeBorder(.primary.opacity(self.highlighted ? 0.85 : 0.08)))
                 .frame(height: 13)

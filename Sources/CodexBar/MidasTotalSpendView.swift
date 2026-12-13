@@ -7,7 +7,9 @@ struct MidasTotalSpendView: View {
     var periodControl: AnyView?
     var compact = false
     var openCoverage: (() -> Void)?
+    var openOverview: (() -> Void)?
     @State private var showsCoverage = false
+    @State private var showsBreakdown = false
 
     private var total: MidasTotalSpend {
         MidasTotalSpend(presentations: self.presentations)
@@ -16,45 +18,21 @@ struct MidasTotalSpendView: View {
     var body: some View {
         let total = self.total
         VStack(alignment: .leading, spacing: self.compact ? 5 : 10) {
-            if !self.compact, let currency = total.totals.first, total.shares.count > 1 {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 24) {
-                        self.headline(total).frame(minWidth: 220, maxWidth: .infinity, alignment: .leading)
-                        MidasEstimateMix(shares: total.shares, currency: currency.currency).fixedSize()
-                    }
-                    VStack(alignment: .leading, spacing: 12) {
-                        self.headline(total)
-                        MidasEstimateMix(shares: total.shares, currency: currency.currency, compact: true)
+            if self.compact { self.caption(total) }
+            if let currency = total.totals.first, total.shares.count > 1 {
+                if self.compact {
+                    self.summary(total, currency: currency.currency)
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 24) {
+                            self.headline(total).frame(minWidth: 220, maxWidth: .infinity, alignment: .leading)
+                            MidasEstimateMix(shares: total.shares, currency: currency.currency).fixedSize()
+                        }
+                        self.summary(total, currency: currency.currency)
                     }
                 }
             } else {
                 self.headline(total)
-                if self.compact, let currency = total.totals.first, total.shares.count > 1 {
-                    MidasEstimateMix(shares: total.shares, currency: currency.currency, compact: true)
-                        .padding(.top, 3)
-                }
-            }
-            if !self.compact {
-                Divider()
-                HStack(alignment: .firstTextBaseline) {
-                    if let periodControl {
-                        periodControl
-                    } else {
-                        Text(self.periodLabel ?? total.periodText)
-                    }
-                    Spacer(minLength: 8)
-                    if !self.presentations.isEmpty {
-                        Button {
-                            self.showsCoverage.toggle()
-                        } label: {
-                            Label(self.showsCoverage ? "Hide details" : "Estimate details", systemImage: "info.circle")
-                                .frame(minHeight: 20)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityHint("Shows which providers contribute to the estimate")
-                    }
-                }
-                .font(.caption).foregroundStyle(MidasTheme.secondaryText)
             }
             if self.showsCoverage {
                 MidasSpendCoverageView(presentations: self.presentations)
@@ -64,37 +42,67 @@ struct MidasTotalSpendView: View {
         .foregroundStyle(MidasTheme.text)
     }
 
+    private func summary(_ total: MidasTotalSpend, currency: String) -> some View {
+        HStack(spacing: 12) {
+            self.headline(total)
+            let mix = MidasEstimateMix(shares: total.shares, currency: currency, compact: true)
+            if let openOverview {
+                Button(action: openOverview) { mix }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Open provider breakdown")
+            } else {
+                Button { self.showsBreakdown = true } label: { mix }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Show provider breakdown")
+                    .popover(isPresented: self.$showsBreakdown) {
+                        MidasEstimateMix(shares: total.shares, currency: currency)
+                            .padding(20)
+                    }
+            }
+        }
+    }
+
+    private func caption(_ total: MidasTotalSpend) -> some View {
+        HStack {
+            Text("Estimated API value")
+                .font(self.compact ? .system(size: 11, weight: .medium) : .callout)
+                .foregroundStyle(MidasTheme.secondaryText)
+                .help("Estimated AI token value at public API rates for the selected period.")
+            if !self.presentations.isEmpty {
+                let partial = total.hasIncompleteCoverage && !total.totals.isEmpty
+                Button {
+                    if let openCoverage { openCoverage() } else { self.showsCoverage.toggle() }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "info.circle")
+                        if partial { Text("Partial") }
+                    }
+                    .font(.caption).foregroundStyle(MidasTheme.secondaryText)
+                    .frame(minHeight: 18).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(self.showsCoverage ? "Hide estimate details" :
+                    partial ? "Partial estimate. Show coverage" : "Estimate details")
+                .help(self.showsCoverage ? "Hide details" : "Show estimate details")
+            }
+            Spacer(minLength: 0)
+            if self.compact { self.period }
+        }
+    }
+
     private func headline(_ total: MidasTotalSpend) -> some View {
         VStack(alignment: .leading, spacing: self.compact ? 4 : 7) {
-            HStack {
-                Text("Estimated API value")
-                    .font(self.compact ? .system(size: 11, weight: .medium) : .callout)
-                    .foregroundStyle(MidasTheme.secondaryText)
-                    .help("Estimated AI token value at public API rates for the selected period.")
-                if total.hasIncompleteCoverage, !total.totals.isEmpty {
-                    if let openCoverage {
-                        Button(action: openCoverage) {
-                            Label("Partial", systemImage: "info.circle")
-                        }
-                        .buttonStyle(.plain).font(.caption).foregroundStyle(MidasTheme.accent)
-                        .help("Show estimate coverage")
-                    } else {
-                        Text("Partial").font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-                Spacer(minLength: 4)
-                if self.compact, let periodControl { periodControl }
-            }
+            if !self.compact { self.caption(total) }
             if total.totals.isEmpty {
-                Text("—").font(.system(size: self.compact ? 34 : 44, weight: .semibold))
-                    .tracking(self.compact ? -0.8 : -1.2)
+                Text("—").font(.system(size: self.compact ? 37 : 50, weight: .medium))
+                    .tracking(self.compact ? -1.25 : -1.8)
                     .accessibilityLabel("Estimated API value unavailable")
             } else {
                 ForEach(total.totals) { currency in
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(MidasOverviewMoney.format(currency.amount, currency: currency.currency))
-                            .font(.system(size: self.compact ? 34 : 44, weight: .semibold))
-                            .tracking(self.compact ? -0.8 : -1.2)
+                            .font(.system(size: self.compact ? 37 : 50, weight: .medium))
+                            .tracking(self.compact ? -1.25 : -1.8)
                             .monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
                             .textSelection(.enabled)
                         if total.totals.count > 1 {
@@ -103,18 +111,44 @@ struct MidasTotalSpendView: View {
                     }
                 }
             }
-            if let tokenTotal {
-                Text(tokenTotal.label)
-                    .font(self.compact ? .system(size: 12, weight: .medium) : .callout.weight(.medium))
-                    .monospacedDigit().foregroundStyle(MidasTheme.secondaryText)
-                    .textSelection(.enabled)
-                    .accessibilityIdentifier("midas-recorded-token-total")
-                    .help("Input, output, and cache tokens from recorded usage in the selected period. "
-                        + "Missing records and provider quota percentages are excluded.")
+            if self.compact {
+                self.tokens.font(.system(size: 11)).foregroundStyle(MidasTheme.secondaryText)
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        self.period
+                        if self.tokenTotal != nil {
+                            Divider().frame(height: 12)
+                            self.tokens.fixedSize()
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        self.period
+                        self.tokens
+                    }
+                }
+                .font(.callout).foregroundStyle(MidasTheme.secondaryText)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(MidasTheme.text)
+    }
+
+    @ViewBuilder private var period: some View {
+        if let periodControl {
+            periodControl
+        } else {
+            Text(self.periodLabel ?? self.total.periodText)
+        }
+    }
+
+    @ViewBuilder private var tokens: some View {
+        if let tokenTotal {
+            Text(tokenTotal.label)
+                .monospacedDigit().textSelection(.enabled)
+                .accessibilityIdentifier("midas-recorded-token-total")
+                .help("Recorded input, output and cache tokens. Missing counts and quota percentages are excluded.")
+        }
     }
 }
 

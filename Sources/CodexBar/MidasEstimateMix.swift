@@ -1,7 +1,7 @@
 import CodexBarCore
 import SwiftUI
 
-/// A small strip in the popover. The full window offers the same data with a focusable key.
+/// A small ring in the panel expands into a chart with a focusable key in Overview.
 struct MidasEstimateMix: View {
     let shares: [MidasTotalSpend.Share]
     let currency: String
@@ -15,10 +15,14 @@ struct MidasEstimateMix: View {
 
     var body: some View {
         if self.compact {
-            self.strip
+            self.ring
+                .help(self.shares.map(self.description).joined(separator: "\n"))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Estimated API value by provider")
+                .accessibilityValue(self.shares.map(self.description).joined(separator: ", "))
         } else {
             HStack(spacing: 18) {
-                self.ring
+                self.ring.accessibilityHidden(true)
                 VStack(spacing: 2) {
                     ForEach(self.shares.prefix(4)) { self.key($0) }
                     if self.shares.count > 4 {
@@ -29,61 +33,44 @@ struct MidasEstimateMix: View {
                             .help(rest.map(self.description).joined(separator: "\n"))
                     }
                 }
-                .frame(width: 146)
+                .frame(width: 152)
             }
         }
-    }
-
-    private var strip: some View {
-        Canvas { context, size in
-            var x: CGFloat = 0
-            for share in self.shares {
-                let width = size.width * share.fraction
-                let rect = CGRect(x: x, y: 0, width: max(0, width - min(2, width * 0.1)), height: size.height)
-                context.fill(
-                    Path(roundedRect: rect, cornerRadius: 2),
-                    with: .color(MidasChartStyle.color(share.provider)))
-                x += width
-            }
-        }
-        .frame(height: 5)
-        .help(self.shares.map(self.description).joined(separator: "\n"))
-        .accessibilityLabel("Estimated API value by provider")
-        .accessibilityValue(self.shares.map(self.description).joined(separator: ", "))
     }
 
     private var ring: some View {
         let focused = self.focused
+        let diameter: CGFloat = self.compact ? 64 : 120
+        let weight: CGFloat = self.compact ? 5 : 9
         return ZStack {
             Canvas { context, size in
                 let center = CGPoint(x: size.width / 2, y: size.height / 2)
                 var start = -90.0
                 for share in self.shares {
                     let degrees = share.fraction * 360
-                    let gap = self.shares.count > 1 ? min(1.5, degrees * 0.06) : 0
+                    let gap = self.shares.count > 1 ? min(self.compact ? 2.7 : 1.8, degrees * 0.1) : 0
                     var arc = Path()
                     arc.addArc(
                         center: center,
-                        radius: size.width / 2 - 7,
+                        radius: (size.width - weight) / 2 - 2,
                         startAngle: .degrees(start + gap),
                         endAngle: .degrees(start + degrees - gap),
                         clockwise: false)
                     let tint = MidasChartStyle.color(share.provider)
                     let active = share.provider == focused?.provider
-                    context.stroke(arc, with: .color(tint.opacity(active ? 1 : 0.74)), lineWidth: active ? 11 : 8)
+                    context.stroke(arc, with: .color(tint), lineWidth: active ? weight + 2 : weight)
                     start += degrees
                 }
             }
             if let focused {
                 VStack(spacing: 3) {
-                    MidasProviderLogo(provider: focused.provider, size: 20)
+                    MidasProviderLogo(provider: focused.provider, size: self.compact ? 17 : 25)
                     Text(self.percent(focused.fraction))
-                        .font(.system(size: 15, weight: .semibold)).monospacedDigit()
+                        .font(.system(size: self.compact ? 10 : 16, weight: .medium)).monospacedDigit()
                 }
             }
         }
-        .frame(width: 100, height: 100)
-        .accessibilityHidden(true)
+        .frame(width: diameter, height: diameter)
     }
 
     private func key(_ share: MidasTotalSpend.Share) -> some View {
@@ -99,8 +86,8 @@ struct MidasEstimateMix: View {
             }
             .font(.system(size: 12, weight: active ? .medium : .regular))
             .foregroundStyle(active ? MidasTheme.text : MidasTheme.secondaryText)
-            .padding(.horizontal, 7).frame(height: 24)
-            .background(Color.primary.opacity(active ? 0.065 : 0), in: RoundedRectangle(cornerRadius: 6))
+            .padding(.horizontal, 7).frame(height: 27)
+            .background(MidasTheme.text.opacity(active ? 0.055 : 0), in: RoundedRectangle(cornerRadius: 6))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

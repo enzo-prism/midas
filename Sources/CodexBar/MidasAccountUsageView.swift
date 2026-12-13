@@ -411,7 +411,9 @@ struct MidasAccountOverviewBars: View {
                         }
                         .font(.callout)
                     }
-                    MidasBankedResetsRow(presentation: account.presentation)
+                    if account.presentation.resetCreditsText != nil {
+                        MidasBankedResetsRow(presentation: account.presentation)
+                    }
                     if account.presentation.isStale || account.presentation.error != nil {
                         Text(metrics.isEmpty ? "Needs attention" : "Last known usage")
                             .font(.caption).foregroundStyle(MidasTheme.warning)

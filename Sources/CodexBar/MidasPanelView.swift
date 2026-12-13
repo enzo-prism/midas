@@ -18,7 +18,7 @@ struct MidasPanelView: View {
     var body: some View {
         VStack(spacing: 0) {
             self.header
-                .padding(.horizontal, 14).padding(.vertical, 8)
+                .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 8)
             if let page = self.infoPage {
                 Divider()
                 ScrollView {
@@ -51,6 +51,7 @@ struct MidasPanelView: View {
                             accounts: self.actions.accountPresentations,
                             hidePersonalInfo: self.settings.hidePersonalInfo),
                         compact: true,
+                        opaqueNavigation: self.opaqueNavigation,
                         refresh: self.actions.refresh,
                         inspect: { self.navigation.provider = $0 })
                         .padding(.horizontal, 16).padding(.vertical, 10)
@@ -69,10 +70,9 @@ struct MidasPanelView: View {
                         .label(reportingTimeZone: self.store.midasDisplayTimeZone),
                     periodControl: AnyView(MidasSpendPeriodControl(settings: self.settings, store: self.store)),
                     compact: true,
-                    openCoverage: { self.infoPage = .coverage })
-                    .padding(.horizontal, 12).padding(.vertical, 10)
-                    .midasSurface(tint: MidasTheme.accent, radius: 12)
-                    .padding(.horizontal, 9).padding(.bottom, 7)
+                    openCoverage: { self.infoPage = .coverage },
+                    openOverview: self.actions.openOverview)
+                    .padding(.horizontal, 18).padding(.top, 7).padding(.bottom, 13)
                 if let report = self.store.analytics.report, !report.rows.isEmpty {
                     MidasPulse(report: report, hideSpend: self.settings.midasMenuBarHideSpend) {
                         self.actions.openUsage(nil)
@@ -87,8 +87,8 @@ struct MidasPanelView: View {
             }
             Divider()
             self.footer
-                .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(MidasTheme.sidebar)
+                .padding(.horizontal, 16).padding(.vertical, 7)
+                .background(MidasTheme.background)
         }
         .frame(width: MidasPanelLayout.width)
         .frame(maxHeight: .infinity)
@@ -126,10 +126,14 @@ struct MidasPanelView: View {
                 .keyboardShortcut("1", modifiers: .command)
             }
             if self.navigation.provider == nil, self.infoPage == nil {
-                Picker("Midas", selection: self.$navigation.section) {
-                    Text("Usage").tag(MidasNavigationState.Section.analytics)
-                    Text("Limits").tag(MidasNavigationState.Section.limits)
-                }.labelsHidden().pickerStyle(.segmented).controlSize(.small).fixedSize()
+                Spacer(minLength: 0)
+                MidasGlassPicker(
+                    label: "Midas",
+                    values: [.analytics, .limits],
+                    selection: self.$navigation.section,
+                    width: 51,
+                    forceOpaque: self.opaqueNavigation)
+                { $0 == .analytics ? "Usage" : "Limits" }
             } else {
                 Text("Midas").font(.headline)
             }
@@ -335,7 +339,7 @@ struct MidasPanelView: View {
                         ProgressView().controlSize(.mini).accessibilityLabel("Refreshing usage")
                     }
                     Text(self.providerValue(item))
-                        .font(.system(size: 17, weight: .semibold)).monospacedDigit()
+                        .font(.system(size: 16, weight: .medium)).monospacedDigit()
                         .lineLimit(1).minimumScaleFactor(0.7)
                         .accessibilityLabel(item.dgxSpark == nil
                             ? item.spend?.accessibilityTitle ?? "Estimated inference spend"
@@ -346,7 +350,6 @@ struct MidasPanelView: View {
                         .accessibilityHidden(true)
                 }
                 MidasCompactOverviewMetrics(item: item, accounts: accounts)
-                    .environment(\.midasMeterColor, MidasChartStyle.color(item.provider))
                 if item.dgxSpark != nil {
                     EmptyView()
                 } else if item.spend?.isBilled == true {
@@ -357,7 +360,7 @@ struct MidasPanelView: View {
                         .font(.system(size: 11)).foregroundStyle(MidasTheme.secondaryText)
                 }
             }
-            .padding(.vertical, 9)
+            .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
@@ -392,7 +395,9 @@ struct MidasOverviewMetrics: View {
             } else if self.accounts.count > 1 {
                 MidasAccountOverviewBars(accounts: self.accounts)
             } else if !usage.activityMetrics.isEmpty {
-                MidasCompactOverviewMetrics(item: usage)
+                ForEach(usage.activityMetrics) { metric in
+                    MidasCompactActivityMetric(metric: metric)
+                }
                 if usage.isStale || usage.error != nil {
                     Text("Stale").font(.caption).foregroundStyle(MidasTheme.warning)
                 }
@@ -408,7 +413,7 @@ struct MidasOverviewMetrics: View {
                     .font(.caption)
                     .foregroundStyle(usage.error != nil ? MidasTheme.warning : MidasTheme.secondaryText)
             }
-            if self.item.dgxSpark == nil, self.accounts.count <= 1 {
+            if self.item.dgxSpark == nil, self.accounts.count <= 1, usage.resetCreditsText != nil {
                 MidasBankedResetsRow(presentation: usage)
             }
         }

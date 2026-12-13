@@ -1,5 +1,15 @@
 # Changelog
 
+## Midas 0.57.0 — December 12, 2026
+
+- Read estimates and remaining capacity in black and white. Low limits and stale
+  readings keep their warning indicators.
+- Click the ring in the menu bar panel to open Overview. In a narrow window, click
+  the ring to see the full provider breakdown without resizing.
+- Switch between Usage and Limits or sort upcoming resets with the glass controls on
+  macOS 26. Older systems and Reduce Transparency use opaque controls. Reduce Motion
+  disables the sliding selection.
+
 ## Midas 0.56.1 — December 12, 2026
 
 - **Grok Bot** replaces the Cursor label and cube in the Mac app. The existing account

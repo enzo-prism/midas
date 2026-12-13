@@ -152,7 +152,10 @@ struct MidasSpendSetupView: View {
                         Text(self.name(provider)).font(.headline)
                         Spacer()
                         if self
-                            .hasUsage(provider) { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
+                            .hasUsage(provider)
+                        {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(MidasTheme.text)
+                        }
                     }
                     if provider == .codex { self.codexConnections } else { self.otherConnection(provider) }
                 }
@@ -189,7 +192,7 @@ struct MidasSpendSetupView: View {
                 .font(.caption).foregroundStyle(.secondary)
             if self.settings.codexVisibleAccountProjection.hasUnreadableAddedAccountStore {
                 Text("Saved accounts could not be read. Open Codex settings to recover them.")
-                    .font(.caption).foregroundStyle(.orange)
+                    .font(.caption).foregroundStyle(MidasTheme.warning)
                 Button("Open Codex settings") { self.openProvider(.codex) }
             }
             if !self.accounts.isEmpty, !self.settings.hidePersonalInfo {
@@ -306,7 +309,8 @@ struct MidasSpendSetupView: View {
             case .custom:
                 TextField("USD per million tokens", text: self.$rateText).textFieldStyle(.roundedBorder)
                 if !MidasOnboarding.canContinue(selected: self.selected, mode: self.estimateMode, rate: self.rate) {
-                    Text("Enter a rate greater than 0 and up to 1,000.").font(.caption).foregroundStyle(.orange)
+                    Text("Enter a rate greater than 0 and up to 1,000.").font(.caption)
+                        .foregroundStyle(MidasTheme.warning)
                 }
             case .tokensOnly:
                 Text("Codex dollars are excluded from your total.").font(.caption).foregroundStyle(.secondary)

@@ -81,7 +81,6 @@ private struct MidasCloudProviderDetail: View {
             }
         }
         .foregroundStyle(MidasTheme.text)
-        .environment(\.midasMeterColor, MidasChartStyle.color(self.presentation.provider))
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -200,7 +199,7 @@ private struct MidasCloudProviderDetail: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .midasSurface(tint: MidasChartStyle.color(self.presentation.provider))
+        .midasSurface()
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isStaticText)
         .accessibilityLabel(self.presentation.spend?.title ?? "Estimated inference spend")

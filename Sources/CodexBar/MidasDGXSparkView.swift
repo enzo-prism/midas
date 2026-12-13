@@ -16,7 +16,7 @@ struct MidasDGXSparkCard: View {
                     Text("DGX Spark").font(.system(size: 17, weight: .semibold))
                     Text("LOCAL INFERENCE")
                         .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                        .tracking(1.1).foregroundStyle(MidasDGXSparkStyle.green)
+                        .tracking(1.1).foregroundStyle(MidasTheme.secondaryText)
                 }
                 Spacer(minLength: 4)
                 if self.isRefreshing { ProgressView().controlSize(.mini) }
@@ -59,14 +59,7 @@ struct MidasDGXSparkCard: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(MidasTheme.surface.opacity(0.7), in: RoundedRectangle(cornerRadius: 16))
-        .overlay(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: 2).fill(MidasDGXSparkStyle.green)
-                .frame(width: 38, height: 3).padding(.leading, 20)
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 16).strokeBorder(MidasDGXSparkStyle.green.opacity(0.22), lineWidth: 1)
-        }
+        .midasSurface()
         .contentShape(RoundedRectangle(cornerRadius: 16))
         .accessibilityElement(children: .combine)
     }
@@ -151,13 +144,4 @@ struct MidasDGXSparkDetailView: View {
         .font(.callout)
         .accessibilityElement(children: .combine)
     }
-}
-
-enum MidasDGXSparkStyle {
-    /// NVIDIA green accent, with a darker text variant for contrast on the light surface.
-    static let green = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(red: 0.65, green: 0.84, blue: 0.36, alpha: 1)
-            : NSColor(red: 0.23, green: 0.40, blue: 0, alpha: 1)
-    })
 }

@@ -13,6 +13,8 @@ struct MidasUsageWindowView: View {
     @Bindable var navigation: MidasNavigationState
     let presentation: (UsageProvider) -> MidasProviderPresentation
     let actions: MidasActions
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
     @FocusState private var sidebarFocus: Destination?
     @State private var showsCosts = false
     @State private var periods: [UsageProvider: MidasCostPresentation.Period] = [:]
@@ -163,7 +165,14 @@ struct MidasUsageWindowView: View {
             .padding(8)
         }
         .foregroundStyle(MidasTheme.text)
-        .background(MidasTheme.sidebar)
+        .background {
+            // On Tahoe, let the native split view supply the floating sidebar material.
+            if #available(macOS 26, *), !self.reduceTransparency, self.contrast != .increased {
+                Color.clear
+            } else {
+                MidasTheme.sidebar
+            }
+        }
     }
 
     private func destination(
@@ -184,9 +193,11 @@ struct MidasUsageWindowView: View {
                     .lineLimit(1).truncationMode(.tail)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 10).frame(height: 33)
-            .foregroundStyle(active ? MidasTheme.accent : MidasTheme.text)
-            .background(active ? MidasTheme.accent.opacity(0.125) : .clear, in: RoundedRectangle(cornerRadius: 9))
+            .padding(.horizontal, 12).frame(height: 35)
+            .foregroundStyle(active ? MidasTheme.text : MidasTheme.secondaryText)
+            .background(
+                active ? MidasTheme.text.opacity(self.contrast == .increased ? 0.2 : 0.09) : .clear,
+                in: Capsule())
             .contentShape(Rectangle())
         }
         .buttonStyle(MidasRowStyle())
@@ -271,9 +282,8 @@ struct MidasUsageWindowView: View {
                 periodLabel: MidasSpendPeriod(selection: self.settings.midasSpendPeriodSelection)
                     .label(reportingTimeZone: self.store.midasDisplayTimeZone),
                 periodControl: AnyView(MidasSpendPeriodControl(settings: self.settings, store: self.store)))
-                .padding(20)
+                .padding(.horizontal, 5).padding(.vertical, 4)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .midasSurface(tint: MidasTheme.accent)
             if providers.isEmpty {
                 ContentUnavailableView {
                     Label("Make yourself at home", systemImage: "sparkles")
@@ -287,14 +297,17 @@ struct MidasUsageWindowView: View {
                     MidasPulse(report: report, hideSpend: false) { self.navigation.showUsage(nil) }.midasCard()
                 }
                 HStack {
-                    Text("Providers").font(.system(size: 17, weight: .semibold))
+                    Text("Providers").font(.system(size: 17, weight: .semibold)).tracking(-0.4)
                     Spacer()
-                    Button { self.navigation.showUsage(nil) } label: {
-                        Label("Monthly history", systemImage: "chart.bar.xaxis")
-                            .font(.callout.weight(.medium)).foregroundStyle(MidasTheme.accent)
-                    }.buttonStyle(.plain)
-                }.padding(.top, 4)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 16)], alignment: .leading, spacing: 16) {
+                    MidasNavigationGlass {
+                        Button { self.navigation.showUsage(nil) } label: {
+                            Label("Monthly history", systemImage: "chart.bar.xaxis")
+                                .font(.callout.weight(.medium)).foregroundStyle(MidasTheme.text)
+                                .padding(.horizontal, 13).frame(height: 30).contentShape(Capsule())
+                        }.buttonStyle(.plain)
+                    }
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 16)], alignment: .leading, spacing: 16) {
                     ForEach(providers.compactMap { items[$0] }, id: \.provider) { item in
                         self.overviewCard(item)
                     }
@@ -324,24 +337,22 @@ struct MidasUsageWindowView: View {
         Button {
             self.navigation.provider = item.provider
         } label: {
-            VStack(alignment: .leading, spacing: 13) {
-                HStack(spacing: 10) {
-                    MidasProviderTile(provider: item.provider)
+            VStack(alignment: .leading, spacing: 18) {
+                HStack(spacing: 8) {
+                    MidasProviderTile(provider: item.provider, size: 26)
                         .fixedSize().accessibilityHidden(true)
                     Text(item.name).font(.system(size: 15, weight: .semibold))
                         .lineLimit(2).multilineTextAlignment(.leading)
-                    Spacer(minLength: 0)
-                    Image(systemName: "arrow.up.right").font(.caption).foregroundStyle(MidasTheme.secondaryText)
+                    Spacer(minLength: 6)
+                    Text(item.spend.flatMap {
+                        $0.isDisplayable ? MidasOverviewMoney.format($0.amount, currency: $0.currency) : nil
+                    } ?? "—")
+                        .font(.system(size: 20, weight: .medium)).tracking(-0.5).monospacedDigit()
+                        .lineLimit(1).minimumScaleFactor(0.65)
+                        .accessibilityLabel(item.spend?.accessibilityTitle ?? "Estimated inference spend")
+                        .accessibilityValue(item.spend?.value ?? "Unavailable")
                 }
-                Text(item.spend.flatMap {
-                    $0.isDisplayable ? MidasOverviewMoney.format($0.amount, currency: $0.currency) : nil
-                } ?? "—")
-                    .font(.system(size: 28, weight: .medium)).monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.65)
-                    .accessibilityLabel(item.spend?.accessibilityTitle ?? "Estimated inference spend")
-                    .accessibilityValue(item.spend?.value ?? "Unavailable")
                 MidasOverviewMetrics(item: item, accounts: self.actions.accountPresentations(item.provider))
-                    .environment(\.midasMeterColor, MidasChartStyle.color(item.provider))
                 if item.spend?.isBilled == true {
                     Text("Billed · not in estimate total")
                         .font(.caption).foregroundStyle(MidasTheme.secondaryText)
@@ -350,12 +361,12 @@ struct MidasUsageWindowView: View {
                         .font(.caption).foregroundStyle(MidasTheme.secondaryText)
                 }
             }
-            .padding(16)
+            .padding(18)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .midasSurface()
             .contentShape(RoundedRectangle(cornerRadius: 12))
         }
-        .buttonStyle(MidasRowStyle(radius: 15))
+        .buttonStyle(MidasRowStyle(radius: 18))
         .accessibilityElement(children: .combine)
         .accessibilityHint("Show provider usage and costs")
     }

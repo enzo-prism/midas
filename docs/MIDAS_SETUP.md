@@ -23,14 +23,14 @@ remain collapsed until needed. Privacy mode hides account identities in setup.
 Click **Midas** beside the crown in the menu bar panel to open **Overview** (⌘1).
 **Limits** (⌘2) and **Monthly history** (⌘3) are available in the full window.
 
-The strip under the menu bar estimate shows how much each provider contributes.
-Open Overview and hover over a provider in the chart key to see its amount and percentage.
-Click to keep a provider in focus. Click again to clear the selection. Narrow windows
-use the compact strip.
+The ring beside the estimate shows the largest provider’s share. Click the ring to open
+Overview. Hover over a name in the chart key to inspect its amount and percentage, or
+click to keep the provider in focus. Click again to clear the selection. If the window
+is too narrow for the key, click the small ring to reveal it.
 
 The breakdown appears when at least two providers have positive estimates and included
 estimates share a period and currency. Billed amounts and credit balances stay separate.
-Choose **Estimate details** to see what contributes to a partial total.
+Click the information icon beside **Estimated API value** to see what contributes to a partial total.
 
 ## Checking the next reset
 

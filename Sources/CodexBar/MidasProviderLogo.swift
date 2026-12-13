@@ -2,7 +2,7 @@ import AppKit
 import CodexBarCore
 import SwiftUI
 
-/// Full-color provider identity for Midas surfaces, separate from menu-bar template icons.
+/// Use line marks in the data views. The two-tone Grok Bot icon needs its original pixels.
 @MainActor
 struct MidasProviderLogo: View {
     let provider: UsageProvider
@@ -14,7 +14,8 @@ struct MidasProviderLogo: View {
             if let image = MidasProviderLogoLoader.image(
                 for: self.provider,
                 size: self.size,
-                dark: self.colorScheme == .dark)
+                dark: self.colorScheme == .dark,
+                role: self.provider == .cursor || self.provider == .codex ? .panel : .menuBar)
             {
                 Image(nsImage: image)
                     .resizable()
@@ -26,7 +27,7 @@ struct MidasProviderLogo: View {
                     .padding(self.size * 0.12)
             }
         }
-        .foregroundStyle(.primary)
+        .foregroundStyle(MidasTheme.text)
         .frame(width: self.size, height: self.size)
         .accessibilityHidden(true)
     }
@@ -148,15 +149,7 @@ struct MidasProviderTile: View {
     var size: CGFloat = 34
 
     var body: some View {
-        let color = MidasChartStyle.color(self.provider)
-        let tile = RoundedRectangle(cornerRadius: self.size * 0.28, style: .continuous)
-        if self.provider == .cursor {
-            MidasProviderLogo(provider: self.provider, size: self.size)
-        } else {
-            MidasProviderLogo(provider: self.provider, size: (self.size * 0.62).rounded())
-                .frame(width: self.size, height: self.size)
-                .background(color.opacity(0.105), in: tile)
-                .overlay(tile.strokeBorder(color.opacity(0.16)))
-        }
+        MidasProviderLogo(provider: self.provider, size: self.size * (self.provider == .cursor ? 1 : 0.93))
+            .frame(width: self.size, height: self.size)
     }
 }

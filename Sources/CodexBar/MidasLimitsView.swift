@@ -4,6 +4,7 @@ import SwiftUI
 struct MidasLimitsView: View {
     let limits: MidasLimits
     let compact: Bool
+    var opaqueNavigation = false
     let refresh: () -> Void
     let inspect: (UsageProvider) -> Void
     @State private var order = MidasLimits.Order.reset
@@ -25,26 +26,29 @@ struct MidasLimitsView: View {
 
     private var controls: some View {
         HStack(spacing: 12) {
-            Picker("Sort limits", selection: self.$order) {
-                ForEach(MidasLimits.Order.allCases, id: \.self) { order in
-                    Text(order.rawValue).tag(order)
-                }
-            }
-            .labelsHidden().pickerStyle(.segmented).frame(maxWidth: self.compact ? .infinity : nil)
+            MidasGlassPicker(
+                label: "Sort limits",
+                values: MidasLimits.Order.allCases,
+                selection: self.$order,
+                width: 77,
+                forceOpaque: self.opaqueNavigation,
+                title: \.rawValue)
+                .frame(maxWidth: self.compact ? .infinity : nil)
             if !self.compact {
-                HStack(spacing: 5) {
-                    Button { self.searching = true } label: { Image(systemName: "magnifyingglass") }
-                        .keyboardShortcut("f", modifiers: .command)
-                        .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("Filter limits")
-                    TextField("Filter limits", text: self.$search)
-                        .textFieldStyle(.plain).focused(self.$searching)
-                    if !self.search.isEmpty {
-                        Button { self.search = "" } label: { Image(systemName: "xmark.circle.fill") }
-                            .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("Clear filter")
+                MidasNavigationGlass {
+                    HStack(spacing: 5) {
+                        Button { self.searching = true } label: { Image(systemName: "magnifyingglass") }
+                            .keyboardShortcut("f", modifiers: .command)
+                            .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("Filter limits")
+                        TextField("Filter limits", text: self.$search)
+                            .textFieldStyle(.plain).focused(self.$searching)
+                        if !self.search.isEmpty {
+                            Button { self.search = "" } label: { Image(systemName: "xmark.circle.fill") }
+                                .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("Clear filter")
+                        }
                     }
+                    .padding(.horizontal, 12).frame(height: 32)
                 }
-                .padding(.horizontal, 8).padding(.vertical, 5)
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 7))
                 .frame(minWidth: 112, maxWidth: 240)
                 .help("Filter by provider, account or window (⌘F)")
             }
@@ -111,7 +115,7 @@ struct MidasLimitsView: View {
                     Text(reset, format: .dateTime.weekday().month().day()).foregroundStyle(.secondary)
                 }.fixedSize()
             }
-        }.midasCard(tint: MidasTheme.accent).accessibilityElement(children: .combine)
+        }.midasCard().accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private func rows(_ entries: [MidasLimits.Entry], at now: Date, outdated: Bool) -> some View {
@@ -141,6 +145,7 @@ private struct MidasLimitRow: View {
     let entry: MidasLimits.Entry
     let now: Date
     let compact: Bool
+    var opaqueNavigation = false
     let outdated: Bool
     let inspect: () -> Void
     @State private var hovered = false
@@ -169,10 +174,7 @@ private struct MidasLimitRow: View {
                         .foregroundStyle(!self.outdated && self.entry.metric.remainingPercent <= 10
                             ? MidasTheme.warning : MidasTheme.text)
                     MidasRemainingBar(percent: self.entry.metric.remainingPercent, warningWhenLow: !self.outdated)
-                        .environment(
-                            \.midasMeterColor,
-                            self.outdated ? .secondary :
-                                MidasChartStyle.color(self.entry.id.provider))
+                        .opacity(self.outdated ? 0.5 : 1)
                 }.frame(width: self.compact ? 68 : 84)
                 if !self.compact {
                     Text(self.entry.budget(self.now) ?? "—").font(.callout)

@@ -31,9 +31,7 @@ struct MidasPixelCrown: View {
         SparkPixel(column: 8, row: 0),
     ]
 
-    /// White-overlay opacity for a pixel column while the sweep head passes it.
-    /// The head burns bright white; the two columns behind it trail off warm,
-    /// like a sheen gliding across gold. Columns ahead of the head stay dark.
+    /// A three-column reflection passes over the monochrome crown.
     static func sweepOpacity(column: Int, head: Int, colorScheme: ColorScheme) -> Double {
         let trail = head - column
         switch trail {
@@ -64,7 +62,7 @@ struct MidasPixelCrown: View {
                             head: head,
                             colorScheme: self.colorScheme)
                         if opacity > 0 {
-                            context.fill(square, with: .color(.white.opacity(opacity)))
+                            context.fill(square, with: .color(MidasTheme.background.opacity(opacity * 0.62)))
                         }
                     }
                     if !self.reduceMotion,
@@ -73,7 +71,7 @@ struct MidasPixelCrown: View {
                        spark.row == row
                     {
                         let opacity = Self.sparkOpacity(colorScheme: self.colorScheme)
-                        context.fill(square, with: .color(.white.opacity(opacity)))
+                        context.fill(square, with: .color(MidasTheme.background.opacity(opacity * 0.62)))
                     }
                 }
             }

@@ -315,13 +315,14 @@ struct MidasPresentationTests {
                     settings: settings,
                     navigation: navigation,
                     presentation: { models[$0]! },
-                    actions: actions).frame(width: 900, height: 640)
-                try self.export(
-                    usage,
-                    name: "usage-overview",
-                    appearance: appearance,
-                    output: output,
-                    size: NSSize(width: 900, height: 640))
+                    actions: actions)
+                for (name, size) in [
+                    ("usage-overview", NSSize(width: 900, height: 640)),
+                    ("usage-overview-narrow", NSSize(width: 760, height: 520)),
+                    ("usage-overview-large", NSSize(width: 980, height: 760)),
+                ] {
+                    try self.export(usage, name: name, appearance: appearance, output: output, size: size)
+                }
                 navigation.showLimits()
                 try self.export(
                     usage,
@@ -329,14 +330,8 @@ struct MidasPresentationTests {
                     appearance: appearance,
                     output: output,
                     size: NSSize(width: 900, height: 640))
-                let narrow = MidasUsageWindowView(
-                    store: store,
-                    settings: settings,
-                    navigation: navigation,
-                    presentation: { models[$0]! },
-                    actions: actions)
                 try self.export(
-                    narrow,
+                    usage,
                     name: "usage-limits-narrow",
                     appearance: appearance,
                     output: output,
