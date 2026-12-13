@@ -41,7 +41,8 @@ struct MidasLimitsView: View {
                             width: 24,
                             height: 24) }
                             .keyboardShortcut("f", modifiers: .command)
-                            .buttonStyle(MidasRowStyle(radius: 12, compact: true)).foregroundStyle(.secondary)
+                            .buttonStyle(MidasRowStyle(radius: 12, compact: true))
+                            .foregroundStyle(MidasTheme.secondaryText)
                             .accessibilityLabel("Filter limits")
                         TextField("Filter limits", text: self.$search)
                             .textFieldStyle(.plain).focused(self.$searching)
@@ -49,7 +50,8 @@ struct MidasLimitsView: View {
                             Button { self.search = "" } label: { Image(systemName: "xmark.circle.fill").frame(
                                 width: 24,
                                 height: 24) }
-                                .buttonStyle(MidasRowStyle(radius: 12, compact: true)).foregroundStyle(.secondary)
+                                .buttonStyle(MidasRowStyle(radius: 12, compact: true))
+                                .foregroundStyle(MidasTheme.secondaryText)
                                 .accessibilityLabel("Clear filter")
                         }
                     }
