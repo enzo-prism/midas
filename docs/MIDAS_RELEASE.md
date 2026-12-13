@@ -4,6 +4,31 @@ Midas releases belong exclusively to [enzo-prism/midas](https://github.com/enzo-
 The inherited `.mac-release.env`, `Scripts/release.sh`, and `Scripts/sign-and-notarize.sh` target
 upstream CodexBar and must not be used unchanged to publish this fork.
 
+## 0.56.1 — Grok Bot identity
+
+[0.56.1, build 151](https://github.com/enzo-prism/midas/releases/tag/v0.56.1-midas.1)
+ships from `6e5ec1e9`. Midas displays Grok Bot for the existing `cursor` connection.
+The installed icon matched the signed Grok Bot 1.11.1 app asset byte for byte. The
+monochrome mark uses the official product page’s paths. The Grok provider stays separate.
+
+Local lint reported zero violations across 1,342 files. All 221 focused tests passed.
+The full run passed 52 XCTest cases and two Swift Testing runs listing 4,790 tests,
+including the large-history integration. Only the live account probe was skipped.
+All 122 Python tests passed. Native previews covered both appearances and compact layouts.
+
+Apple accepted submission `049719c2-8b55-4d4d-add7-24dd73c65285`. The arm64 executable
+and dSYM share UUID `18FF54E0-6931-3BE7-8235-218476A1D78E`. The Developer ID, hardened
+runtime, ticket, Gatekeeper assessment and both Sparkle feeds verified. All five draft
+and public assets matched the originals. The ZIP signature verified with the previous
+release’s Sparkle public key. The app ZIP SHA-256 is
+`a5e4221ac1255b803c4d22a8e22186e82f4cfc38866ecfb5af0a5b2be9c257be`.
+
+The public app launched from Applications. The local history database passed read-only
+integrity checks before and after installation.
+Site commit `6717e4e` reached production. All 50 local and 46 live browser tests passed.
+Live tests excluded analytics. Both download buttons served the verified ZIP, and the
+demo icon matched the app asset.
+
 ## 0.56.0 — A new Overview and provider breakdown
 
 [0.56.0, build 150](https://github.com/enzo-prism/midas/releases/tag/v0.56.0-midas.1)
