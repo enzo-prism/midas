@@ -249,7 +249,7 @@ struct MidasDashboard: View {
                             Text(self.delta(left, right)).frame(width: 78, alignment: .trailing)
                         }
                     }.contentShape(Rectangle())
-                }.buttonStyle(.plain)
+                }.buttonStyle(MidasRowStyle(inset: 5, radius: 6))
                 if self.detail == id {
                     let records = current.rows.filter { $0.provider == id }
                     MidasSourceDetail(

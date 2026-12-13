@@ -139,7 +139,7 @@ struct MidasTrendChart: View {
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MidasRowStyle(radius: 6))
         .accessibilityLabel("\(title), \(label)")
         .help(title + " · " + label + "\n" + self.report.providers.compactMap { id in
             bar.parts[id].map { Style.name(id) + "   " + Style.number($0.value(self.costs), costs: self.costs) }

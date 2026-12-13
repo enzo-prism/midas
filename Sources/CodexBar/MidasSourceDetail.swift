@@ -75,7 +75,7 @@ struct MidasSourceDetail: View {
                                         costs: self.costs))
                                     Image(systemName: "chevron.right")
                                 }.contentShape(Rectangle())
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(MidasRowStyle(inset: 5, radius: 6))
                         }
                     }
                 }

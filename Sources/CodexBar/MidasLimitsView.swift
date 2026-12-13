@@ -37,17 +37,23 @@ struct MidasLimitsView: View {
             if !self.compact {
                 MidasNavigationGlass {
                     HStack(spacing: 5) {
-                        Button { self.searching = true } label: { Image(systemName: "magnifyingglass") }
+                        Button { self.searching = true } label: { Image(systemName: "magnifyingglass").frame(
+                            width: 24,
+                            height: 24) }
                             .keyboardShortcut("f", modifiers: .command)
-                            .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("Filter limits")
+                            .buttonStyle(MidasRowStyle(radius: 12, compact: true)).foregroundStyle(.secondary)
+                            .accessibilityLabel("Filter limits")
                         TextField("Filter limits", text: self.$search)
                             .textFieldStyle(.plain).focused(self.$searching)
                         if !self.search.isEmpty {
-                            Button { self.search = "" } label: { Image(systemName: "xmark.circle.fill") }
-                                .buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("Clear filter")
+                            Button { self.search = "" } label: { Image(systemName: "xmark.circle.fill").frame(
+                                width: 24,
+                                height: 24) }
+                                .buttonStyle(MidasRowStyle(radius: 12, compact: true)).foregroundStyle(.secondary)
+                                .accessibilityLabel("Clear filter")
                         }
                     }
-                    .padding(.horizontal, 12).frame(height: 32)
+                    .padding(.horizontal, 5).frame(height: 32)
                 }
                 .frame(minWidth: 112, maxWidth: 240)
                 .help("Filter by provider, account or window (⌘F)")
@@ -148,7 +154,6 @@ private struct MidasLimitRow: View {
     var opaqueNavigation = false
     let outdated: Bool
     let inspect: () -> Void
-    @State private var hovered = false
 
     private var remaining: String {
         self.entry.metric.isExhausted ? "Exhausted" : self.entry.metric.valueText
@@ -192,14 +197,8 @@ private struct MidasLimitRow: View {
             }
             .padding(.vertical, self.compact ? 9 : 12)
             .contentShape(Rectangle())
-            .background {
-                if self.hovered {
-                    RoundedRectangle(cornerRadius: 7).fill(.primary.opacity(0.05)).padding(.horizontal, -6)
-                }
-            }
         }
-        .buttonStyle(.plain)
-        .onHover { self.hovered = $0 }
+        .buttonStyle(MidasRowStyle(inset: 6, radius: 7))
         .help(self.help)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(self.help)

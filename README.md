@@ -32,6 +32,12 @@ Midas 0.37.0 adopts data written by earlier Midas builds (which still used the C
 on first launch, without touching an upstream CodexBar install on the same Mac. See
 [the changelog](CHANGELOG.md) for the one-time manual update step.
 
+## Midas 0.57.1 — Crown and controls
+
+Hover over the crown to see it catch the light. Click it to open Overview.
+Click a provider beside the estimate ring to pin its share while you explore.
+With Reduce Motion, controls respond with a change in contrast and stay still.
+
 ## Midas 0.57.0 — Monochrome for Mac
 
 Midas follows your Mac’s light or dark appearance. Liquid Glass controls on macOS 26

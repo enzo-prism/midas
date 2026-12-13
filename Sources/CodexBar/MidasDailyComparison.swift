@@ -102,10 +102,9 @@ struct MidasDailyComparison: View {
             .frame(maxWidth: 36, maxHeight: .infinity, alignment: .bottom)
             .padding(.horizontal, 1)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .background(self.hover == pair.id ? Color.primary.opacity(0.08) : Color.clear)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MidasRowStyle(radius: 3))
         .disabled(pair.amount == nil)
         .onHover { inside in
             if inside { self.hover = pair.id } else if self.hover == pair.id { self.hover = nil }

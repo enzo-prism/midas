@@ -31,7 +31,7 @@ struct MidasRecap: View {
                         + "the prior 14-day average across recorded days.")
                 {
                     self.select(spike.date)
-                }.buttonStyle(.plain).foregroundStyle(MidasTheme.text).underline()
+                }.buttonStyle(MidasRowStyle(inset: 4, radius: 5)).foregroundStyle(MidasTheme.text).underline()
             }
             if let best = self.report.bestDay[self.costs] {
                 Button {
@@ -41,7 +41,7 @@ struct MidasRecap: View {
                         "Highest recorded day · \(MidasInsights.Period.day.label(best.id)) · "
                             + "\(MidasChartStyle.number(best.total.value(self.costs), costs: self.costs))",
                         systemImage: "trophy")
-                }.buttonStyle(.plain).foregroundStyle(MidasTheme.text).underline()
+                }.buttonStyle(MidasRowStyle(inset: 4, radius: 5)).foregroundStyle(MidasTheme.text).underline()
             }
         }.midasCard()
     }
@@ -132,7 +132,7 @@ private struct MidasActivityCell: View {
                 .overlay(RoundedRectangle(cornerRadius: 3)
                     .strokeBorder(.primary.opacity(self.highlighted ? 0.85 : 0.08)))
                 .frame(height: 13)
-        }.buttonStyle(.plain)
+        }.buttonStyle(MidasRowStyle(radius: 3, compact: true))
             .accessibilityLabel(self.label)
             .disabled(self.value == nil)
             .onHover { inside in
@@ -188,7 +188,7 @@ struct MidasPulse: View {
                 }.frame(height: 25, alignment: .bottom)
                 Image(systemName: "chevron.right").foregroundStyle(.secondary).font(.caption2)
             }.contentShape(Rectangle())
-        }.buttonStyle(.plain)
+        }.buttonStyle(MidasRowStyle(inset: 5))
             .help("Last seven days of recorded tokens. * Monthly coverage differs or is incomplete.")
     }
 }

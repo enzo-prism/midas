@@ -42,6 +42,11 @@ final class MidasMenuBarView: NSView {
         self.titleLayer.alignmentMode = .left
         self.titleLayer.truncationMode = .end
         self.setAccessibilityElement(false)
+        self.addTrackingArea(NSTrackingArea(
+            rect: .zero,
+            options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+            owner: self,
+            userInfo: nil))
     }
 
     @available(*, unavailable)
@@ -92,6 +97,9 @@ final class MidasMenuBarView: NSView {
         if !presentation.isRefreshing { self.refreshAnimationAttempted = false }
         self.presentation = presentation
         self.reduceMotion = reduceMotion
+        if reduceMotion || presentation.orbitProvider != nil || presentation.attention {
+            self.markLayer.removeAllAnimations()
+        }
         self.refreshAppearance()
         if readingChanged, !reduceMotion, self.window != nil {
             self.readingTransitionCount += 1
@@ -178,10 +186,33 @@ final class MidasMenuBarView: NSView {
             self.badgeLayer.removeAllAnimations()
             self.orbitSatellite.removeAllAnimations()
             self.titleLayer.removeAllAnimations()
+            self.markLayer.removeAllAnimations()
         } else {
             self.refreshAppearance()
             self.updateRefreshAnimation()
         }
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        super.mouseEntered(with: event)
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        self.glint()
+    }
+
+    /// Rock the star once without changing the native status button or its hit testing.
+    func glint() {
+        guard let presentation, presentation.orbitProvider == nil, !presentation.attention,
+              !self.reduceMotion, self.window != nil, !self.isGlinting else { return }
+        let turn = CAKeyframeAnimation(keyPath: "transform.rotation.z")
+        turn.values = [0, -0.24, 0]
+        turn.keyTimes = [0, 0.4, 1]
+        turn.timingFunctions = [CAMediaTimingFunction(name: .easeOut), CAMediaTimingFunction(name: .easeInEaseOut)]
+        turn.duration = 0.44
+        self.markLayer.add(turn, forKey: "glint")
+    }
+
+    var isGlinting: Bool {
+        self.markLayer.animation(forKey: "glint") != nil
     }
 
     var isRefreshAnimating: Bool {

@@ -178,7 +178,7 @@ struct MidasCombinedHistoryView: View {
                 in: RoundedRectangle(cornerRadius: 8))
             .contentShape(Rectangle())
         }
-        .buttonStyle(HistoryRowStyle())
+        .buttonStyle(MidasRowStyle(radius: 8))
         .accessibilityLabel("\(monthName)\(month.throughDay == nil ? "" : ", month to date")")
         .accessibilityValue("\(month.total.tokens?.formatted() ?? "Unavailable") tokens, "
             + "\(Self.money(month.total.estimate)) estimated, change \(Self.percent(change))")
@@ -210,18 +210,6 @@ struct MidasCombinedHistoryView: View {
             }
         }
         .accessibilityHidden(true)
-    }
-
-    private struct HistoryRowStyle: ButtonStyle {
-        @State private var hovered = false
-
-        func makeBody(configuration: Configuration) -> some View {
-            configuration.label
-                .background(
-                    Color.primary.opacity(configuration.isPressed ? 0.09 : self.hovered ? 0.045 : 0),
-                    in: RoundedRectangle(cornerRadius: 8))
-                .onHover { self.hovered = $0 }
-        }
     }
 
     private func breakdown(_ month: Month) -> some View {

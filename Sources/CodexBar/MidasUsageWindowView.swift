@@ -127,12 +127,18 @@ struct MidasUsageWindowView: View {
         let providers = self.providers
         let selected = self.selection.wrappedValue
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 9) {
-                MidasPixelCrown(animated: false)
-                    .scaleEffect(1.25).frame(width: 24, height: 24)
-                Text("Midas").font(.system(size: 19, weight: .semibold)).tracking(-0.6)
+            Button { self.selection.wrappedValue = .overview } label: {
+                HStack(spacing: 9) {
+                    MidasPixelCrown()
+                        .scaleEffect(1.25).frame(width: 24, height: 24)
+                    Text("Midas").font(.system(size: 19, weight: .semibold)).tracking(-0.6)
+                }
+                .foregroundStyle(MidasTheme.text)
+                .padding(.vertical, 4)
             }
-            .padding(.horizontal, 19).padding(.vertical, 18)
+            .buttonStyle(MidasRowStyle(inset: 7, compact: true))
+            .accessibilityLabel("Open Midas overview").help("Open overview (⌘1)")
+            .padding(.horizontal, 19).padding(.vertical, 14)
             ScrollView {
                 VStack(alignment: .leading, spacing: 3) {
                     self.destination(.overview, selected, "Overview", "square.grid.2x2")
@@ -200,7 +206,7 @@ struct MidasUsageWindowView: View {
                 in: Capsule())
             .contentShape(Rectangle())
         }
-        .buttonStyle(MidasRowStyle())
+        .buttonStyle(MidasRowStyle(radius: 18))
         .focused(self.$sidebarFocus, equals: item)
         .onKeyPress(keys: [.upArrow, .downArrow]) { press in
             let destinations: [Destination] = [.overview, .limits, .history, .value, .data]
@@ -304,7 +310,7 @@ struct MidasUsageWindowView: View {
                             Label("Monthly history", systemImage: "chart.bar.xaxis")
                                 .font(.callout.weight(.medium)).foregroundStyle(MidasTheme.text)
                                 .padding(.horizontal, 13).frame(height: 30).contentShape(Capsule())
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(MidasRowStyle(radius: 15, compact: true))
                     }
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 16)], alignment: .leading, spacing: 16) {
@@ -326,7 +332,7 @@ struct MidasUsageWindowView: View {
             Button { self.navigation.provider = item.provider } label: {
                 MidasDGXSparkCard(model: spark, isRefreshing: item.isRefreshing, showsNavigation: true)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(MidasRowStyle(radius: 18))
             .accessibilityHint("Show DGX Spark token breakdown and API pricing basis")
         } else {
             self.cloudOverviewCard(item)

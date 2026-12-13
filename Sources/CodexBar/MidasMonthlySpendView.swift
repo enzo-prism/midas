@@ -205,7 +205,7 @@ struct MidasMonthlySpendView: View {
                         self.focusedMonth?.id == month.id ? MidasTheme.accent.opacity(0.12) : Color.clear,
                         in: RoundedRectangle(cornerRadius: 8))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(MidasRowStyle(radius: 8))
                 .accessibilityAddTraits(self.focusedMonth?.id == month.id ? .isSelected : [])
                 .accessibilityHint("Select this month for comparison")
             }

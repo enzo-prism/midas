@@ -53,7 +53,7 @@ struct MidasOnboardingServiceRow: View {
                 .strokeBorder(self.isSelected ? MidasTheme.accent.opacity(0.65) : Color.primary.opacity(0.10)))
             .contentShape(RoundedRectangle(cornerRadius: 14))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MidasRowStyle(radius: 14))
         .accessibilityLabel(self.title + ", " + self.detail)
         .accessibilityValue(self.isSelected ? "Selected" : "Not selected")
         .accessibilityAddTraits(self.isSelected ? .isSelected : [])

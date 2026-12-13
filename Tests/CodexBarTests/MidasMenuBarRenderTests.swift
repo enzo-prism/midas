@@ -72,6 +72,27 @@ struct MidasMenuBarRenderTests {
         #expect(!view.isRefreshAnimating)
     }
 
+    @Test func starHoverIsBoundedAndYieldsToAccessibilityWarningsAndProviderMode() {
+        let (window, view) = self.host()
+        defer { window.close() }
+        view.update(presentation: self.presentation(), reduceMotion: false)
+        view.glint()
+        #expect(view.isGlinting)
+        view.update(presentation: self.presentation(), reduceMotion: true)
+        view.glint()
+        #expect(!view.isGlinting)
+        view.update(presentation: self.presentation(attention: true), reduceMotion: false)
+        view.glint()
+        #expect(!view.isGlinting)
+        view.update(presentation: self.presentation(orbitProvider: .codex), reduceMotion: false)
+        view.glint()
+        #expect(!view.isGlinting)
+        view.update(presentation: self.presentation(), reduceMotion: false)
+        view.glint()
+        window.contentView = nil
+        #expect(!view.isGlinting)
+    }
+
     @Test func adornmentNeverInterceptsNativeStatusButtonInteraction() {
         let view = MidasMenuBarView(frame: NSRect(x: 0, y: 0, width: 132, height: 24))
         #expect(view.hitTest(NSPoint(x: 12, y: 12)) == nil)

@@ -82,6 +82,9 @@ struct MidasEstimateMix: View {
                 Circle().fill(MidasChartStyle.color(share.provider)).frame(width: 7, height: 7)
                 Text(share.name).lineLimit(1)
                 Spacer(minLength: 0)
+                if self.pinned == share.provider {
+                    Image(systemName: "pin.fill").font(.system(size: 9)).accessibilityHidden(true)
+                }
                 Text(self.percent(share.fraction)).monospacedDigit().fixedSize()
             }
             .font(.system(size: 12, weight: active ? .medium : .regular))
@@ -90,13 +93,13 @@ struct MidasEstimateMix: View {
             .background(MidasTheme.text.opacity(active ? 0.055 : 0), in: RoundedRectangle(cornerRadius: 6))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MidasRowStyle(radius: 6))
         .onHover { inside in
             if inside { self.hovered = share.provider } else if self.hovered == share.provider { self.hovered = nil }
         }
         .accessibilityLabel(self.description(share))
         .accessibilityAddTraits(self.pinned == share.provider ? .isSelected : [])
-        .help(self.description(share))
+        .help(self.description(share) + (self.pinned == share.provider ? " · Click to unpin" : " · Click to pin"))
     }
 
     private func percent(_ fraction: Double) -> String {

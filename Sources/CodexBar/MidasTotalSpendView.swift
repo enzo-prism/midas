@@ -48,11 +48,11 @@ struct MidasTotalSpendView: View {
             let mix = MidasEstimateMix(shares: total.shares, currency: currency, compact: true)
             if let openOverview {
                 Button(action: openOverview) { mix }
-                    .buttonStyle(.plain)
+                    .buttonStyle(MidasRowStyle(radius: 40, compact: true))
                     .accessibilityHint("Open provider breakdown")
             } else {
                 Button { self.showsBreakdown = true } label: { mix }
-                    .buttonStyle(.plain)
+                    .buttonStyle(MidasRowStyle(radius: 40, compact: true))
                     .accessibilityHint("Show provider breakdown")
                     .popover(isPresented: self.$showsBreakdown) {
                         MidasEstimateMix(shares: total.shares, currency: currency)
@@ -80,7 +80,7 @@ struct MidasTotalSpendView: View {
                     .font(.caption).foregroundStyle(MidasTheme.secondaryText)
                     .frame(minHeight: 18).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(MidasRowStyle(inset: 3, radius: 9, compact: true))
                 .accessibilityLabel(self.showsCoverage ? "Hide estimate details" :
                     partial ? "Partial estimate. Show coverage" : "Estimate details")
                 .help(self.showsCoverage ? "Hide details" : "Show estimate details")

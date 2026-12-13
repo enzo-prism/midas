@@ -56,7 +56,7 @@ struct MidasArchiveTable: View {
                                 (comparison.change != nil && comparison.limited ? "*" : ""))
                                 .frame(width: 77, alignment: .trailing)
                         }.frame(height: 38).contentShape(Rectangle())
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(MidasRowStyle(radius: 8))
                     if self.expanded == date {
                         self.details(bucket, comparison)
                     }

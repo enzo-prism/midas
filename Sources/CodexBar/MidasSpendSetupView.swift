@@ -109,7 +109,7 @@ struct MidasSpendSetupView: View {
                 Text("Midas").font(.title2.bold())
                 Spacer()
                 Button("Set up later") { self.onDefer(); self.dismiss() }.disabled(self.isWorking)
-                    .buttonStyle(.plain).foregroundStyle(.secondary)
+                    .buttonStyle(MidasRowStyle(inset: 5, radius: 6)).foregroundStyle(.secondary)
             }
             HStack(spacing: 8) {
                 ForEach(MidasOnboardingStep.allCases, id: \.rawValue) { item in

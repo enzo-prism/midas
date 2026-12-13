@@ -111,7 +111,7 @@ struct MidasPanelView: View {
                     Image(systemName: "chevron.left")
                         .frame(width: 28, height: 28)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(MidasRowStyle(radius: 14, compact: true))
                 .help("Back").accessibilityLabel("Back")
                 .keyboardShortcut("[", modifiers: .command)
             } else {
@@ -121,7 +121,7 @@ struct MidasPanelView: View {
                         Text("Midas").font(.system(size: 15, weight: .semibold)).tracking(-0.4)
                     }.frame(height: 26).contentShape(Rectangle())
                 }
-                .buttonStyle(MidasRowStyle(inset: 4))
+                .buttonStyle(MidasRowStyle(inset: 4, compact: true))
                 .accessibilityLabel("Open Midas overview").help("Open overview (⌘1)")
                 .keyboardShortcut("1", modifiers: .command)
             }
@@ -154,7 +154,7 @@ struct MidasPanelView: View {
                     .keyboardShortcut(",", modifiers: .command)
                     self.moreActions
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(MidasRowStyle(radius: 14, compact: true))
                 .padding(2)
             }
             .fixedSize()
@@ -275,7 +275,7 @@ struct MidasPanelView: View {
                         ? MidasTheme.secondaryText : MidasTheme.warning)
                     .frame(minHeight: 24)
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(MidasRowStyle(inset: 4, radius: 7))
             .help("Usage scope and sync status")
             .accessibilityLabel("Usage scope: \(self.syncPresentation.title). Show sync status")
             Spacer(minLength: 4)
@@ -283,7 +283,7 @@ struct MidasPanelView: View {
                 Button(action: self.actions.openLimits) {
                     Label("Open limits", systemImage: "arrow.up.right.square")
                         .font(.system(size: 11, weight: .medium)).frame(minHeight: 24)
-                }.buttonStyle(.borderless).help("Open limits in the Usage window")
+                }.buttonStyle(MidasRowStyle(inset: 4, radius: 7)).help("Open limits in the Usage window")
             } else {
                 Button { self.actions.openUsage(self.navigation.provider) } label: {
                     Label(
@@ -292,7 +292,7 @@ struct MidasPanelView: View {
                         .font(.system(size: 11, weight: .medium))
                         .frame(minHeight: 24)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(MidasRowStyle(inset: 4, radius: 7))
                 .help("Open usage and spend history")
             }
         }

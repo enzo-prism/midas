@@ -42,46 +42,6 @@ private struct MidasSurface: ViewModifier {
     }
 }
 
-/// Hover is tracked only by the button under the pointer, independent of the usage store.
-struct MidasRowStyle: ButtonStyle {
-    var inset: CGFloat = 0
-    var radius: CGFloat = 10
-
-    func makeBody(configuration: Configuration) -> some View {
-        Highlight(configuration: configuration, inset: self.inset, radius: self.radius)
-    }
-
-    private struct Highlight: View {
-        let configuration: ButtonStyle.Configuration
-        let inset: CGFloat
-        let radius: CGFloat
-        @State private var hovered = false
-
-        var body: some View {
-            let shape = RoundedRectangle(cornerRadius: self.radius, style: .continuous)
-            self.configuration.label
-                .contentShape(shape)
-                .overlay {
-                    shape.fill(Color.primary.opacity(self.configuration.isPressed ? 0.11 : self.hovered ? 0.055 : 0))
-                        .padding(.horizontal, -self.inset)
-                        .allowsHitTesting(false)
-                }
-                .onHover { self.hovered = $0 }
-        }
-    }
-}
-
-struct MidasQuietButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .frame(minWidth: 28, minHeight: 28)
-            .background(
-                configuration.isPressed ? Color.primary.opacity(0.1) : .clear,
-                in: RoundedRectangle(cornerRadius: 8))
-            .contentShape(RoundedRectangle(cornerRadius: 8))
-    }
-}
-
 /// A single glass layer for navigation; data stays on an opaque, legible system surface.
 struct MidasNavigationGlass<Content: View>: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -145,7 +105,7 @@ struct MidasGlassPicker<Value: Hashable>: View {
                             }
                             .contentShape(Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(MidasRowStyle(radius: 13, inverted: active))
                     .focused(self.$focus, equals: value)
                     .accessibilityAddTraits(active ? .isSelected : [])
                     .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in

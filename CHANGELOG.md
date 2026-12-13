@@ -1,5 +1,14 @@
 # Changelog
 
+## Midas 0.57.1 — December 12, 2026
+
+- The crown catches the light once on open and again on hover. Click it in the
+  sidebar or menu bar panel to return to Overview.
+- Buttons, tabs, provider cards and history rows show distinct hover and press
+  states. Click a provider in the estimate key to pin it. Click again to unpin.
+- Reduce Motion keeps the highlights and skips the crown glint, menu bar star
+  movement and button compression.
+
 ## Midas 0.57.0 — December 12, 2026
 
 - Read estimates and remaining capacity in black and white. Low limits and stale

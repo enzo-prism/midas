@@ -119,7 +119,7 @@ struct MidasHistoryExplorer: View {
             .overlay(Capsule().strokeBorder(selected ? MidasTheme.accent.opacity(0.6) : Color.clear))
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MidasRowStyle(radius: 13, compact: true))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .help(id == nil || selected ? "Show all providers" : "Show only \(title) in history")
     }

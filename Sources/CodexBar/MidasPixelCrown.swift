@@ -3,10 +3,27 @@ import SwiftUI
 /// A fixed pixel silhouette: motion changes its light, never its geometry or layout.
 struct MidasPixelCrown: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var colorScheme
-    @State private var sweepHead: Int?
-    @State private var spark: SparkPixel?
+    @Environment(\.midasInteraction) private var interaction
+    @State private var pass = 0
     var animated = true
+
+    var body: some View {
+        if self.animated, !self.reduceMotion {
+            Reflection(progress: 0)
+                .keyframeAnimator(initialValue: 0.0, trigger: self.pass) { _, progress in
+                    Reflection(progress: progress)
+                } keyframes: { _ in
+                    MoveKeyframe(0)
+                    LinearKeyframe(1, duration: 0.84)
+                }
+                .onAppear { self.pass += 1 }
+                .onChange(of: self.interaction) { old, new in
+                    if old == .idle, new == .hovered { self.pass += 1 }
+                }
+        } else {
+            Reflection(progress: 0)
+        }
+    }
 
     struct SparkPixel: Hashable {
         let column: Int
@@ -50,57 +67,42 @@ struct MidasPixelCrown: View {
         colorScheme == .dark ? 0.95 : 0.7
     }
 
-    var body: some View {
-        Canvas { context, _ in
-            for (row, cells) in Self.pixels.enumerated() {
-                for (column, cell) in cells.enumerated() where cell == "1" {
-                    let square = Path(CGRect(x: column * 2, y: row * 2 + 2, width: 2, height: 2))
-                    context.fill(square, with: .color(MidasTheme.accent))
-                    if !self.reduceMotion, let head = self.sweepHead {
-                        let opacity = Self.sweepOpacity(
-                            column: column,
-                            head: head,
-                            colorScheme: self.colorScheme)
-                        if opacity > 0 {
-                            context.fill(square, with: .color(MidasTheme.background.opacity(opacity * 0.62)))
+    /// A fractional head keeps the reflected light smooth on the fixed pixel grid.
+    static func reflection(column: Int, row: Int, progress: Double, scheme: ColorScheme) -> Double {
+        guard progress > 0, progress < 1 else { return 0 }
+        let head = progress * 16 - 2 - Double(row) * 0.31
+        let left = Int(floor(head))
+        let fraction = head - Double(left)
+        let start = self.sweepOpacity(column: column, head: left, colorScheme: scheme)
+        let end = self.sweepOpacity(column: column, head: left + 1, colorScheme: scheme)
+        let sweep = start + (end - start) * fraction
+        let tip = SparkPixel(column: column, row: row)
+        guard let index = self.sparkCandidates.firstIndex(of: tip) else { return sweep }
+        let distance = (progress - (0.59 + Double(index) * 0.13)) / 0.135
+        let pulse = max(0, 1 - distance * distance)
+        return max(sweep, pulse * pulse * self.sparkOpacity(colorScheme: scheme))
+    }
+
+    struct Reflection: View {
+        let progress: Double
+        @Environment(\.colorScheme) private var scheme
+
+        var body: some View {
+            Canvas { context, _ in
+                for (row, cells) in MidasPixelCrown.pixels.enumerated() {
+                    for (column, cell) in cells.enumerated() where cell == "1" {
+                        let square = Path(CGRect(x: column * 2, y: row * 2 + 2, width: 2, height: 2))
+                        context.fill(square, with: .color(MidasTheme.accent))
+                        let light = MidasPixelCrown.reflection(
+                            column: column, row: row, progress: self.progress, scheme: self.scheme)
+                        if light > 0 {
+                            context.fill(square, with: .color(MidasTheme.background.opacity(light * 0.67)))
                         }
                     }
-                    if !self.reduceMotion,
-                       let spark = self.spark,
-                       spark.column == column,
-                       spark.row == row
-                    {
-                        let opacity = Self.sparkOpacity(colorScheme: self.colorScheme)
-                        context.fill(square, with: .color(MidasTheme.background.opacity(opacity * 0.62)))
-                    }
                 }
             }
-        }
-        .frame(width: 18, height: 18)
-        .accessibilityHidden(true)
-        .task(id: self.animated && !self.reduceMotion) {
-            self.sweepHead = nil
-            self.spark = nil
-            guard self.animated, !self.reduceMotion else { return }
-            // SwiftUI cancels this task when the popover releases its hosting controller.
-            // Rest between sweeps instead of continuously redrawing an idle crown.
-            do {
-                while !Task.isCancelled {
-                    try await Task.sleep(for: .seconds(3.2))
-                    for column in 0..<9 {
-                        try Task.checkCancellation()
-                        self.sweepHead = column
-                        try await Task.sleep(for: .milliseconds(90))
-                    }
-                    self.sweepHead = nil
-                    self.spark = Self.sparkCandidates.randomElement()
-                    try await Task.sleep(for: .milliseconds(260))
-                    self.spark = nil
-                }
-            } catch {
-                self.sweepHead = nil
-                self.spark = nil
-            }
+            .frame(width: 18, height: 18)
+            .accessibilityHidden(true)
         }
     }
 }

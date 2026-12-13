@@ -2,6 +2,7 @@ import SwiftUI
 import Testing
 @testable import CodexBar
 
+@MainActor
 struct MidasPixelCrownTests {
     @Test
     func `sweep head burns brightest then trails off`() {
@@ -42,5 +43,35 @@ struct MidasPixelCrownTests {
     func `grid keeps its fixed geometry`() {
         #expect(MidasPixelCrown.pixels.count == 7)
         #expect(MidasPixelCrown.pixels.allSatisfy { $0.count == 9 })
+    }
+
+    @Test func reflectionStartsAndEndsAtRestInBothAppearances() {
+        for scheme in [ColorScheme.light, .dark] {
+            for column in 0..<9 {
+                for row in 0..<7 {
+                    for progress in [0.0, 0.01, 0.999, 1.0] {
+                        #expect(MidasPixelCrown.reflection(
+                            column: column, row: row, progress: progress, scheme: scheme) == 0)
+                    }
+                }
+            }
+            let peak = MidasPixelCrown.reflection(column: 4, row: 0, progress: 0.375, scheme: scheme)
+            let adjacent = MidasPixelCrown.reflection(column: 4, row: 0, progress: 0.40, scheme: scheme)
+            #expect(peak > adjacent && adjacent > 0)
+            #expect(MidasPixelCrown.reflection(
+                column: 4, row: 0, progress: 0.72, scheme: scheme) == MidasPixelCrown.sparkOpacity(colorScheme: scheme))
+        }
+    }
+
+    @Test func pressWinsOverHoverAndDisabledButtonsStayQuiet() {
+        #expect(MidasInteraction(enabled: false, hovered: true, pressed: true) == .idle)
+        #expect(MidasInteraction(enabled: true, hovered: true, pressed: false) == .hovered)
+        #expect(MidasInteraction(enabled: true, hovered: true, pressed: true) == .pressed)
+        #expect(MidasInteraction(enabled: true, hovered: false, pressed: true) == .pressed)
+        #expect(MidasInteraction.pressed.strength > MidasInteraction.hovered.strength)
+        #expect(MidasInteraction.hovered.strength > MidasInteraction.idle.strength)
+        #expect(MidasInteraction.pressed.scale(compact: false, reduceMotion: false) == 1)
+        #expect(MidasInteraction.pressed.scale(compact: true, reduceMotion: true) == 1)
+        #expect(MidasInteraction.pressed.scale(compact: true, reduceMotion: false) < 1)
     }
 }
