@@ -4,6 +4,33 @@ Midas releases belong exclusively to [enzo-prism/midas](https://github.com/enzo-
 The inherited `.mac-release.env`, `Scripts/release.sh`, and `Scripts/sign-and-notarize.sh` target
 upstream CodexBar and must not be used unchanged to publish this fork.
 
+## 0.58.1 — Adaptive provider icons
+
+[0.58.1, build 155](https://github.com/enzo-prism/midas/releases/tag/v0.58.1-midas.1)
+ships from `5bedb10c`. Monochrome marks follow the active appearance across the
+panel, setup and settings. Detailed tiles retain provider colors. Grok Bot keeps
+its two-tone artwork with an adaptive outline.
+
+The focused run passed 101 tests and produced 127 native renders. The icon test
+checks all 53 providers at three sizes against their rendered backgrounds while
+one window switches appearances, including both increased-contrast modes.
+Strict lint reported zero violations in 1,346 files. All 52 XCTest cases and
+122 Python tests passed. Swift Testing reported 4,769 and 29 tests, including
+the large-history recovery integration. Only the opt-in live account check was
+skipped.
+
+Apple accepted submission `445467cb-0082-4ce4-a151-786f2c3db933`. The arm64 app
+and dSYM share UUID `05DA0B67-BA61-3948-9307-F1F19F2F41BA`. Developer ID, hardened
+runtime, Gatekeeper, ticket and both signed Sparkle feeds verified. All five draft
+and public assets matched the originals. The app ZIP verified against the prior
+release’s public key. Its SHA-256 is
+`89be317a807a3e4a3d44f55041d3bcf94d1ae946195ae09ceec8343b8c4f532e`.
+
+The published app launched from Applications. History passed integrity checks
+before and after installation. Site commit `b758fce` reached production and both
+download buttons resolved to the verified archive. All 50 local and 46 live checks passed.
+The live run excluded analytics.
+
 ## 0.58.0 — Color by provider
 
 [0.58.0, build 154](https://github.com/enzo-prism/midas/releases/tag/v0.58.0-midas.1)
