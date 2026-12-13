@@ -4,6 +4,32 @@ Midas releases belong exclusively to [enzo-prism/midas](https://github.com/enzo-
 The inherited `.mac-release.env`, `Scripts/release.sh`, and `Scripts/sign-and-notarize.sh` target
 upstream CodexBar and must not be used unchanged to publish this fork.
 
+## 0.56.0 — A new Overview and provider breakdown
+
+[0.56.0, build 150](https://github.com/enzo-prism/midas/releases/tag/v0.56.0-midas.1)
+ships from `b1d17b7c`. The menu bar panel and Overview show how providers contribute
+to estimated API value. The chart requires matching currencies and periods. Billed
+charges stay separate.
+
+Local lint reported zero violations across 1,342 files. The final test run passed
+52 XCTest cases and two Swift Testing runs listing 4,790 tests, including the large
+history integration. The live account probe was the only skip. All 122 Python tests
+passed. Native fixtures produced 88 renders including narrow windows, light and dark
+appearance, and accessibility settings.
+
+Apple accepted submission `f3c6a7a8-e9d8-40ca-a825-ecfa1804c430`. The arm64 executable
+and dSYM share UUID `29F1ABB4-C9A1-3AF6-966E-C59B9754286B`. The Developer ID, hardened
+runtime, ticket, Gatekeeper assessment, and both signed Sparkle feeds verified.
+The draft and public copies of all five assets matched the originals. The archive
+verified against the previous release’s public key. The app ZIP SHA-256 is
+`8ca2b9ed1a0a974222de2727c623206813096639e4b03ee43a5a0cae033cf375`.
+
+The verified public app launched from Applications and passed signature verification.
+Local history passed read-only integrity checks before and after the update.
+Website commit `0db2ffe` reached production. All 50 local browser tests and 46 live
+tests passed. The live run excluded analytics. Both download buttons on midas-ai.dev
+linked to the same verified archive.
+
 ## 0.55.0 — Account limits and daily comparisons
 
 [0.55.0, build 149](https://github.com/enzo-prism/midas/releases/tag/v0.55.0-midas.1)
