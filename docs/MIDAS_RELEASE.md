@@ -4,6 +4,30 @@ Midas releases belong exclusively to [enzo-prism/midas](https://github.com/enzo-
 The inherited `.mac-release.env`, `Scripts/release.sh`, and `Scripts/sign-and-notarize.sh` target
 upstream CodexBar and must not be used unchanged to publish this fork.
 
+## 0.57.1 — Crown and controls
+
+[0.57.1, build 153](https://github.com/enzo-prism/midas/releases/tag/v0.57.1-midas.1)
+ships from `46e17dba`. The panel and sidebar crowns glint on entry and hover.
+Reduce Motion leaves the controls still and preserves contrast feedback.
+
+Reviewed native renders in both appearances and captured the crown through open,
+hover, press and release. Strict lint reported zero violations in 1,343 files.
+All 52 XCTest cases and 122 Python tests passed. The Swift Testing runs reported
+4,764 and 29 tests, including the large-history integration. Only the opt-in live
+account check was skipped.
+
+Apple accepted submission `2adfcfc1-9255-43ff-8d4c-81ef57b8e1a6`. The arm64 app and
+dSYM share UUID `A8F57D2F-895B-3E42-9EA2-8FE0C7172D05`. Developer ID, hardened
+runtime, Gatekeeper, ticket and both signed Sparkle feeds verified. All five draft
+and public assets matched the originals. The app ZIP verified against the prior
+release’s public key. Its SHA-256 is
+`e9b32b6790ac379a87d364d4cbfb570ea37e7ee871827b6a3194cab3084e6ccb`.
+
+The published app launched from Applications. Local history passed integrity checks
+before and after installation. Site commit `cd8c064` reached production. All 50
+local and 46 live checks passed. The live run excluded analytics. Both download
+buttons linked to the verified archive.
+
 ## 0.57.0 — Monochrome and Liquid Glass
 
 [0.57.0, build 152](https://github.com/enzo-prism/midas/releases/tag/v0.57.0-midas.1)
