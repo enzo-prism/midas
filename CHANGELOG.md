@@ -1,5 +1,12 @@
 # Changelog
 
+## Midas 0.58.1 — December 13, 2026
+
+- Fixed provider icons that faded into the background in light or dark mode,
+  including Claude and Gemini in the menu bar panel.
+- Setup and Settings now use the same adaptive marks as the panel. A thin
+  outline keeps the original Grok Bot icon legible on either background.
+
 ## Midas 0.58.0 — December 12, 2026
 
 - The full Mac window uses consistent provider colors in navigation, charts,

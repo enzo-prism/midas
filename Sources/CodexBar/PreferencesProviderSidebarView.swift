@@ -41,9 +41,16 @@ struct ProviderSidebarListView: View {
                                 RoundedRectangle(cornerRadius: 6, style: .continuous)
                                     .fill(
                                         self.selection == provider
-                                            ? Color(nsColor: .selectedContentBackgroundColor)
+                                            ? Color.accentColor.opacity(0.14)
                                             : Color.clear)
+                                    .overlay {
+                                        if self.selection == provider {
+                                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                                .strokeBorder(Color.accentColor.opacity(0.52), lineWidth: 1)
+                                        }
+                                    }
                                     .padding(.horizontal, 4))
+                            .accessibilityAddTraits(self.selection == provider ? .isSelected : [])
                             .contentShape(Rectangle())
                             .onTapGesture { self.selection = provider }
                             .onDrop(
@@ -128,7 +135,7 @@ private struct ProviderSidebarRowView: View {
                     return NSItemProvider(object: self.provider.rawValue as NSString)
                 }
 
-            ProviderSidebarBrandIcon(provider: self.provider)
+            MidasProviderLogo(provider: self.provider, size: ProviderSettingsMetrics.iconSize)
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
@@ -197,27 +204,6 @@ private struct ProviderSidebarReorderHandle: View {
             height: ProviderSettingsMetrics.reorderHandleSize)
         .foregroundStyle(.tertiary)
         .accessibilityLabel(L("Reorder"))
-    }
-}
-
-@MainActor
-private struct ProviderSidebarBrandIcon: View {
-    let provider: UsageProvider
-
-    var body: some View {
-        if let brand = ProviderBrandIcon.image(for: self.provider) {
-            Image(nsImage: brand)
-                .resizable()
-                .scaledToFit()
-                .frame(width: ProviderSettingsMetrics.iconSize, height: ProviderSettingsMetrics.iconSize)
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-        } else {
-            Image(systemName: "circle.dotted")
-                .font(.system(size: ProviderSettingsMetrics.iconSize, weight: .regular))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-        }
     }
 }
 

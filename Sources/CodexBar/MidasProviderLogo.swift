@@ -9,19 +9,32 @@ struct MidasProviderLogo: View {
     let provider: UsageProvider
     var size: CGFloat = 28
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         Group {
             if let image = MidasProviderLogoLoader.image(
                 for: self.provider,
                 size: self.size,
-                dark: self.colorScheme == .dark,
-                role: self.provider == .cursor || self.provider == .codex ? .panel : .menuBar)
+                dark: self.colorScheme == .dark)
             {
+                // An automatic mode can draw an SVG's literal white or black fill in a popover.
+                // Keep the mask independent of the tint so it follows a live appearance change.
                 Image(nsImage: image)
-                    .renderingMode(self.midasDetailed && self.provider != .cursor ? .template : nil)
+                    .renderingMode(self.provider == .cursor ? .original : .template)
                     .resizable()
                     .scaledToFit()
+                    .overlay {
+                        if self.provider == .cursor {
+                            // The app artwork is inset 25 pixels on its 256-pixel canvas.
+                            RoundedRectangle(cornerRadius: self.size * 0.18, style: .continuous)
+                                .strokeBorder(
+                                    MidasTheme.text.opacity(self.contrast == .increased ? 0.58 : 0.24),
+                                    lineWidth: self.contrast == .increased ? 1 : 0.65)
+                                .padding(self.size * 25 / 256)
+                                .allowsHitTesting(false)
+                        }
+                    }
             } else {
                 Image(systemName: "square.stack.3d.up")
                     .resizable()
@@ -152,7 +165,12 @@ struct MidasProviderTile: View {
     var size: CGFloat = 34
 
     var body: some View {
-        let scale = self.provider == .cursor ? 1.0 : self.midasDetailed ? 0.68 : 0.93
+        // Perplexity already has a 10% margin on each side. Avoid shrinking its fine strokes twice.
+        let scale: CGFloat = switch self.provider {
+        case .cursor: 1
+        case .perplexity: self.midasDetailed ? 0.90 : 1
+        default: self.midasDetailed ? 0.72 : 0.95
+        }
         MidasProviderLogo(provider: self.provider, size: self.size * scale)
             .frame(width: self.size, height: self.size)
             .background {

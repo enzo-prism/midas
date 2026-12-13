@@ -29,12 +29,7 @@ struct MidasOnboardingServiceRow: View {
     var body: some View {
         Button(action: self.action) {
             HStack(spacing: 14) {
-                if self.provider == .cursor {
-                    MidasProviderLogo(provider: .cursor, size: 30)
-                } else if let image = ProviderBrandIcon.image(for: self.provider) {
-                    Image(nsImage: image).resizable().scaledToFit().frame(width: 28, height: 28)
-                        .accessibilityHidden(true)
-                }
+                MidasProviderLogo(provider: self.provider, size: 30)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(self.title).font(.headline)
                     Text(self.detail).font(.callout).foregroundStyle(.secondary)

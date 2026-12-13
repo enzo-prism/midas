@@ -231,7 +231,7 @@ private struct ProviderDetailHeaderView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 12) {
-                ProviderDetailBrandIcon(provider: self.provider)
+                MidasProviderLogo(provider: self.provider, size: 28)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(self.store.metadata(for: self.provider).displayName)
@@ -276,27 +276,6 @@ private struct ProviderDetailHeaderView: View {
         let tail = rest.trimmingCharacters(in: .whitespacesAndNewlines)
         if tail.isEmpty { return String(first) }
         return "\(first) • \(tail)"
-    }
-}
-
-@MainActor
-private struct ProviderDetailBrandIcon: View {
-    let provider: UsageProvider
-
-    var body: some View {
-        if let brand = ProviderBrandIcon.image(for: self.provider) {
-            Image(nsImage: brand)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 28, height: 28)
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-        } else {
-            Image(systemName: "circle.dotted")
-                .font(.system(size: 24, weight: .regular))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-        }
     }
 }
 
