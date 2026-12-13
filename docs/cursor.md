@@ -6,9 +6,13 @@ read_when:
   - Adjusting Cursor provider UI/menu behavior
 ---
 
-# Cursor provider
+# Grok Bot (provider ID `cursor`)
 
-Cursor is web-only. Usage is fetched via browser cookies or a stored WebKit session.
+Midas 0.56.1 displays this connection as **Grok Bot**. It uses the same shared account,
+history and dashboard. The monthly first-party pool maps to the dashboard’s Cursor Models.
+The separate Grok provider has its own identity and data source.
+
+The connection is web-only. Usage is fetched via browser cookies or a stored WebKit session.
 
 ## Data sources + fallback order
 

@@ -53,7 +53,7 @@ struct CursorProviderImplementation: ProviderImplementation {
                 keychainDisabled: context.settings.debugDisableKeychainAccess,
                 auto: "Automatic imports browser cookies or stored sessions.",
                 manual: "Paste a Cookie header from a cursor.com request.",
-                off: "Cursor cookies are disabled.")
+                off: "Grok Bot cookies are disabled.")
         }
 
         return [

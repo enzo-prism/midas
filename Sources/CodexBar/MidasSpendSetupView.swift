@@ -218,15 +218,15 @@ struct MidasSpendSetupView: View {
                     .font(.caption).foregroundStyle(.secondary)
                 Button("Manage Claude accounts") { self.openProvider(.claude) }.disabled(self.isWorking)
             } else if provider == .cursor {
-                Button(self.hasUsage(provider) ? "Reconnect Cursor" : "Connect Cursor") {
+                Button(self.hasUsage(provider) ? "Reconnect Grok Bot" : "Connect Grok Bot") {
                     Task {
                         self.isWorking = true
-                        self.message = "Finish the Cursor connection in your browser."
+                        self.message = "Finish the Grok Bot connection in your browser."
                         defer { self.isWorking = false }
                         await self.runProviderLoginFlow(.cursor)
                         self.store.scheduleTokenRefresh(force: true)
                         self.message = self.hasUsage(.cursor)
-                            ? "Cursor usage is available." : "Usage is still pending. You can continue."
+                            ? "Grok Bot usage is available." : "Usage is still pending. You can continue."
                     }
                 }.disabled(self.isWorking)
             } else if provider == .gemini {
@@ -252,7 +252,7 @@ struct MidasSpendSetupView: View {
                 Text(provider == .claude
                     ? "Add each account in Claude settings and name it Personal or Business. "
                     + "Each gets its own usage bars."
-                    : provider == .cursor ? "Connect the Cursor account whose usage you want to track."
+                    : provider == .cursor ? "Sign in at cursor.com to connect your shared Grok Bot account."
                     : provider == .gemini ? "Sign in with Google to track Gemini quota for your pinned account."
                     : "Use Muse on this Mac, then refresh Midas.")
                 Button("Open provider settings") { self.openProvider(provider) }.disabled(self.isWorking)

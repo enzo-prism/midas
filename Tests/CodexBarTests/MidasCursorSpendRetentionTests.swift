@@ -34,7 +34,7 @@ struct MidasCursorSpendRetentionTests {
 
         #expect(!store.acceptCursorSpendSnapshot(Self.spend(account: "other@example.com")))
         #expect(store.tokenSnapshots[.cursor] == nil)
-        #expect(store.tokenErrors[.cursor]?.contains("different signed-in Cursor account") == true)
+        #expect(store.tokenErrors[.cursor]?.contains("different signed-in Grok Bot account") == true)
         #expect(store.cursorSpendAccountKey == nil)
 
         #expect(store.acceptCursorSpendSnapshot(Self.spend(account: "Me@Example.com")))

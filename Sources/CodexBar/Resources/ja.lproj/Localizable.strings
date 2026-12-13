@@ -102,7 +102,7 @@
 "Individual credits" = "個人クレジット";
 "Workspace" = "ワークスペース";
 "Credits history" = "クレジット履歴";
-"Cursor login failed" = "Cursor のログインに失敗しました";
+"Grok Bot login failed" = "Grok Bot のログインに失敗しました";
 "Custom" = "カスタム";
 "Custom Path" = "カスタムパス";
 "Daily Routines" = "デイリールーティン";
@@ -286,7 +286,7 @@
 "Store Claude sessionKey cookies or OAuth access tokens." = "Claude の sessionKey Cookie または OAuth アクセストークンを保存します。";
 "Store multiple Abacus AI Cookie headers." = "複数の Abacus AI Cookie ヘッダーを保存します。";
 "Store multiple Augment Cookie headers." = "複数の Augment Cookie ヘッダーを保存します。";
-"Store multiple Cursor Cookie headers." = "複数の Cursor Cookie ヘッダーを保存します。";
+"Store multiple Grok Bot Cookie headers." = "複数の Grok Bot Cookie ヘッダーを保存します。";
 "Store multiple Factory Cookie headers." = "複数の Factory Cookie ヘッダーを保存します。";
 "Store multiple MiniMax Cookie headers." = "複数の MiniMax Cookie ヘッダーを保存します。";
 "Store multiple Mistral Cookie headers." = "複数の Mistral Cookie ヘッダーを保存します。";
@@ -677,7 +677,7 @@
 "No local data found" = "ローカルデータが見つかりません";
 "Credits unavailable; keep Codex running to refresh." = "クレジット情報を取得できません。更新するには Codex を実行したままにしてください。";
 "No available fetch strategy for minimax." = "minimax に利用可能な取得戦略がありません。";
-"No Cursor session found. Please log in to cursor.com in Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX, or Edge Canary. If you use Safari, grant CodexBar Full Disk Access in System Settings ▸ Privacy & Security. You can also sign in to Cursor from the CodexBar menu (Add / switch account)." = "Cursor のセッションが見つかりません。Safari、Chrome、Microsoft Edge、Brave、Arc、Dia、ChatGPT Atlas、Chromium、Helium、Vivaldi、Yandex Browser、Firefox、Zen、Colibri、Sidekick、Opera、Opera GX、または Edge Canary で cursor.com にログインしてください。Safari をお使いの場合は、システム設定 ▸ プライバシーとセキュリティ で CodexBar にフルディスクアクセスを許可してください。CodexBar のメニューから Cursor にサインインすることもできます（アカウントを追加/切り替え）。";
+"No Grok Bot session found. Please log in to cursor.com in Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX, or Edge Canary. If you use Safari, grant Midas Full Disk Access in System Settings ▸ Privacy & Security. You can also sign in to Grok Bot from the Midas menu (Add / switch account)." = "Grok Bot のセッションが見つかりません。Safari、Chrome、Microsoft Edge、Brave、Arc、Dia、ChatGPT Atlas、Chromium、Helium、Vivaldi、Yandex Browser、Firefox、Zen、Colibri、Sidekick、Opera、Opera GX、または Edge Canary で cursor.com にログインしてください。Safari をお使いの場合は、システム設定 ▸ プライバシーとセキュリティ で Midas にフルディスクアクセスを許可してください。Midas のメニューから Grok Bot にサインインすることもできます（アカウントを追加/切り替え）。";
 "No OpenCode session cookies found in browsers." = "ブラウザに OpenCode のセッション Cookie が見つかりません。";
 "No available fetch strategy for %@." = "%@ に利用可能な取得戦略がありません。";
 "Today" = "今日";
@@ -947,7 +947,7 @@
 "CodexBar will ask macOS Keychain for your Amp cookie header so it can fetch usage. Click OK to continue." = "CodexBar は使用量を取得するために、macOS キーチェーンに Amp の Cookie ヘッダーへのアクセスを求めます。続けるには OK をクリックしてください。";
 "CodexBar will ask macOS Keychain for your Augment cookie header so it can fetch usage. Click OK to continue." = "CodexBar は使用量を取得するために、macOS キーチェーンに Augment の Cookie ヘッダーへのアクセスを求めます。続けるには OK をクリックしてください。";
 "CodexBar will ask macOS Keychain for your Claude cookie header so it can fetch Claude web usage. Click OK to continue." = "CodexBar は Claude ウェブの使用量を取得するために、macOS キーチェーンに Claude の Cookie ヘッダーへのアクセスを求めます。続けるには OK をクリックしてください。";
-"CodexBar will ask macOS Keychain for your Cursor cookie header so it can fetch usage. Click OK to continue." = "CodexBar は使用量を取得するために、macOS キーチェーンに Cursor の Cookie ヘッダーへのアクセスを求めます。続けるには OK をクリックしてください。";
+"Midas will ask macOS Keychain for your Grok Bot cookie header so it can fetch usage. Click OK to continue." = "Midas は使用量を取得するために、macOS キーチェーンに Grok Bot の Cookie ヘッダーへのアクセスを求めます。続けるには OK をクリックしてください。";
 "CodexBar will ask macOS Keychain for your Factory cookie header so it can fetch usage. Click OK to continue." = "CodexBar は使用量を取得するために、macOS キーチェーンに Factory の Cookie ヘッダーへのアクセスを求めます。続けるには OK をクリックしてください。";
 "CodexBar will ask macOS Keychain for your GitHub Copilot token so it can fetch usage. Click OK to continue." = "CodexBar は使用量を取得するために、macOS キーチェーンに GitHub Copilot のトークンへのアクセスを求めます。続けるには OK をクリックしてください。";
 "CodexBar will ask macOS Keychain for your Kimi K2 API key so it can fetch usage. Click OK to continue." = "CodexBar は使用量を取得するために、macOS キーチェーンに Kimi K2 の APIキーへのアクセスを求めます。続けるには OK をクリックしてください。";
@@ -958,7 +958,7 @@
 "CodexBar will ask macOS Keychain for your OpenCode cookie header so it can fetch usage. Click OK to continue." = "CodexBar は使用量を取得するために、macOS キーチェーンに OpenCode の Cookie ヘッダーへのアクセスを求めます。続けるには OK をクリックしてください。";
 "CodexBar will ask macOS Keychain for your Synthetic API key so it can fetch usage. Click OK to continue." = "CodexBar は使用量を取得するために、macOS キーチェーンに Synthetic の APIキーへのアクセスを求めます。続けるには OK をクリックしてください。";
 "CodexBar will ask macOS Keychain for your z.ai API token so it can fetch usage. Click OK to continue." = "CodexBar は使用量を取得するために、macOS キーチェーンに z.ai の API トークンへのアクセスを求めます。続けるには OK をクリックしてください。";
-"Could not open Cursor login in your browser." = "ブラウザで Cursor のログイン画面を開けませんでした。";
+"Could not open Grok Bot login in your browser." = "ブラウザで Grok Bot のログイン画面を開けませんでした。";
 "Could not open browser for Antigravity" = "Antigravity 用のブラウザを開けませんでした";
 "Credits used" = "使用済みクレジット";
 "Day" = "日";
@@ -1027,7 +1027,7 @@
 "Service" = "サービス";
 "Show or hide Kiro credits, percent, or both next to the menu bar icon." = "メニューバーアイコンの横に Kiro のクレジット、パーセント、またはその両方を表示/非表示にします。";
 "Show usage for organizations you belong to. Personal account is always shown." = "所属している組織の使用量を表示します。個人アカウントは常に表示されます。";
-"Sign in to cursor.com in your browser, then refresh Cursor in CodexBar." = "ブラウザで cursor.com にサインインしてから、CodexBar で Cursor を更新してください。";
+"Sign in to cursor.com in your browser, then refresh Grok Bot in Midas." = "ブラウザで cursor.com にサインインしてから、Midas で Grok Bot を更新してください。";
 "Simulated error text" = "シミュレートされたエラーテキスト";
 "StepFun platform account (phone number or email)." = "StepFun プラットフォームのアカウント(電話番号またはメールアドレス)。";
 "Stored in ~/.codexbar/config.json." = "~/.codexbar/config.json に保存されます。";
@@ -1049,8 +1049,8 @@
 "T3 Chat cookie" = "T3 Chat Cookie";
 "That account is no longer available in CodexBar. Refresh the account list and try again." = "そのアカウントは CodexBar で利用できなくなっています。アカウントリストを更新してからやり直してください。";
 "The browser login did not complete in time. Try Antigravity login again." = "ブラウザでのログインが時間内に完了しませんでした。Antigravity のログインをもう一度お試しください。";
-"Timed out waiting for Cursor login. %@" = "Cursor のログイン待機がタイムアウトしました。%@";
-"Timed out waiting for Cursor login. %@ Last error: %@" = "Cursor のログイン待機がタイムアウトしました。%@ 最後のエラー: %@";
+"Timed out waiting for Grok Bot login. %@" = "Grok Bot のログイン待機がタイムアウトしました。%@";
+"Timed out waiting for Grok Bot login. %@ Last error: %@" = "Grok Bot のログイン待機がタイムアウトしました。%@ 最後のエラー: %@";
 "Today requests" = "本日のリクエスト";
 "Total (30d): %@ credits" = "合計(30日間): %@ クレジット";
 "Username" = "ユーザ名";

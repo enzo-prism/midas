@@ -101,7 +101,7 @@
 "Individual credits" = "Créditos individuales";
 "Workspace" = "Espacio de trabajo";
 "Credits history" = "Historial de créditos";
-"Cursor login failed" = "El inicio de sesión de Cursor falló";
+"Grok Bot login failed" = "El inicio de sesión de Grok Bot falló";
 "Custom" = "Personalizado";
 "Custom Path" = "Ruta personalizada";
 "Daily Routines" = "Rutinas diarias";
@@ -286,7 +286,7 @@
 "Store Claude sessionKey cookies or OAuth access tokens." = "Almacena cookies sessionKey de Claude o tokens de acceso OAuth.";
 "Store multiple Abacus AI Cookie headers." = "Almacena varias cabeceras Cookie de Abacus AI.";
 "Store multiple Augment Cookie headers." = "Almacena varias cabeceras Cookie de Augment.";
-"Store multiple Cursor Cookie headers." = "Almacena varias cabeceras Cookie de Cursor.";
+"Store multiple Grok Bot Cookie headers." = "Almacena varias cabeceras Cookie de Grok Bot.";
 "Store multiple Factory Cookie headers." = "Almacena varias cabeceras Cookie de Factory.";
 "Store multiple MiniMax Cookie headers." = "Almacena varias cabeceras Cookie de MiniMax.";
 "Store multiple Mistral Cookie headers." = "Almacena varias cabeceras Cookie de Mistral.";
@@ -804,7 +804,7 @@
 "CodexBar will ask macOS Keychain for your Amp cookie header so it can fetch usage. Click OK to continue." = "CodexBar pedirá a Llaveros de macOS tu cabecera Cookie de Amp para obtener el uso. Haz clic en OK para continuar.";
 "CodexBar will ask macOS Keychain for your Augment cookie header so it can fetch usage. Click OK to continue." = "CodexBar pedirá a Llaveros de macOS tu cabecera Cookie de Augment para obtener el uso. Haz clic en OK para continuar.";
 "CodexBar will ask macOS Keychain for your Claude cookie header so it can fetch Claude web usage. Click OK to continue." = "CodexBar pedirá a Llaveros de macOS tu cabecera Cookie de Claude para obtener el uso web de Claude. Haz clic en OK para continuar.";
-"CodexBar will ask macOS Keychain for your Cursor cookie header so it can fetch usage. Click OK to continue." = "CodexBar pedirá a Llaveros de macOS tu cabecera Cookie de Cursor para obtener el uso. Haz clic en OK para continuar.";
+"Midas will ask macOS Keychain for your Grok Bot cookie header so it can fetch usage. Click OK to continue." = "Midas pedirá a Llaveros de macOS tu cabecera Cookie de Grok Bot para obtener el uso. Haz clic en OK para continuar.";
 "CodexBar will ask macOS Keychain for your Factory cookie header so it can fetch usage. Click OK to continue." = "CodexBar pedirá a Llaveros de macOS tu cabecera Cookie de Factory para obtener el uso. Haz clic en OK para continuar.";
 "CodexBar will ask macOS Keychain for your GitHub Copilot token so it can fetch usage. Click OK to continue." = "CodexBar pedirá a Llaveros de macOS tu token de GitHub Copilot para obtener el uso. Haz clic en OK para continuar.";
 "CodexBar will ask macOS Keychain for your Kimi K2 API key so it can fetch usage. Click OK to continue." = "CodexBar pedirá a Llaveros de macOS tu clave API de Kimi K2 para obtener el uso. Haz clic en OK para continuar.";
@@ -815,7 +815,7 @@
 "CodexBar will ask macOS Keychain for your OpenCode cookie header so it can fetch usage. Click OK to continue." = "CodexBar pedirá a Llaveros de macOS tu cabecera Cookie de OpenCode para obtener el uso. Haz clic en OK para continuar.";
 "CodexBar will ask macOS Keychain for your Synthetic API key so it can fetch usage. Click OK to continue." = "CodexBar pedirá a Llaveros de macOS tu clave API de Synthetic para obtener el uso. Haz clic en OK para continuar.";
 "CodexBar will ask macOS Keychain for your z.ai API token so it can fetch usage. Click OK to continue." = "CodexBar pedirá a Llaveros de macOS tu token API de z.ai para obtener el uso. Haz clic en OK para continuar.";
-"Could not open Cursor login in your browser." = "No se pudo abrir el inicio de sesión de Cursor en el navegador.";
+"Could not open Grok Bot login in your browser." = "No se pudo abrir el inicio de sesión de Grok Bot en el navegador.";
 "Could not open browser for Antigravity" = "No se pudo abrir el navegador para Antigravity";
 "Credits used" = "Créditos usados";
 "Day" = "Día";
@@ -884,7 +884,7 @@
 "Service" = "Servicio";
 "Show or hide Kiro credits, percent, or both next to the menu bar icon." = "Muestra u oculta créditos de Kiro, porcentaje o ambos junto al icono de la barra de menús.";
 "Show usage for organizations you belong to. Personal account is always shown." = "Muestra el uso de las organizaciones a las que perteneces. La cuenta personal siempre se muestra.";
-"Sign in to cursor.com in your browser, then refresh Cursor in CodexBar." = "Inicia sesión en cursor.com en el navegador y luego actualiza Cursor en CodexBar.";
+"Sign in to cursor.com in your browser, then refresh Grok Bot in Midas." = "Inicia sesión en cursor.com en el navegador y luego actualiza Grok Bot en Midas.";
 "Simulated error text" = "Texto de error simulado";
 "StepFun platform account (phone number or email)." = "Cuenta de la plataforma StepFun (teléfono o correo).";
 "Stored in ~/.codexbar/config.json." = "Guardado en ~/.codexbar/config.json.";
@@ -906,8 +906,8 @@
 "T3 Chat cookie" = "Cookie de T3 Chat";
 "That account is no longer available in CodexBar. Refresh the account list and try again." = "Esa cuenta ya no está disponible en CodexBar. Actualiza la lista de cuentas e inténtalo de nuevo.";
 "The browser login did not complete in time. Try Antigravity login again." = "El inicio de sesión del navegador no terminó a tiempo. Intenta iniciar sesión en Antigravity de nuevo.";
-"Timed out waiting for Cursor login. %@" = "Se agotó el tiempo esperando el inicio de sesión de Cursor. %@";
-"Timed out waiting for Cursor login. %@ Last error: %@" = "Se agotó el tiempo esperando el inicio de sesión de Cursor. %@ Último error: %@";
+"Timed out waiting for Grok Bot login. %@" = "Se agotó el tiempo esperando el inicio de sesión de Grok Bot. %@";
+"Timed out waiting for Grok Bot login. %@ Last error: %@" = "Se agotó el tiempo esperando el inicio de sesión de Grok Bot. %@ Último error: %@";
 "Today requests" = "Solicitudes de hoy";
 "Total (30d): %@ credits" = "Total (30 d): %@ créditos";
 "Username" = "Usuario";

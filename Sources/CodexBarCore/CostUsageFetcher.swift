@@ -15,11 +15,11 @@ public enum CostUsageError: LocalizedError, Sendable {
             return "Cost summary source is disabled for \(provider.rawValue). Enable it in Settings."
         case let .cursorPaginationIncomplete(expected, received):
             if let expected {
-                return "Cursor cost refresh was incomplete (received \(received) of \(expected) events)."
+                return "Grok Bot cost refresh was incomplete (received \(received) of \(expected) events)."
             }
-            return "Cursor cost refresh reached its pagination safety limit after \(received) events."
+            return "Grok Bot cost refresh reached its pagination safety limit after \(received) events."
         case let .cursorPaginationInconsistent(expected, received):
-            return "Cursor cost pagination was inconsistent (expected \(expected), received \(received) events)."
+            return "Grok Bot cost pagination was inconsistent (expected \(expected), received \(received) events)."
         case let .timedOut(seconds):
             if seconds >= 60, seconds % 60 == 0 {
                 return "Cost refresh timed out after \(seconds / 60)m."

@@ -621,7 +621,7 @@ extension StatusItemController: StatusItemMenuPersistentActionDelegate {
             // User closed the window; no alert needed
             return
         case let .failed(message):
-            self.presentLoginAlert(title: L("Cursor login failed"), message: message)
+            self.presentLoginAlert(title: L("Grok Bot login failed"), message: message)
         }
     }
 

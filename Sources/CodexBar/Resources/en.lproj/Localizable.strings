@@ -102,7 +102,7 @@
 "Individual credits" = "Individual credits";
 "Workspace" = "Workspace";
 "Credits history" = "Credits history";
-"Cursor login failed" = "Cursor login failed";
+"Grok Bot login failed" = "Grok Bot login failed";
 "Custom" = "Custom";
 "Custom Path" = "Custom Path";
 "Daily Routines" = "Daily Routines";
@@ -286,7 +286,7 @@
 "Store Claude sessionKey cookies or OAuth access tokens." = "Store Claude sessionKey cookies or OAuth access tokens.";
 "Store multiple Abacus AI Cookie headers." = "Store multiple Abacus AI Cookie headers.";
 "Store multiple Augment Cookie headers." = "Store multiple Augment Cookie headers.";
-"Store multiple Cursor Cookie headers." = "Store multiple Cursor Cookie headers.";
+"Store multiple Grok Bot Cookie headers." = "Store multiple Grok Bot Cookie headers.";
 "Store multiple Factory Cookie headers." = "Store multiple Factory Cookie headers.";
 "Store multiple MiniMax Cookie headers." = "Store multiple MiniMax Cookie headers.";
 "Store multiple Mistral Cookie headers." = "Store multiple Mistral Cookie headers.";
@@ -679,7 +679,7 @@
 "No local data found" = "No local data found";
 "Credits unavailable; keep Codex running to refresh." = "Credits unavailable; keep Codex running to refresh.";
 "No available fetch strategy for minimax." = "No available fetch strategy for minimax.";
-"No Cursor session found. Please log in to cursor.com in Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX, or Edge Canary. If you use Safari, grant CodexBar Full Disk Access in System Settings ▸ Privacy & Security. You can also sign in to Cursor from the CodexBar menu (Add / switch account)." = "No Cursor session found. Please log in to cursor.com in Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX, or Edge Canary. If you use Safari, grant CodexBar Full Disk Access in System Settings ▸ Privacy & Security. You can also sign in to Cursor from the CodexBar menu (Add / switch account).";
+"No Grok Bot session found. Please log in to cursor.com in Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX, or Edge Canary. If you use Safari, grant Midas Full Disk Access in System Settings ▸ Privacy & Security. You can also sign in to Grok Bot from the Midas menu (Add / switch account)." = "No Grok Bot session found. Please log in to cursor.com in Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX, or Edge Canary. If you use Safari, grant Midas Full Disk Access in System Settings ▸ Privacy & Security. You can also sign in to Grok Bot from the Midas menu (Add / switch account).";
 "No OpenCode session cookies found in browsers." = "No OpenCode session cookies found in browsers.";
 "No available fetch strategy for %@." = "No available fetch strategy for %@.";
 "Today" = "Today";
@@ -949,7 +949,7 @@
 "CodexBar will ask macOS Keychain for your Amp cookie header so it can fetch usage. Click OK to continue." = "CodexBar will ask macOS Keychain for your Amp cookie header so it can fetch usage. Click OK to continue.";
 "CodexBar will ask macOS Keychain for your Augment cookie header so it can fetch usage. Click OK to continue." = "CodexBar will ask macOS Keychain for your Augment cookie header so it can fetch usage. Click OK to continue.";
 "CodexBar will ask macOS Keychain for your Claude cookie header so it can fetch Claude web usage. Click OK to continue." = "CodexBar will ask macOS Keychain for your Claude cookie header so it can fetch Claude web usage. Click OK to continue.";
-"CodexBar will ask macOS Keychain for your Cursor cookie header so it can fetch usage. Click OK to continue." = "CodexBar will ask macOS Keychain for your Cursor cookie header so it can fetch usage. Click OK to continue.";
+"Midas will ask macOS Keychain for your Grok Bot cookie header so it can fetch usage. Click OK to continue." = "Midas will ask macOS Keychain for your Grok Bot cookie header so it can fetch usage. Click OK to continue.";
 "CodexBar will ask macOS Keychain for your Factory cookie header so it can fetch usage. Click OK to continue." = "CodexBar will ask macOS Keychain for your Factory cookie header so it can fetch usage. Click OK to continue.";
 "CodexBar will ask macOS Keychain for your GitHub Copilot token so it can fetch usage. Click OK to continue." = "CodexBar will ask macOS Keychain for your GitHub Copilot token so it can fetch usage. Click OK to continue.";
 "CodexBar will ask macOS Keychain for your Kimi K2 API key so it can fetch usage. Click OK to continue." = "CodexBar will ask macOS Keychain for your Kimi K2 API key so it can fetch usage. Click OK to continue.";
@@ -960,7 +960,7 @@
 "CodexBar will ask macOS Keychain for your OpenCode cookie header so it can fetch usage. Click OK to continue." = "CodexBar will ask macOS Keychain for your OpenCode cookie header so it can fetch usage. Click OK to continue.";
 "CodexBar will ask macOS Keychain for your Synthetic API key so it can fetch usage. Click OK to continue." = "CodexBar will ask macOS Keychain for your Synthetic API key so it can fetch usage. Click OK to continue.";
 "CodexBar will ask macOS Keychain for your z.ai API token so it can fetch usage. Click OK to continue." = "CodexBar will ask macOS Keychain for your z.ai API token so it can fetch usage. Click OK to continue.";
-"Could not open Cursor login in your browser." = "Could not open Cursor login in your browser.";
+"Could not open Grok Bot login in your browser." = "Could not open Grok Bot login in your browser.";
 "Could not open browser for Antigravity" = "Could not open browser for Antigravity";
 "Credits used" = "Credits used";
 "Day" = "Day";
@@ -1029,7 +1029,7 @@
 "Service" = "Service";
 "Show or hide Kiro credits, percent, or both next to the menu bar icon." = "Show or hide Kiro credits, percent, or both next to the menu bar icon.";
 "Show usage for organizations you belong to. Personal account is always shown." = "Show usage for organizations you belong to. Personal account is always shown.";
-"Sign in to cursor.com in your browser, then refresh Cursor in CodexBar." = "Sign in to cursor.com in your browser, then refresh Cursor in CodexBar.";
+"Sign in to cursor.com in your browser, then refresh Grok Bot in Midas." = "Sign in to cursor.com in your browser, then refresh Grok Bot in Midas.";
 "Simulated error text" = "Simulated error text";
 "StepFun platform account (phone number or email)." = "StepFun platform account (phone number or email).";
 "Stored in ~/.codexbar/config.json." = "Stored in ~/.codexbar/config.json.";
@@ -1051,8 +1051,8 @@
 "T3 Chat cookie" = "T3 Chat cookie";
 "That account is no longer available in CodexBar. Refresh the account list and try again." = "That account is no longer available in CodexBar. Refresh the account list and try again.";
 "The browser login did not complete in time. Try Antigravity login again." = "The browser login did not complete in time. Try Antigravity login again.";
-"Timed out waiting for Cursor login. %@" = "Timed out waiting for Cursor login. %@";
-"Timed out waiting for Cursor login. %@ Last error: %@" = "Timed out waiting for Cursor login. %@ Last error: %@";
+"Timed out waiting for Grok Bot login. %@" = "Timed out waiting for Grok Bot login. %@";
+"Timed out waiting for Grok Bot login. %@ Last error: %@" = "Timed out waiting for Grok Bot login. %@ Last error: %@";
 "Today requests" = "Today requests";
 "Total (30d): %@ credits" = "Total (30d): %@ credits";
 "Username" = "Username";

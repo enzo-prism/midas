@@ -94,12 +94,12 @@ extension UsageMenuCardView.Model {
         // only providers that report it (currently Cursor) populate `meteredCostUSD`.
         let meteredLine: String? = snapshot.meteredCostUSD.map {
             let amount = UsageFormatter.currencyString($0, currencyCode: snapshot.currencyCode)
-            return String(format: L("Cursor-metered: %@ (%@)"), amount, windowLabel.lowercased())
+            return String(format: L("Grok Bot-metered: %@ (%@)"), amount, windowLabel.lowercased())
         }
         let err = (error?.isEmpty ?? true) ? nil : error
         let hint = isSharedHistory
             ? (provider == .cursor
-                ? "Shared Cursor history, counted once per account and UTC day. An API-rate estimate, not a bill."
+                ? "Shared Grok Bot history, counted once per account and UTC day. An API-rate estimate, not a bill."
                 : "Combined recorded session history across Macs, counted once. An API-rate estimate, not a bill.")
             : Self.tokenUsageHint(provider: provider)
         return TokenUsageSection(
@@ -128,7 +128,7 @@ extension UsageMenuCardView.Model {
         case .mistral:
             L("Reported by Mistral billing usage.")
         case .cursor:
-            L("Reported by Cursor billing cycle usage.")
+            L("Reported by Grok Bot billing cycle usage.")
         default:
             nil
         }

@@ -56,7 +56,7 @@ extension TokenAccountSupportCatalog {
             cookieName: nil),
         .cursor: TokenAccountSupport(
             title: "Session tokens",
-            subtitle: "Store multiple Cursor Cookie headers.",
+            subtitle: "Store multiple Grok Bot Cookie headers.",
             placeholder: "Cookie: …",
             injection: .cookieHeader,
             requiresManualCookieSource: true,

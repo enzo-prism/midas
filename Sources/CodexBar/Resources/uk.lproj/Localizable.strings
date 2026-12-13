@@ -102,7 +102,7 @@
 "Individual credits" = "Особисті кредити";
 "Workspace" = "Робоча область";
 "Credits history" = "Кредитна історія";
-"Cursor login failed" = "Помилка входу в систему курсору";
+"Grok Bot login failed" = "Помилка входу у Grok Bot";
 "Custom" = "Користувацький";
 "Custom Path" = "Спеціальний шлях";
 "Daily Routines" = "Розпорядок дня";
@@ -286,7 +286,7 @@
 "Store Claude sessionKey cookies or OAuth access tokens." = "Зберігайте файли cookie Claude sessionKey або маркери доступу OAuth.";
 "Store multiple Abacus AI Cookie headers." = "Зберігайте кілька заголовків файлів cookie Abacus AI.";
 "Store multiple Augment Cookie headers." = "Зберігайте кілька заголовків Augment Cookie.";
-"Store multiple Cursor Cookie headers." = "Зберігайте кілька заголовків Cursor Cookie.";
+"Store multiple Grok Bot Cookie headers." = "Зберігайте кілька заголовків Grok Bot Cookie.";
 "Store multiple Factory Cookie headers." = "Зберігайте кілька заголовків Factory Cookie.";
 "Store multiple MiniMax Cookie headers." = "Зберігайте кілька заголовків MiniMax Cookie.";
 "Store multiple Mistral Cookie headers." = "Зберігайте кілька заголовків Mistral Cookie.";
@@ -678,7 +678,7 @@
 "No local data found" = "Немає локальних даних";
 "Credits unavailable; keep Codex running to refresh." = "Кредити недоступні; продовжуйте працювати Codex для оновлення.";
 "No available fetch strategy for minimax." = "Немає доступної стратегії вибірки для minimax.";
-"No Cursor session found. Please log in to cursor.com in Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX, or Edge Canary. If you use Safari, grant CodexBar Full Disk Access in System Settings ▸ Privacy & Security. You can also sign in to Cursor from the CodexBar menu (Add / switch account)." = "Сеанс курсору не знайдено. Увійдіть на cursor.com у Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX або Edge Canary. Якщо ви користуєтеся Safari, надайте CodexBar повний доступ до диска в системних параметрах ▸ Конфіденційність і безпека. Ви також можете ввійти в Cursor з меню CodexBar (Додати/змінити обліковий запис).";
+"No Grok Bot session found. Please log in to cursor.com in Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX, or Edge Canary. If you use Safari, grant Midas Full Disk Access in System Settings ▸ Privacy & Security. You can also sign in to Grok Bot from the Midas menu (Add / switch account)." = "Сеанс Grok Bot не знайдено. Увійдіть на cursor.com у Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX або Edge Canary. Якщо ви користуєтеся Safari, надайте Midas повний доступ до диска в системних параметрах ▸ Конфіденційність і безпека. Ви також можете ввійти в Grok Bot з меню Midas (Додати/змінити обліковий запис).";
 "No OpenCode session cookies found in browsers." = "У браузерах не знайдено сеансових файлів cookie OpenCode.";
 "No available fetch strategy for %@." = "Немає доступної стратегії отримання для %@.";
 "Today" = "Сьогодні";
@@ -948,7 +948,7 @@
 "CodexBar will ask macOS Keychain for your Amp cookie header so it can fetch usage. Click OK to continue." = "CodexBar запитає у macOS Keychain ваш заголовок cookie Amp, щоб отримати інформацію про використання. Натисніть OK, щоб продовжити.";
 "CodexBar will ask macOS Keychain for your Augment cookie header so it can fetch usage. Click OK to continue." = "CodexBar запитає у macOS Keychain ваш заголовок файлу cookie Augment, щоб отримати інформацію про використання. Натисніть OK, щоб продовжити.";
 "CodexBar will ask macOS Keychain for your Claude cookie header so it can fetch Claude web usage. Click OK to continue." = "CodexBar запитає у macOS Keychain ваш заголовок файлу cookie Claude, щоб отримати інформацію про використання веб-сайту Claude. Натисніть OK, щоб продовжити.";
-"CodexBar will ask macOS Keychain for your Cursor cookie header so it can fetch usage. Click OK to continue." = "CodexBar запитає у macOS Keychain ваш заголовок cookie Cursor, щоб отримати інформацію про використання. Натисніть OK, щоб продовжити.";
+"Midas will ask macOS Keychain for your Grok Bot cookie header so it can fetch usage. Click OK to continue." = "Midas запитає у macOS Keychain ваш заголовок cookie Grok Bot, щоб отримати інформацію про використання. Натисніть OK, щоб продовжити.";
 "CodexBar will ask macOS Keychain for your Factory cookie header so it can fetch usage. Click OK to continue." = "CodexBar запитає у macOS Keychain ваш заголовок Factory cookie, щоб отримати дані про використання. Натисніть OK, щоб продовжити.";
 "CodexBar will ask macOS Keychain for your GitHub Copilot token so it can fetch usage. Click OK to continue." = "CodexBar запитає у macOS Keychain ваш маркер GitHub Copilot, щоб отримати інформацію про використання. Натисніть OK, щоб продовжити.";
 "CodexBar will ask macOS Keychain for your Kimi K2 API key so it can fetch usage. Click OK to continue." = "CodexBar запитає у macOS Keychain ваш ключ API Kimi K2, щоб він міг отримати дані про використання. Натисніть OK, щоб продовжити.";
@@ -959,7 +959,7 @@
 "CodexBar will ask macOS Keychain for your OpenCode cookie header so it can fetch usage. Click OK to continue." = "CodexBar запитає у macOS Keychain ваш заголовок файлу cookie OpenCode, щоб отримати інформацію про використання. Натисніть OK, щоб продовжити.";
 "CodexBar will ask macOS Keychain for your Synthetic API key so it can fetch usage. Click OK to continue." = "CodexBar запитає у macOS Keychain ваш синтетичний ключ API, щоб отримати дані про використання. Натисніть OK, щоб продовжити.";
 "CodexBar will ask macOS Keychain for your z.ai API token so it can fetch usage. Click OK to continue." = "CodexBar запитає у macOS Keychain ваш токен API z.ai, щоб отримати інформацію про використання. Натисніть OK, щоб продовжити.";
-"Could not open Cursor login in your browser." = "Не вдалося відкрити Cursor login у вашому браузері.";
+"Could not open Grok Bot login in your browser." = "Не вдалося відкрити сторінку входу в Grok Bot у вашому браузері.";
 "Could not open browser for Antigravity" = "Не вдалося відкрити браузер для Антигравітації";
 "Credits used" = "Використані кредити";
 "Day" = "День";
@@ -1028,7 +1028,7 @@
 "Service" = "Сервіс";
 "Show or hide Kiro credits, percent, or both next to the menu bar icon." = "Показати або приховати кредити Kiro, відсотки або обидва поряд із піктограмою панелі меню.";
 "Show usage for organizations you belong to. Personal account is always shown." = "Показати використання для організацій, до яких ви належите. Особистий рахунок відображається завжди.";
-"Sign in to cursor.com in your browser, then refresh Cursor in CodexBar." = "Увійдіть на cursor.com у своєму браузері, а потім оновіть курсор у CodexBar.";
+"Sign in to cursor.com in your browser, then refresh Grok Bot in Midas." = "Увійдіть на cursor.com у своєму браузері, а потім оновіть Grok Bot у Midas.";
 "Simulated error text" = "Змодельований текст помилки";
 "StepFun platform account (phone number or email)." = "Обліковий запис на платформі StepFun (номер телефону або електронна пошта).";
 "Stored in ~/.codexbar/config.json." = "Зберігається в ~/.codexbar/config.json.";
@@ -1050,8 +1050,8 @@
 "T3 Chat cookie" = "T3 Чат cookie";
 "That account is no longer available in CodexBar. Refresh the account list and try again." = "Цей обліковий запис більше не доступний у CodexBar. Оновіть список облікових записів і повторіть спробу.";
 "The browser login did not complete in time. Try Antigravity login again." = "Вхід у браузер не завершено вчасно. Спробуйте ще раз увійти в Antigravity.";
-"Timed out waiting for Cursor login. %@" = "Минув час очікування входу курсору. %@";
-"Timed out waiting for Cursor login. %@ Last error: %@" = "Минув час очікування входу курсору. %@ Остання помилка: %@";
+"Timed out waiting for Grok Bot login. %@" = "Минув час очікування входу в Grok Bot. %@";
+"Timed out waiting for Grok Bot login. %@ Last error: %@" = "Минув час очікування входу в Grok Bot. %@ Остання помилка: %@";
 "Today requests" = "Сьогоднішні запити";
 "Total (30d): %@ credits" = "Усього (30 днів): %@ кредитів";
 "Username" = "Ім'я користувача";

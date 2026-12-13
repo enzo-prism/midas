@@ -111,9 +111,9 @@ struct MidasMenuBarPresentationTests {
                     .codex,
                     remaining: 50),
             ])
-        #expect(model.title == "C 50%  U —  M —")
+        #expect(model.title == "C 50%  GB —  M —")
         #expect(model.accessibilityLabel.contains("Codex"))
-        #expect(model.accessibilityLabel.contains("Cursor"))
+        #expect(model.accessibilityLabel.contains("Grok Bot"))
         #expect(model.accessibilityLabel.contains("Meta"))
         #expect(model.tooltip.contains("1 more providers"))
     }

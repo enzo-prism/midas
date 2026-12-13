@@ -321,7 +321,7 @@ struct CursorUsageEventsFetcherTests {
             .replacingOccurrences(of: "\u{00A0}", with: " ")
             .replacingOccurrences(of: "$ ", with: "$")
         #expect(output.contains("Today:"))
-        #expect(output.contains("Cursor-metered: $0.25 (last 30 days)"))
+        #expect(output.contains("Grok Bot-metered: $0.25 (last 30 days)"))
     }
 
     @Test

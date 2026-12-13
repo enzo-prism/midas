@@ -56,7 +56,7 @@ struct CursorUsageEventsPage: Decodable, Sendable {
             throw DecodingError.dataCorruptedError(
                 forKey: .totalUsageEventsCount,
                 in: container,
-                debugDescription: "Cursor usage event count cannot be negative")
+                debugDescription: "Grok Bot usage event count cannot be negative")
         }
         self.totalUsageEventsCount = decodedCount
         if let decodedCount,

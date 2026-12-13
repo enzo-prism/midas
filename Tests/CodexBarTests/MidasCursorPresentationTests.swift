@@ -10,6 +10,9 @@ struct MidasCursorPresentationTests {
     @Test func dashboardPoolsRemainIndependentQuotaRows() throws {
         let snapshot = self.cursorSnapshot().toUsageSnapshot()
         let model = try self.presentation(snapshot)
+        #expect(model.name == "Grok Bot")
+        #expect(model.provider.rawValue == "cursor")
+        #expect(model.plan?.contains("Cursor") != true)
         #expect(model.hero?.remainingPercent == 70)
         #expect(model.metrics.first { $0.id == "cursor-pool-models" }?.remainingPercent == 80)
         #expect(model.metrics.first { $0.id == "cursor-pool-other" }?.remainingPercent == 55)
@@ -26,13 +29,16 @@ struct MidasCursorPresentationTests {
             MidasCursorLimits.otherModelsID,
             MidasCursorLimits.grokBotID,
         ])
-        #expect(overview.map(\.title) == ["Cursor Models", "Other Models", "Grok Bot weekly"])
+        #expect(overview.map(\.title) == ["First-party models", "Other Models", "Grok Bot weekly"])
         #expect(overview.map(\.valueText) == ["80% left", "55% left", "20% left"])
         #expect(overview[0].resetsAt == self.now.addingTimeInterval(20 * 86400))
         #expect(overview[2].resetsAt == self.now.addingTimeInterval(86400))
         #expect(overview[2].helpText?.contains("weekly") == true)
         // Total stays the headline (menu-bar ring) and remains available in details.
         #expect(model.hero?.id == "primary")
+        #expect(model.name == "Grok Bot")
+        #expect(model.provider.rawValue == "cursor")
+        #expect(model.plan?.contains("Cursor") != true)
         #expect(model.hero?.remainingPercent == 70)
         #expect(MidasAccountQuotaLayout.allMetrics(model).contains { $0.id == "primary" })
     }
@@ -59,10 +65,10 @@ struct MidasCursorPresentationTests {
     }
 
     @Test func exhaustedOtherModelsAndGrokBotAllStayOnTheOverview() throws {
-        // The reported layout: Other Models used up, Cursor Models mostly free, Grok Bot partly used.
+        // The reported layout: Other Models used up, First-party models mostly free, Grok Bot partly used.
         let status = self.cursorSnapshot(cursorModels: 5, otherModels: 100, grokUsed: 30)
         let overview = try MidasAccountQuotaLayout.overviewMetrics(self.presentation(status.toUsageSnapshot()))
-        #expect(overview.map(\.title) == ["Cursor Models", "Other Models", "Grok Bot weekly"])
+        #expect(overview.map(\.title) == ["First-party models", "Other Models", "Grok Bot weekly"])
         #expect(overview.map(\.valueText) == ["95% left", "0% left", "70% left"])
         #expect(overview.last?.iconAssetName == MidasCursorLimits.grokBotIconAssetName)
     }
@@ -164,15 +170,19 @@ struct MidasCursorPresentationTests {
                 }
             }
         }
-        // The mark is two diagonal strokes; a truncated path would leave far fewer pixels.
-        #expect(occupied > bitmap.pixelsWide * bitmap.pixelsHigh / 20)
+        // The bot's circular face has two transparent eyes, distinct from the generic Grok slash.
+        #expect(occupied > bitmap.pixelsWide * bitmap.pixelsHigh / 3)
+        for (x, y) in [(0.54, 0.375), (0.72, 0.29)] {
+            let eye = bitmap.colorAt(x: Int(x * Double(bitmap.pixelsWide)), y: Int(y * Double(bitmap.pixelsHigh)))
+            #expect((eye?.alphaComponent ?? 1) < 0.1)
+        }
         #expect(MidasProviderLogoLoader.templateImage(named: "MidasLogo-missing", size: 13) == nil)
     }
 
     @Test func modelSpendShareNeverMasqueradesAsRemainingQuota() throws {
         let model = try self.presentation(self.cursorSnapshot().toUsageSnapshot())
         #expect(model.metrics.contains { $0.id == "cursor-models" } == false)
-        #expect(model.notes.contains { $0.contains("68% Cursor Models") && $0.contains("32% Other Models") })
+        #expect(model.notes.contains { $0.contains("68% First-party models") && $0.contains("32% Other Models") })
     }
 
     @Test func modelMixOnlySnapshotHasAnInformativeSummaryWithoutInventingQuota() throws {
@@ -193,7 +203,7 @@ struct MidasCursorPresentationTests {
         let model = try self.presentation(snapshot)
         #expect(model.hero == nil)
         #expect(model.metrics.isEmpty)
-        #expect(model.summary.contains("68% Cursor Models"))
+        #expect(model.summary.contains("68% First-party models"))
     }
 
     @Test func legacyRequestQuotaKeepsTheActualCount() throws {

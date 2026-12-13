@@ -1115,6 +1115,10 @@ extension UsageMenuCardView.Model {
         if provider == .minimax {
             return self.miniMaxPlanDisplay(text)
         }
+        // Current and cached sessions carry the shared account brand before the plan tier.
+        if provider == .cursor, text.hasPrefix("Cursor ") {
+            return UsageFormatter.cleanPlanName(String(text.dropFirst("Cursor ".count)))
+        }
         let cleaned = if provider == .codex {
             CodexPlanFormatting.displayName(text) ?? UsageFormatter.cleanPlanName(text)
         } else {

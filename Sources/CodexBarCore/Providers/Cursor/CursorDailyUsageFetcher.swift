@@ -299,7 +299,7 @@ struct CursorDailyUsageFetcher: Sendable {
                 response = nil
             }
             guard let response else {
-                throw CursorStatusProbeError.networkError("Cursor daily usage is temporarily unavailable")
+                throw CursorStatusProbeError.networkError("Grok Bot daily usage is temporarily unavailable")
             }
             emptyWindows = response.hasUsage ? 0 : emptyWindows + 1
             responses.append(response)

@@ -26,7 +26,7 @@ extension CodexBarCLI {
             Self.exit(
                 code: .failure,
                 message: "Error: cost is only supported for Claude, Codex, z.ai, Meta, "
-                    + "OpenAI, Anthropic, Cursor, and Gemini.",
+                    + "OpenAI, Anthropic, Grok Bot, and Gemini.",
                 output: output,
                 kind: .args)
         }
@@ -174,7 +174,7 @@ extension CodexBarCLI {
         // alongside the API-rate estimate. Only providers like Cursor report it.
         let meteredLine: String? = snapshot.meteredCostUSD.map {
             let amount = UsageFormatter.currencyString($0, currencyCode: snapshot.currencyCode)
-            return "Cursor-metered: \(amount) (\(historyLabel.lowercased()))"
+            return "Grok Bot-metered: \(amount) (\(historyLabel.lowercased()))"
         }
 
         // Meta skips the Today line: the card is 30-day API tokens + both dollar

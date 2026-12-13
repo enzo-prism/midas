@@ -4,14 +4,12 @@ Bundled from the public SVGL catalog on 2026-09-04. No runtime network requests.
 
 - https://svgl.app/library/codex_light.svg
 - https://svgl.app/library/codex_dark.svg
-- https://svgl.app/library/cursor_light.svg
-- https://svgl.app/library/cursor_dark.svg
 - https://svgl.app/library/claude-ai-icon.svg
 - https://svgl.app/library/meta.svg
 
-Added 2026-09-27:
+Updated 2026-12-12:
 
-- https://svgl.app/library/grok-light.svg → `MidasLogo-grok.svg` (fill set to black; geometry unchanged and matching the official https://grok.com/images/favicon.svg mark). Rendered as a monochrome template image beside Cursor's Grok Bot allowance to identify that service. Grok is a trademark of xAI; brand reference: https://x.ai/legal/brand-guidelines.
+- Grok Bot's [macOS app](https://cursor.com/download/bot), version 1.11.1, supplied the unmodified 256 px icon in `MidasLogo-grok-bot.png` (icon.icns, 128 pt @2x). The [Grok Bot product page](https://grok.com/product/bot) supplied the three paths of its `grok-bot-mark` for `ProviderIcon-cursor.svg`. The template combines the paths with even-odd fill so the eyes remain transparent. The filename tracks the stable provider ID. The separate Grok provider retains its own logo.
 
 Added 2026-10-17:
 

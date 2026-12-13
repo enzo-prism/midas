@@ -51,7 +51,7 @@ enum MidasProviderLogoLoader {
     static func resourceName(for provider: UsageProvider, dark: Bool) -> String? {
         switch provider {
         case .codex: "MidasLogo-codex_\(dark ? "dark" : "light")"
-        case .cursor: "MidasLogo-cursor_\(dark ? "dark" : "light")"
+        case .cursor: "MidasLogo-grok-bot"
         case .claude: "MidasLogo-claude-ai-icon"
         case .gemini: "MidasLogo-gemini"
         case .meta: "MidasLogo-meta"
@@ -94,6 +94,12 @@ enum MidasProviderLogoLoader {
             }
             return Bundle.main.bundleURL.pathExtension == "app" ? Bundle.main : Bundle.module
         }()
+        // The app icon already has macOS artwork insets. Keep its original black and white in both appearances.
+        if let url = bundle.url(forResource: name, withExtension: "png") {
+            guard let image = NSImage(contentsOf: url) else { return nil }
+            image.size = NSSize(width: size, height: size)
+            return image
+        }
         guard let url = bundle.url(forResource: name, withExtension: "svg"),
               let data = try? Data(contentsOf: url),
               let normalized = self.normalizedSVG(data),
@@ -144,10 +150,13 @@ struct MidasProviderTile: View {
     var body: some View {
         let color = MidasChartStyle.color(self.provider)
         let tile = RoundedRectangle(cornerRadius: self.size * 0.28, style: .continuous)
-        MidasProviderLogo(provider: self.provider, size: (self.size * 0.62).rounded())
-            .frame(width: self.size, height: self.size)
-            .background(color.opacity(0.105), in: tile)
-            .overlay(tile.strokeBorder(color.opacity(0.16)))
-            .accessibilityHidden(true)
+        if self.provider == .cursor {
+            MidasProviderLogo(provider: self.provider, size: self.size)
+        } else {
+            MidasProviderLogo(provider: self.provider, size: (self.size * 0.62).rounded())
+                .frame(width: self.size, height: self.size)
+                .background(color.opacity(0.105), in: tile)
+                .overlay(tile.strokeBorder(color.opacity(0.16)))
+        }
     }
 }

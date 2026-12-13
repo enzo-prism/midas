@@ -513,7 +513,7 @@ struct MidasProviderPresentation {
         {
             let share = min(100, max(0, mix.percentStyle == .used ? mix.percent : 100 - mix.percent))
             let cursor = Int(share.rounded())
-            notes.append("Model spend mix: \(cursor)% Cursor Models · \(100 - cursor)% Other Models")
+            notes.append("Model spend mix: \(cursor)% First-party models · \(100 - cursor)% Other Models")
         }
         return notes
     }
@@ -560,22 +560,23 @@ enum MidasCursorLimits {
     static let grokBotID = "cursor-grok-bot"
     static let grokBotWeeklyTitle = "Grok Bot weekly"
     static let grokBotTrialTitle = "Grok Bot trial"
-    static let grokBotIconAssetName = "MidasLogo-grok"
+    static let grokBotIconAssetName = "ProviderIcon-cursor"
     static let poolIDs = [cursorModelsID, otherModelsID]
 
     static func arrange(_ metrics: [MidasQuotaMetric]) -> [MidasQuotaMetric] {
         metrics.map { metric in
+            if metric.id == self.cursorModelsID { return metric.retitled("First-party models") }
             guard metric.id == self.grokBotID else { return metric }
             let lowered = metric.title.lowercased()
             let isTrial = lowered.contains("trial")
             let helpText = if metric.statusText != nil {
-                "Cursor didn't return Grok Bot usage on the last refresh. Midas will try again on the next one."
+                "The last refresh didn't return Grok Bot usage. Midas will try again automatically."
             } else if lowered.contains("last known") {
-                "Last known Grok Bot usage: Cursor didn't return a fresh reading. Kept until the weekly reset."
+                "Showing the last known Grok Bot usage until the weekly reset."
             } else if isTrial {
-                "Cursor's Grok Bot trial allowance. It ends instead of resetting."
+                "The Grok Bot trial ends on this date."
             } else {
-                "Cursor's weekly Grok Bot allowance, separate from the monthly model pools."
+                "The weekly Grok Bot allowance is separate from the monthly model pools."
             }
             var result = metric.retitled(isTrial ? self.grokBotTrialTitle : self.grokBotWeeklyTitle, helpText: helpText)
             result.iconAssetName = self.grokBotIconAssetName

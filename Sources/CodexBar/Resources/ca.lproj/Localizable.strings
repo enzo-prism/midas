@@ -101,7 +101,7 @@
 "Individual credits" = "Crèdits individuals";
 "Workspace" = "Espai de treball";
 "Credits history" = "Historial de crèdits";
-"Cursor login failed" = "L'inici de sessió de Cursor ha fallat";
+"Grok Bot login failed" = "L'inici de sessió de Grok Bot ha fallat";
 "Custom" = "Personalitzat";
 "Custom Path" = "Camí personalitzat";
 "Daily Routines" = "Rutines diàries";
@@ -286,7 +286,7 @@
 "Store Claude sessionKey cookies or OAuth access tokens." = "Desa galetes sessionKey de Claude o testimonis d'accés OAuth.";
 "Store multiple Abacus AI Cookie headers." = "Desa diverses capçaleres Cookie d'Abacus AI.";
 "Store multiple Augment Cookie headers." = "Desa diverses capçaleres Cookie d'Augment.";
-"Store multiple Cursor Cookie headers." = "Desa diverses capçaleres Cookie de Cursor.";
+"Store multiple Grok Bot Cookie headers." = "Desa diverses capçaleres Cookie de Grok Bot.";
 "Store multiple Factory Cookie headers." = "Desa diverses capçaleres Cookie de Factory.";
 "Store multiple MiniMax Cookie headers." = "Desa diverses capçaleres Cookie de MiniMax.";
 "Store multiple Mistral Cookie headers." = "Desa diverses capçaleres Cookie de Mistral.";
@@ -804,7 +804,7 @@
 "CodexBar will ask macOS Keychain for your Amp cookie header so it can fetch usage. Click OK to continue." = "CodexBar demanarà a Clauers de macOS la capçalera Cookie d'Amp per obtenir l'ús. Fes clic a OK per continuar.";
 "CodexBar will ask macOS Keychain for your Augment cookie header so it can fetch usage. Click OK to continue." = "CodexBar demanarà a Clauers de macOS la capçalera Cookie d'Augment per obtenir l'ús. Fes clic a OK per continuar.";
 "CodexBar will ask macOS Keychain for your Claude cookie header so it can fetch Claude web usage. Click OK to continue." = "CodexBar demanarà a Clauers de macOS la capçalera Cookie de Claude per obtenir l'ús web de Claude. Fes clic a OK per continuar.";
-"CodexBar will ask macOS Keychain for your Cursor cookie header so it can fetch usage. Click OK to continue." = "CodexBar demanarà a Clauers de macOS la capçalera Cookie de Cursor per obtenir l'ús. Fes clic a OK per continuar.";
+"Midas will ask macOS Keychain for your Grok Bot cookie header so it can fetch usage. Click OK to continue." = "Midas demanarà a Clauers de macOS la capçalera Cookie de Grok Bot per obtenir l'ús. Fes clic a OK per continuar.";
 "CodexBar will ask macOS Keychain for your Factory cookie header so it can fetch usage. Click OK to continue." = "CodexBar demanarà a Clauers de macOS la capçalera Cookie de Factory per obtenir l'ús. Fes clic a OK per continuar.";
 "CodexBar will ask macOS Keychain for your GitHub Copilot token so it can fetch usage. Click OK to continue." = "CodexBar demanarà a Clauers de macOS el token de GitHub Copilot per obtenir l'ús. Fes clic a OK per continuar.";
 "CodexBar will ask macOS Keychain for your Kimi K2 API key so it can fetch usage. Click OK to continue." = "CodexBar demanarà a Clauers de macOS la clau API de Kimi K2 per obtenir l'ús. Fes clic a OK per continuar.";
@@ -815,7 +815,7 @@
 "CodexBar will ask macOS Keychain for your OpenCode cookie header so it can fetch usage. Click OK to continue." = "CodexBar demanarà a Clauers de macOS la capçalera Cookie d'OpenCode per obtenir l'ús. Fes clic a OK per continuar.";
 "CodexBar will ask macOS Keychain for your Synthetic API key so it can fetch usage. Click OK to continue." = "CodexBar demanarà a Clauers de macOS la clau API de Synthetic per obtenir l'ús. Fes clic a OK per continuar.";
 "CodexBar will ask macOS Keychain for your z.ai API token so it can fetch usage. Click OK to continue." = "CodexBar demanarà a Clauers de macOS el token API de z.ai per obtenir l'ús. Fes clic a OK per continuar.";
-"Could not open Cursor login in your browser." = "No s'ha pogut obrir l'inici de sessió de Cursor al navegador.";
+"Could not open Grok Bot login in your browser." = "No s'ha pogut obrir l'inici de sessió de Grok Bot al navegador.";
 "Could not open browser for Antigravity" = "No s'ha pogut obrir el navegador per a Antigravity";
 "Credits used" = "Crèdits usats";
 "Day" = "Dia";
@@ -884,7 +884,7 @@
 "Service" = "Servei";
 "Show or hide Kiro credits, percent, or both next to the menu bar icon." = "Mostra o amaga crèdits de Kiro, percentatge o tots dos al costat de la icona de la barra de menús.";
 "Show usage for organizations you belong to. Personal account is always shown." = "Mostra l'ús de les organitzacions a què pertanys. El compte personal sempre es mostra.";
-"Sign in to cursor.com in your browser, then refresh Cursor in CodexBar." = "Inicia sessió a cursor.com al navegador i després actualitza Cursor a CodexBar.";
+"Sign in to cursor.com in your browser, then refresh Grok Bot in Midas." = "Inicia sessió a cursor.com al navegador i després actualitza Grok Bot a Midas.";
 "Simulated error text" = "Text d'error simulat";
 "StepFun platform account (phone number or email)." = "Compte de la plataforma StepFun (telèfon o correu).";
 "Stored in ~/.codexbar/config.json." = "Desat a ~/.codexbar/config.json.";
@@ -906,8 +906,8 @@
 "T3 Chat cookie" = "Galeta de T3 Chat";
 "That account is no longer available in CodexBar. Refresh the account list and try again." = "Aquest compte ja no està disponible a CodexBar. Actualitza la llista de comptes i torna-ho a provar.";
 "The browser login did not complete in time. Try Antigravity login again." = "L'inici de sessió del navegador no s'ha completat a temps. Torna a provar l'inici de sessió d'Antigravity.";
-"Timed out waiting for Cursor login. %@" = "S'ha esgotat el temps esperant l'inici de sessió de Cursor. %@";
-"Timed out waiting for Cursor login. %@ Last error: %@" = "S'ha esgotat el temps esperant l'inici de sessió de Cursor. %@ Últim error: %@";
+"Timed out waiting for Grok Bot login. %@" = "S'ha esgotat el temps esperant l'inici de sessió de Grok Bot. %@";
+"Timed out waiting for Grok Bot login. %@ Last error: %@" = "S'ha esgotat el temps esperant l'inici de sessió de Grok Bot. %@ Últim error: %@";
 "Today requests" = "Sol·licituds d'avui";
 "Total (30d): %@ credits" = "Total (30 d): %@ crèdits";
 "Username" = "Nom d'usuari";

@@ -104,7 +104,7 @@
 "Individual credits" = "個人額度";
 "Workspace" = "工作區";
 "Credits history" = "額度歷史";
-"Cursor login failed" = "Cursor 登入失敗";
+"Grok Bot login failed" = "Grok Bot 登入失敗";
 "Custom" = "自訂";
 "Custom Path" = "自訂路徑";
 "Daily Routines" = "每日例行工作";
@@ -295,7 +295,7 @@
 "Store Claude sessionKey cookies or OAuth access tokens." = "儲存 Claude sessionKey Cookie 或 OAuth 存取 token。";
 "Store multiple Abacus AI Cookie headers." = "儲存多個 Abacus AI Cookie 標頭。";
 "Store multiple Augment Cookie headers." = "儲存多個 Augment Cookie 標頭。";
-"Store multiple Cursor Cookie headers." = "儲存多個 Cursor Cookie 標頭。";
+"Store multiple Grok Bot Cookie headers." = "儲存多個 Grok Bot Cookie 標頭。";
 "Store multiple Factory Cookie headers." = "儲存多個 Factory Cookie 標頭。";
 "Store multiple MiniMax Cookie headers." = "儲存多個 MiniMax Cookie 標頭。";
 "Store multiple Mistral Cookie headers." = "儲存多個 Mistral Cookie 標頭。";
@@ -817,7 +817,7 @@
 "CodexBar will ask macOS Keychain for your Amp cookie header so it can fetch usage. Click OK to continue." = "CodexBar 將向 macOS 鑰匙圈要求你的 Amp Cookie 標頭，以取得使用量。按一下「確定」繼續。";
 "CodexBar will ask macOS Keychain for your Augment cookie header so it can fetch usage. Click OK to continue." = "CodexBar 將向 macOS 鑰匙圈要求你的 Augment Cookie 標頭，以取得使用量。按一下「確定」繼續。";
 "CodexBar will ask macOS Keychain for your Claude cookie header so it can fetch Claude web usage. Click OK to continue." = "CodexBar 將向 macOS 鑰匙圈要求你的 Claude Cookie 標頭，以取得 Claude 網頁使用量。按一下「確定」繼續。";
-"CodexBar will ask macOS Keychain for your Cursor cookie header so it can fetch usage. Click OK to continue." = "CodexBar 將向 macOS 鑰匙圈要求你的 Cursor Cookie 標頭，以取得使用量。按一下「確定」繼續。";
+"Midas will ask macOS Keychain for your Grok Bot cookie header so it can fetch usage. Click OK to continue." = "Midas 將向 macOS 鑰匙圈要求你的 Grok Bot Cookie 標頭，以取得使用量。按一下「確定」繼續。";
 "CodexBar will ask macOS Keychain for your Factory cookie header so it can fetch usage. Click OK to continue." = "CodexBar 將向 macOS 鑰匙圈要求你的 Factory Cookie 標頭，以取得使用量。按一下「確定」繼續。";
 "CodexBar will ask macOS Keychain for your GitHub Copilot token so it can fetch usage. Click OK to continue." = "CodexBar 將向 macOS 鑰匙圈要求你的 GitHub Copilot token，以取得使用量。按一下「確定」繼續。";
 "CodexBar will ask macOS Keychain for your Kimi K2 API key so it can fetch usage. Click OK to continue." = "CodexBar 將向 macOS 鑰匙圈要求你的 Kimi K2 API 金鑰，以取得使用量。按一下「確定」繼續。";
@@ -828,7 +828,7 @@
 "CodexBar will ask macOS Keychain for your OpenCode cookie header so it can fetch usage. Click OK to continue." = "CodexBar 將向 macOS 鑰匙圈要求你的 OpenCode Cookie 標頭，以取得使用量。按一下「確定」繼續。";
 "CodexBar will ask macOS Keychain for your Synthetic API key so it can fetch usage. Click OK to continue." = "CodexBar 將向 macOS 鑰匙圈要求你的 Synthetic API 金鑰，以取得使用量。按一下「確定」繼續。";
 "CodexBar will ask macOS Keychain for your z.ai API token so it can fetch usage. Click OK to continue." = "CodexBar 將向 macOS 鑰匙圈要求你的 z.ai API token，以取得使用量。按一下「確定」繼續。";
-"Could not open Cursor login in your browser." = "無法在瀏覽器中開啟 Cursor 登入。";
+"Could not open Grok Bot login in your browser." = "無法在瀏覽器中開啟 Grok Bot 登入。";
 "Could not open browser for Antigravity" = "無法為 Antigravity 開啟瀏覽器";
 "Credits used" = "已用額度";
 "Day" = "日期";
@@ -897,7 +897,7 @@
 "Service" = "服務";
 "Show or hide Kiro credits, percent, or both next to the menu bar icon." = "在選單列圖示旁顯示或隱藏 Kiro 額度、百分比，或兩者都顯示。";
 "Show usage for organizations you belong to. Personal account is always shown." = "顯示你所屬組織的使用量。個人帳號一律顯示。";
-"Sign in to cursor.com in your browser, then refresh Cursor in CodexBar." = "請在瀏覽器中登入 cursor.com，然後在 CodexBar 重新整理 Cursor。";
+"Sign in to cursor.com in your browser, then refresh Grok Bot in Midas." = "請在瀏覽器中登入 cursor.com，然後在 Midas 重新整理 Grok Bot。";
 "Simulated error text" = "模擬錯誤文字";
 "StepFun platform account (phone number or email)." = "StepFun 平台帳號（電話號碼或電子郵件）。";
 "Stored in ~/.codexbar/config.json." = "儲存在 ~/.codexbar/config.json 中。";
@@ -919,8 +919,8 @@
 "T3 Chat cookie" = "T3 Chat Cookie";
 "That account is no longer available in CodexBar. Refresh the account list and try again." = "該帳號已無法在 CodexBar 中使用。請重新整理帳號列表後再試。";
 "The browser login did not complete in time. Try Antigravity login again." = "瀏覽器登入未在時限內完成。請再次嘗試 Antigravity 登入。";
-"Timed out waiting for Cursor login. %@" = "等待 Cursor 登入逾時。%@";
-"Timed out waiting for Cursor login. %@ Last error: %@" = "等待 Cursor 登入逾時。%@ 最後錯誤：%@";
+"Timed out waiting for Grok Bot login. %@" = "等待 Grok Bot 登入逾時。%@";
+"Timed out waiting for Grok Bot login. %@ Last error: %@" = "等待 Grok Bot 登入逾時。%@ 最後錯誤：%@";
 "Today requests" = "今日請求";
 "Total (30d): %@ credits" = "總計（30 天）：%@ 額度";
 "Username" = "使用者名稱";

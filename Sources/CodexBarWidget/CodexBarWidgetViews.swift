@@ -270,7 +270,7 @@ private struct ProviderSwitchChip: View {
         case .anthropic: "Anthropic"
         case .gemini: "Gemini"
         case .antigravity: "Anti"
-        case .cursor: "Cursor"
+        case .cursor: "Grok Bot"
         case .opencode: "OpenCode"
         case .opencodego: "OpenCode Go"
         case .alibaba: "Alibaba"

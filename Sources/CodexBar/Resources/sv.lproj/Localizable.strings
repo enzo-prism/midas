@@ -102,7 +102,7 @@
 "Individual credits" = "Individuella krediter";
 "Workspace" = "Arbetsyta";
 "Credits history" = "Kredithistorik";
-"Cursor login failed" = "Cursor-inloggning misslyckades";
+"Grok Bot login failed" = "Grok Bot-inloggning misslyckades";
 "Custom" = "Anpassat";
 "Custom Path" = "Anpassad sökväg";
 "Daily Routines" = "Dagliga rutiner";
@@ -287,7 +287,7 @@
 "Store Claude sessionKey cookies or OAuth access tokens." = "Spara Claude-sessionKey-cookies eller OAuth-åtkomsttoken.";
 "Store multiple Abacus AI Cookie headers." = "Spara flera Cookie-headers för Abacus AI.";
 "Store multiple Augment Cookie headers." = "Spara flera Cookie-headers för Augment.";
-"Store multiple Cursor Cookie headers." = "Spara flera Cookie-headers för Cursor.";
+"Store multiple Grok Bot Cookie headers." = "Spara flera Cookie-headers för Grok Bot.";
 "Store multiple Factory Cookie headers." = "Spara flera Cookie-headers för Factory.";
 "Store multiple MiniMax Cookie headers." = "Spara flera Cookie-headers för MiniMax.";
 "Store multiple Mistral Cookie headers." = "Spara flera Cookie-headers för Mistral.";
@@ -677,7 +677,7 @@
 "No local data found" = "Inga lokala data hittades";
 "Credits unavailable; keep Codex running to refresh." = "Krediter är inte tillgängliga. Håll Codex igång för att uppdatera.";
 "No available fetch strategy for minimax." = "Ingen tillgänglig hämtningsstrategi för minimax.";
-"No Cursor session found. Please log in to cursor.com in Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX, or Edge Canary. If you use Safari, grant CodexBar Full Disk Access in System Settings ▸ Privacy & Security. You can also sign in to Cursor from the CodexBar menu (Add / switch account)." = "Ingen Cursor-session hittades. Logga in på cursor.com i Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX eller Edge Canary. Om du använder Safari ger du CodexBar Fullständig skivåtkomst i Systeminställningar ▸ Integritet och säkerhet. Du kan också logga in på Cursor från CodexBar-menyn (lägg till/byt konto).";
+"No Grok Bot session found. Please log in to cursor.com in Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX, or Edge Canary. If you use Safari, grant Midas Full Disk Access in System Settings ▸ Privacy & Security. You can also sign in to Grok Bot from the Midas menu (Add / switch account)." = "Ingen Grok Bot-session hittades. Logga in på cursor.com i Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX eller Edge Canary. Om du använder Safari ger du Midas Fullständig skivåtkomst i Systeminställningar ▸ Integritet och säkerhet. Du kan också logga in på Grok Bot från Midas-menyn (lägg till/byt konto).";
 "No OpenCode session cookies found in browsers." = "Inga OpenCode-sessionscookies hittades i webbläsare.";
 "No available fetch strategy for %@." = "Ingen tillgänglig hämtningsstrategi för %@.";
 "Today" = "Idag";
@@ -848,7 +848,7 @@
 "credits" = "krediter";
 "CodexBar will ask macOS Keychain for “%@” so it can decrypt browser cookies and authenticate your account. Click OK to continue." = "CodexBar kommer att be macOS Nyckelring om ”%@” så att webbläsarcookies kan dekrypteras och ditt konto autentiseras. Klicka på OK för att fortsätta.";
 "StepFun platform account (phone number or email)." = "StepFun-plattformskonto (telefonnummer eller e-post).";
-"Timed out waiting for Cursor login. %@" = "Tidsgränsen nåddes i väntan på Cursor-inloggning. %@";
+"Timed out waiting for Grok Bot login. %@" = "Tidsgränsen nåddes i väntan på Grok Bot-inloggning. %@";
 "CodexBar will ask macOS Keychain for your Amp cookie header so it can fetch usage. Click OK to continue." = "CodexBar kommer att be macOS Nyckelring om din Amp-cookie-header så att användning kan hämtas. Klicka på OK för att fortsätta.";
 "Stored in ~/.codexbar/config.json." = "Sparas i ~/.codexbar/config.json.";
 "Reported by Mistral billing usage." = "Rapporteras av Mistrals debiteringsanvändning.";
@@ -901,7 +901,7 @@
 "Workspace ID" = "Arbetsyte-ID";
 "Refresh Session" = "Uppdatera session";
 "Today cash" = "Dagens kontanter";
-"Sign in to cursor.com in your browser, then refresh Cursor in CodexBar." = "Logga in på cursor.com i webbläsaren och uppdatera sedan Cursor i CodexBar.";
+"Sign in to cursor.com in your browser, then refresh Grok Bot in Midas." = "Logga in på cursor.com i webbläsaren och uppdatera sedan Grok Bot i Midas.";
 "Extra usage spent" = "Extra användning förbrukad";
 "5 days" = "5 dagar";
 "T3 Chat cookie" = "T3 Chat-cookie";
@@ -925,7 +925,7 @@
 "%d days of usage data across %d services" = "%d dagar med användningsdata för %d tjänster";
 "Stored in ~/.codexbar/config.json. You can also provide KILO_API_KEY or ~/.local/share/kilo/auth.json (kilo.access)." = "Sparas i ~/.codexbar/config.json. Du kan också ange KILO_API_KEY eller ~/.local/share/kilo/auth.json (kilo.access).";
 "Windsurf session JSON bundle" = "Windsurf-sessionspaket i JSON";
-"CodexBar will ask macOS Keychain for your Cursor cookie header so it can fetch usage. Click OK to continue." = "CodexBar kommer att be macOS Nyckelring om din Cursor-cookie-header så att användning kan hämtas. Klicka på OK för att fortsätta.";
+"Midas will ask macOS Keychain for your Grok Bot cookie header so it can fetch usage. Click OK to continue." = "Midas kommer att be macOS Nyckelring om din Grok Bot-cookie-header så att användning kan hämtas. Klicka på OK för att fortsätta.";
 "Drag to reorder" = "Dra för att ändra ordning";
 "cache-hit input" = "cacheträff-indata";
 "Automatically imports browser cookies." = "Importerar webbläsarcookies automatiskt.";
@@ -955,7 +955,7 @@
 "Copy error" = "Kopieringsfel";
 "CodexBar will ask macOS Keychain for your MiniMax API token so it can fetch usage. Click OK to continue." = "CodexBar kommer att be macOS Nyckelring om din MiniMax-API-token så att användning kan hämtas. Klicka på OK för att fortsätta.";
 "Project ID" = "Projekt-ID";
-"Timed out waiting for Cursor login. %@ Last error: %@" = "Tidsgränsen nåddes i väntan på Cursor-inloggning. %@ Senaste fel: %@";
+"Timed out waiting for Grok Bot login. %@ Last error: %@" = "Tidsgränsen nåddes i väntan på Grok Bot-inloggning. %@ Senaste fel: %@";
 "codex_login_output" = "utdata från codex login:";
 "Stored in ~/.codexbar/config.json. Get your API key from the Volcengine Ark console." = "Sparas i ~/.codexbar/config.json. Hämta API-nyckeln från Volcengine Ark-konsolen.";
 "Overage cost" = "Kostnad för överförbrukning";
@@ -1041,7 +1041,7 @@
 "Usage breakdown chart" = "Diagram över användningsfördelning";
 "Could not open browser for Antigravity" = "Kunde inte öppna webbläsare för Antigravity";
 "Stored in ~/.codexbar/config.json. AZURE_OPENAI_API_KEY is also supported." = "Sparas i ~/.codexbar/config.json. AZURE_OPENAI_API_KEY stöds också.";
-"Could not open Cursor login in your browser." = "Kunde inte öppna Cursor-inloggning i webbläsaren.";
+"Could not open Grok Bot login in your browser." = "Kunde inte öppna Grok Bot-inloggning i webbläsaren.";
 "Latest" = "Senaste";
 "Azure OpenAI resource endpoint. AZURE_OPENAI_ENDPOINT is also supported." = "Azure OpenAI-resursens slutpunkt. AZURE_OPENAI_ENDPOINT stöds också.";
 "No organizations loaded. Click Refresh after setting your API key." = "Inga organisationer har lästs in. Klicka på Uppdatera efter att du har angett API-nyckeln.";

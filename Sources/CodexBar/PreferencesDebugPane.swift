@@ -104,7 +104,7 @@ struct DebugPane: View {
                     Picker(L("Provider"), selection: self.$currentLogProvider) {
                         Text("Codex").tag(UsageProvider.codex)
                         Text("Claude").tag(UsageProvider.claude)
-                        Text("Cursor").tag(UsageProvider.cursor)
+                        Text("Grok Bot").tag(UsageProvider.cursor)
                         Text("Augment").tag(UsageProvider.augment)
                         Text("Amp").tag(UsageProvider.amp)
                         Text("Ollama").tag(UsageProvider.ollama)

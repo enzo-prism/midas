@@ -110,6 +110,6 @@ struct CursorLoginRunnerTests {
             Issue.record("Expected failed outcome")
             return
         }
-        #expect(message.contains("Could not open Cursor login"))
+        #expect(message.contains("Could not open Grok Bot login"))
     }
 }

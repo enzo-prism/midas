@@ -254,7 +254,7 @@ struct MidasMenuBarPresentation: Equatable {
     private static func initial(_ provider: UsageProvider) -> String {
         switch provider {
         case .codex: "C"
-        case .cursor: "U"
+        case .cursor: "GB"
         case .gemini: "G"
         case .meta: "M"
         default: String((ProviderDefaults.metadata[provider]?.displayName ?? provider.rawValue).prefix(2))

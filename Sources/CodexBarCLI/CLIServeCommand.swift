@@ -739,7 +739,7 @@ extension CodexBarCLI {
         guard !providers.isEmpty else {
             return Self.serveError(
                 status: .badRequest,
-                message: "cost is only supported for Claude, Codex, z.ai, Meta, OpenAI, and Cursor")
+                message: "cost is only supported for Claude, Codex, z.ai, Meta, OpenAI, and Grok Bot")
         }
 
         let fetcher = CostUsageFetcher()

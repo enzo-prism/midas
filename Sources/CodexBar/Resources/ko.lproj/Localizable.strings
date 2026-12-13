@@ -102,7 +102,7 @@
 "Individual credits" = "개인 크레딧";
 "Workspace" = "작업 공간";
 "Credits history" = "크레딧 내역";
-"Cursor login failed" = "Cursor 로그인 실패";
+"Grok Bot login failed" = "Grok Bot 로그인 실패";
 "Custom" = "사용자 설정";
 "Custom Path" = "사용자 설정 경로";
 "Daily Routines" = "일일 루틴";
@@ -286,7 +286,7 @@
 "Store Claude sessionKey cookies or OAuth access tokens." = "Claude sessionKey 쿠키 또는 OAuth 액세스 토큰을 저장합니다.";
 "Store multiple Abacus AI Cookie headers." = "여러 Abacus AI 쿠키 헤더를 저장합니다.";
 "Store multiple Augment Cookie headers." = "여러 Augment 쿠키 헤더를 저장합니다.";
-"Store multiple Cursor Cookie headers." = "여러 Cursor 쿠키 헤더를 저장합니다.";
+"Store multiple Grok Bot Cookie headers." = "여러 Grok Bot 쿠키 헤더를 저장합니다.";
 "Store multiple Factory Cookie headers." = "여러 Factory 쿠키 헤더를 저장합니다.";
 "Store multiple MiniMax Cookie headers." = "여러 MiniMax 쿠키 헤더를 저장합니다.";
 "Store multiple Mistral Cookie headers." = "여러 Mistral 쿠키 헤더를 저장합니다.";
@@ -653,7 +653,7 @@
 "No local data found" = "로컬 데이터를 찾을 수 없음";
 "Credits unavailable; keep Codex running to refresh." = "크레딧을 사용할 수 없습니다. 새로 고치려면 Codex를 계속 실행하세요.";
 "No available fetch strategy for minimax." = "minimax에 사용할 수 있는 가져오기 전략이 없습니다.";
-"No Cursor session found. Please log in to cursor.com in Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX, or Edge Canary. If you use Safari, grant CodexBar Full Disk Access in System Settings ▸ Privacy & Security. You can also sign in to Cursor from the CodexBar menu (Add / switch account)." = "Cursor 세션을 찾을 수 없습니다. Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX 또는 Edge Canary에서 cursor.com에 로그인하세요. Safari를 사용하는 경우 시스템 설정 ▸ 개인정보 보호 및 보안에서 CodexBar에 전체 디스크 접근 권한을 부여하세요. CodexBar 메뉴(계정 추가/전환)에서 Cursor에 로그인할 수도 있습니다.";
+"No Grok Bot session found. Please log in to cursor.com in Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX, or Edge Canary. If you use Safari, grant Midas Full Disk Access in System Settings ▸ Privacy & Security. You can also sign in to Grok Bot from the Midas menu (Add / switch account)." = "Grok Bot 세션을 찾을 수 없습니다. Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX 또는 Edge Canary에서 cursor.com에 로그인하세요. Safari를 사용하는 경우 시스템 설정 ▸ 개인정보 보호 및 보안에서 Midas에 전체 디스크 접근 권한을 부여하세요. Midas 메뉴(계정 추가/전환)에서 Grok Bot에 로그인할 수도 있습니다.";
 "No OpenCode session cookies found in browsers." = "브라우저에서 OpenCode 세션 쿠키를 찾을 수 없습니다.";
 "No available fetch strategy for %@." = "%@에 사용할 수 있는 가져오기 전략이 없습니다.";
 "Today" = "오늘";
@@ -917,7 +917,7 @@
 "CodexBar will ask macOS Keychain for your Amp cookie header so it can fetch usage. Click OK to continue." = "CodexBar가 사용량을 가져올 수 있도록 macOS 키체인에 Amp 쿠키 헤더를 요청합니다. 계속하려면 확인을 클릭하세요.";
 "CodexBar will ask macOS Keychain for your Augment cookie header so it can fetch usage. Click OK to continue." = "CodexBar가 사용량을 가져올 수 있도록 macOS 키체인에 Augment 쿠키 헤더를 요청합니다. 계속하려면 확인을 클릭하세요.";
 "CodexBar will ask macOS Keychain for your Claude cookie header so it can fetch Claude web usage. Click OK to continue." = "CodexBar가 Claude 웹 사용량을 가져올 수 있도록 macOS 키체인에 Claude 쿠키 헤더를 요청합니다. 계속하려면 확인을 클릭하세요.";
-"CodexBar will ask macOS Keychain for your Cursor cookie header so it can fetch usage. Click OK to continue." = "CodexBar가 사용량을 가져올 수 있도록 macOS 키체인에 Cursor 쿠키 헤더를 요청합니다. 계속하려면 확인을 클릭하세요.";
+"Midas will ask macOS Keychain for your Grok Bot cookie header so it can fetch usage. Click OK to continue." = "Midas가 사용량을 가져올 수 있도록 macOS 키체인에 Grok Bot 쿠키 헤더를 요청합니다. 계속하려면 확인을 클릭하세요.";
 "CodexBar will ask macOS Keychain for your Factory cookie header so it can fetch usage. Click OK to continue." = "CodexBar가 사용량을 가져올 수 있도록 macOS 키체인에 Factory 쿠키 헤더를 요청합니다. 계속하려면 확인을 클릭하세요.";
 "CodexBar will ask macOS Keychain for your GitHub Copilot token so it can fetch usage. Click OK to continue." = "CodexBar가 사용량을 가져올 수 있도록 macOS 키체인에 GitHub Copilot 토큰을 요청합니다. 계속하려면 확인을 클릭하세요.";
 "CodexBar will ask macOS Keychain for your Kimi K2 API key so it can fetch usage. Click OK to continue." = "CodexBar가 사용량을 가져올 수 있도록 macOS 키체인에 Kimi K2 API 키를 요청합니다. 계속하려면 확인을 클릭하세요.";
@@ -928,7 +928,7 @@
 "CodexBar will ask macOS Keychain for your OpenCode cookie header so it can fetch usage. Click OK to continue." = "CodexBar가 사용량을 가져올 수 있도록 macOS 키체인에 OpenCode 쿠키 헤더를 요청합니다. 계속하려면 확인을 클릭하세요.";
 "CodexBar will ask macOS Keychain for your Synthetic API key so it can fetch usage. Click OK to continue." = "CodexBar가 사용량을 가져올 수 있도록 macOS 키체인에 Synthetic API 키를 요청합니다. 계속하려면 확인을 클릭하세요.";
 "CodexBar will ask macOS Keychain for your z.ai API token so it can fetch usage. Click OK to continue." = "CodexBar가 사용량을 가져올 수 있도록 macOS 키체인에 z.ai API 토큰을 요청합니다. 계속하려면 확인을 클릭하세요.";
-"Could not open Cursor login in your browser." = "브라우저에서 Cursor 로그인을 열 수 없습니다.";
+"Could not open Grok Bot login in your browser." = "브라우저에서 Grok Bot 로그인을 열 수 없습니다.";
 "Could not open browser for Antigravity" = "Antigravity용 브라우저를 열 수 없습니다";
 "Credits used" = "사용한 크레딧";
 "Day" = "일간";
@@ -997,7 +997,7 @@
 "Service" = "서비스";
 "Show or hide Kiro credits, percent, or both next to the menu bar icon." = "메뉴 막대 아이콘 옆에 Kiro 크레딧, 백분율 또는 둘 다를 표시하거나 가립니다.";
 "Show usage for organizations you belong to. Personal account is always shown." = "사용자가 속한 조직의 사용량을 표시합니다. 개인 계정은 항상 표시됩니다.";
-"Sign in to cursor.com in your browser, then refresh Cursor in CodexBar." = "브라우저에서 cursor.com에 로그인한 다음 CodexBar에서 Cursor를 새로 고침하세요.";
+"Sign in to cursor.com in your browser, then refresh Grok Bot in Midas." = "브라우저에서 cursor.com에 로그인한 다음 Midas에서 Grok Bot를 새로 고침하세요.";
 "Simulated error text" = "시뮬레이션된 오류 텍스트";
 "StepFun platform account (phone number or email)." = "StepFun 플랫폼 계정(전화번호 또는 이메일).";
 "Stored in ~/.codexbar/config.json." = "~/.codexbar/config.json에 저장됩니다.";
@@ -1019,8 +1019,8 @@
 "T3 Chat cookie" = "T3 Chat 쿠키";
 "That account is no longer available in CodexBar. Refresh the account list and try again." = "해당 계정은 더 이상 CodexBar에서 사용할 수 없습니다. 계정 목록을 새로 고침한 후 다시 시도하세요.";
 "The browser login did not complete in time. Try Antigravity login again." = "브라우저 로그인이 제때 완료되지 않았습니다. Antigravity 로그인을 다시 시도하세요.";
-"Timed out waiting for Cursor login. %@" = "Cursor 로그인을 기다리는 중 시간이 초과되었습니다. %@";
-"Timed out waiting for Cursor login. %@ Last error: %@" = "Cursor 로그인을 기다리는 중 시간이 초과되었습니다. %@ 마지막 오류: %@";
+"Timed out waiting for Grok Bot login. %@" = "Grok Bot 로그인을 기다리는 중 시간이 초과되었습니다. %@";
+"Timed out waiting for Grok Bot login. %@ Last error: %@" = "Grok Bot 로그인을 기다리는 중 시간이 초과되었습니다. %@ 마지막 오류: %@";
 "Today requests" = "오늘 요청";
 "Total (30d): %@ credits" = "총계(30일): %@ 크레딧";
 "Username" = "사용자 이름";

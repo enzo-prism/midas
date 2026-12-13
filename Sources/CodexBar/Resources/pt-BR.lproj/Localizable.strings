@@ -102,7 +102,7 @@
 "Individual credits" = "Créditos individuais";
 "Workspace" = "Workspace";
 "Credits history" = "Histórico de créditos";
-"Cursor login failed" = "Falha no login do Cursor";
+"Grok Bot login failed" = "Falha no login do Grok Bot";
 "Custom" = "Personalizado";
 "Custom Path" = "Caminho personalizado";
 "Daily Routines" = "Rotinas diárias";
@@ -286,7 +286,7 @@
 "Store Claude sessionKey cookies or OAuth access tokens." = "Armazena cookies sessionKey ou tokens de acesso OAuth do Claude.";
 "Store multiple Abacus AI Cookie headers." = "Armazena vários cabeçalhos Cookie do Abacus AI.";
 "Store multiple Augment Cookie headers." = "Armazena vários cabeçalhos Cookie do Augment.";
-"Store multiple Cursor Cookie headers." = "Armazena vários cabeçalhos Cookie do Cursor.";
+"Store multiple Grok Bot Cookie headers." = "Armazena vários cabeçalhos Cookie do Grok Bot.";
 "Store multiple Factory Cookie headers." = "Armazena vários cabeçalhos Cookie do Factory.";
 "Store multiple MiniMax Cookie headers." = "Armazena vários cabeçalhos Cookie do MiniMax.";
 "Store multiple Mistral Cookie headers." = "Armazena vários cabeçalhos Cookie do Mistral.";
@@ -677,7 +677,7 @@
 "No local data found" = "Nenhum dado local encontrado";
 "Credits unavailable; keep Codex running to refresh." = "Créditos indisponíveis; mantenha o Codex em execução para atualizar.";
 "No available fetch strategy for minimax." = "Nenhuma estratégia de busca disponível para o minimax.";
-"No Cursor session found. Please log in to cursor.com in Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX, or Edge Canary. If you use Safari, grant CodexBar Full Disk Access in System Settings ▸ Privacy & Security. You can also sign in to Cursor from the CodexBar menu (Add / switch account)." = "Nenhuma sessão do Cursor encontrada. Faça login em cursor.com no Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX ou Edge Canary. Se você usa o Safari, conceda Acesso Total ao Disco ao CodexBar em Ajustes do Sistema ▸ Privacidade e Segurança. Você também pode entrar no Cursor pelo menu do CodexBar (Adicionar / trocar conta).";
+"No Grok Bot session found. Please log in to cursor.com in Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX, or Edge Canary. If you use Safari, grant Midas Full Disk Access in System Settings ▸ Privacy & Security. You can also sign in to Grok Bot from the Midas menu (Add / switch account)." = "Nenhuma sessão do Grok Bot encontrada. Faça login em cursor.com no Safari, Chrome, Microsoft Edge, Brave, Arc, Dia, ChatGPT Atlas, Chromium, Helium, Vivaldi, Yandex Browser, Firefox, Zen, Colibri, Sidekick, Opera, Opera GX ou Edge Canary. Se você usa o Safari, conceda Acesso Total ao Disco ao Midas em Ajustes do Sistema ▸ Privacidade e Segurança. Você também pode entrar no Grok Bot pelo menu do Midas (Adicionar / trocar conta).";
 "No OpenCode session cookies found in browsers." = "Nenhum cookie de sessão do OpenCode encontrado nos navegadores.";
 "No available fetch strategy for %@." = "Nenhuma estratégia de busca disponível para %@.";
 "Today" = "Hoje";
@@ -947,7 +947,7 @@
 "CodexBar will ask macOS Keychain for your Amp cookie header so it can fetch usage. Click OK to continue." = "O CodexBar pedirá ao Chaves do macOS o cabeçalho Cookie do Amp para buscar uso. Clique em OK para continuar.";
 "CodexBar will ask macOS Keychain for your Augment cookie header so it can fetch usage. Click OK to continue." = "O CodexBar pedirá ao Chaves do macOS o cabeçalho Cookie do Augment para buscar uso. Clique em OK para continuar.";
 "CodexBar will ask macOS Keychain for your Claude cookie header so it can fetch Claude web usage. Click OK to continue." = "O CodexBar pedirá ao Chaves do macOS o cabeçalho Cookie do Claude para buscar uso web do Claude. Clique em OK para continuar.";
-"CodexBar will ask macOS Keychain for your Cursor cookie header so it can fetch usage. Click OK to continue." = "O CodexBar pedirá ao Chaves do macOS o cabeçalho Cookie do Cursor para buscar uso. Clique em OK para continuar.";
+"Midas will ask macOS Keychain for your Grok Bot cookie header so it can fetch usage. Click OK to continue." = "O Midas pedirá ao Chaves do macOS o cabeçalho Cookie do Grok Bot para buscar uso. Clique em OK para continuar.";
 "CodexBar will ask macOS Keychain for your Factory cookie header so it can fetch usage. Click OK to continue." = "O CodexBar pedirá ao Chaves do macOS o cabeçalho Cookie do Factory para buscar uso. Clique em OK para continuar.";
 "CodexBar will ask macOS Keychain for your GitHub Copilot token so it can fetch usage. Click OK to continue." = "O CodexBar pedirá ao Chaves do macOS o token do GitHub Copilot para buscar uso. Clique em OK para continuar.";
 "CodexBar will ask macOS Keychain for your Kimi K2 API key so it can fetch usage. Click OK to continue." = "O CodexBar pedirá ao Chaves do macOS a chave API do Kimi K2 para buscar uso. Clique em OK para continuar.";
@@ -958,7 +958,7 @@
 "CodexBar will ask macOS Keychain for your OpenCode cookie header so it can fetch usage. Click OK to continue." = "O CodexBar pedirá ao Chaves do macOS o cabeçalho Cookie do OpenCode para buscar uso. Clique em OK para continuar.";
 "CodexBar will ask macOS Keychain for your Synthetic API key so it can fetch usage. Click OK to continue." = "O CodexBar pedirá ao Chaves do macOS a chave API do Synthetic para buscar uso. Clique em OK para continuar.";
 "CodexBar will ask macOS Keychain for your z.ai API token so it can fetch usage. Click OK to continue." = "O CodexBar pedirá ao Chaves do macOS o token API do z.ai para buscar uso. Clique em OK para continuar.";
-"Could not open Cursor login in your browser." = "Não foi possível abrir o login do Cursor no navegador.";
+"Could not open Grok Bot login in your browser." = "Não foi possível abrir o login do Grok Bot no navegador.";
 "Could not open browser for Antigravity" = "Não foi possível abrir o navegador para Antigravity";
 "Credits used" = "Créditos usados";
 "Day" = "Dia";
@@ -1027,7 +1027,7 @@
 "Service" = "Serviço";
 "Show or hide Kiro credits, percent, or both next to the menu bar icon." = "Mostra ou oculta créditos Kiro, porcentagem ou ambos ao lado do ícone da barra de menu.";
 "Show usage for organizations you belong to. Personal account is always shown." = "Mostra o uso das organizações às quais você pertence. A conta pessoal sempre é exibida.";
-"Sign in to cursor.com in your browser, then refresh Cursor in CodexBar." = "Entre em cursor.com no navegador e atualize Cursor no CodexBar.";
+"Sign in to cursor.com in your browser, then refresh Grok Bot in Midas." = "Entre em cursor.com no navegador e atualize Grok Bot no Midas.";
 "Simulated error text" = "Texto de erro simulado";
 "StepFun platform account (phone number or email)." = "Conta da plataforma StepFun (telefone ou email).";
 "Stored in ~/.codexbar/config.json." = "Armazenado em ~/.codexbar/config.json.";
@@ -1049,8 +1049,8 @@
 "T3 Chat cookie" = "Cookie do T3 Chat";
 "That account is no longer available in CodexBar. Refresh the account list and try again." = "Essa conta não está mais disponível no CodexBar. Atualize a lista de contas e tente novamente.";
 "The browser login did not complete in time. Try Antigravity login again." = "O login no navegador não foi concluído a tempo. Tente o login do Antigravity novamente.";
-"Timed out waiting for Cursor login. %@" = "Tempo esgotado aguardando o login do Cursor. %@";
-"Timed out waiting for Cursor login. %@ Last error: %@" = "Tempo esgotado aguardando o login do Cursor. %@ Último erro: %@";
+"Timed out waiting for Grok Bot login. %@" = "Tempo esgotado aguardando o login do Grok Bot. %@";
+"Timed out waiting for Grok Bot login. %@ Last error: %@" = "Tempo esgotado aguardando o login do Grok Bot. %@ Último erro: %@";
 "Today requests" = "Solicitações de hoje";
 "Total (30d): %@ credits" = "Total (30 dias): %@ créditos";
 "Username" = "Nome de usuário";

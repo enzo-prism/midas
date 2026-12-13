@@ -1,5 +1,12 @@
 # Changelog
 
+## Midas 0.56.1 — December 12, 2026
+
+- **Grok Bot** replaces the Cursor label and cube in the Mac app. The existing account
+  connection, historical totals, and command-line identifier stay the same.
+- The monthly first-party and other model pools remain separate from the weekly bot allowance.
+  The independent Grok provider keeps its own name and logo.
+
 ## Midas 0.56.0 — December 12, 2026
 
 - **See the provider breakdown.** A compact strip and interactive ring show shares of

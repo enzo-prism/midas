@@ -8,14 +8,14 @@ public enum CursorProviderDescriptor {
             id: .cursor,
             metadata: ProviderMetadata(
                 id: .cursor,
-                displayName: "Cursor",
+                displayName: "Grok Bot",
                 sessionLabel: "Total",
                 weeklyLabel: "Auto",
                 opusLabel: "API",
                 supportsOpus: true,
                 supportsCredits: true,
                 creditsHint: "On-demand usage beyond included plan limits.",
-                toggleTitle: "Show Cursor usage",
+                toggleTitle: "Show Grok Bot usage",
                 cliName: "cursor",
                 defaultEnabled: false,
                 isPrimaryProvider: false,
@@ -31,7 +31,7 @@ public enum CursorProviderDescriptor {
                 color: ProviderColor(red: 0 / 255, green: 191 / 255, blue: 165 / 255)),
             tokenCost: ProviderTokenCostConfig(
                 supportsTokenCost: true,
-                noDataMessage: { "Cursor spend needs a web session (browser cookies or manual header)." }),
+                noDataMessage: { "Grok Bot spend needs a web session (browser cookies or manual header)." }),
             fetchPlan: ProviderFetchPlan(
                 sourceModes: [.auto, .cli],
                 pipeline: ProviderFetchPipeline(resolveStrategies: { _ in [CursorStatusFetchStrategy()] })),

@@ -292,7 +292,7 @@ struct DisplayPane: View {
         case .live: "Show your estimate and up to two remaining quota readings."
         case .ledger: "A compact estimate of usage value, with source and coverage details inside Midas."
         case .focus: "Keep one provider in view. Codex always shows weekly capacity remaining."
-        case .constellation: "Up to three enabled providers, prioritizing Codex, Cursor, and Meta."
+        case .constellation: "Up to three enabled providers, prioritizing Codex, Grok Bot, and Meta."
         case .legacy: "Use the original provider icons, merging, and metric controls."
         }
     }

@@ -10,8 +10,9 @@ struct MidasProviderLogoTests {
     func appearanceVariantsAreSeparate() {
         #expect(MidasProviderLogoLoader.resourceName(for: .codex, dark: false) == "MidasLogo-codex_light")
         #expect(MidasProviderLogoLoader.resourceName(for: .codex, dark: true) == "MidasLogo-codex_dark")
-        #expect(MidasProviderLogoLoader.resourceName(for: .cursor, dark: false) !=
-            MidasProviderLogoLoader.resourceName(for: .cursor, dark: true))
+        for dark in [true, false] {
+            #expect(MidasProviderLogoLoader.resourceName(for: .cursor, dark: dark) == "MidasLogo-grok-bot")
+        }
         #expect(MidasProviderLogoLoader.resourceName(for: .claude, dark: false) ==
             MidasProviderLogoLoader.resourceName(for: .claude, dark: true))
         #expect(MidasProviderLogoLoader.resourceName(for: .localInference, dark: false) == "MidasLogo-nvidia_light")

@@ -7,10 +7,10 @@ the bundle is **Midas.app**.
 
 ## Three short steps
 
-1. **Services:** choose Codex, Claude, Cursor, and/or Meta. You do not need a Codex account to use Midas.
+1. **Services:** choose Codex, Claude, Grok Bot, and/or Meta. You do not need a Codex account to use Midas.
 2. **Accounts:** connect the accounts you use. Codex supports multiple separate OpenAI sign-ins.
    Claude supports separate verified account sign-ins and independent usage rows.
-   Cursor opens its existing browser sign-in flow. Meta reads Muse Code activity on this Mac.
+   Grok Bot uses the existing sign-in at cursor.com. Meta reads Muse Code activity on this Mac.
 3. **Overview:** preview estimates for the selected period, then choose **Open Midas**.
 
 Fresh installations open setup automatically. Existing users can choose **Set up Midas** in
@@ -83,12 +83,13 @@ Activity estimates, trial expirations, gradual refills and saved reset credits s
   a device identifier, and a hashed account-set identifier. They do not contain prompts,
   emails, or login credentials. Midas selects a valid matching sample; it does not add samples
   together or use iCloud as an account-login service. Stale samples expire after 24 hours.
-- **Cursor:** the overview shows three bars, matching cursor.com/dashboard/usage: **Cursor Models**
-  and **Other Models** (monthly pools, with the billing-cycle reset) and **Grok Bot weekly** (with its
-  weekly reset). A Grok Bot trial reads **Grok Bot trial** with its end date, and plans without a
-  Grok Bot allowance show no Grok bar. If Cursor does not report the two pools, the plan's Total
+- **Grok Bot:** this is the existing shared account connection, previously labeled Cursor.
+  Estimates cover the account. On plans with separate pools, **First-party models**
+  and **Other Models** reset monthly. **Grok Bot weekly** has its own reset.
+  **Grok Bot trial** shows the end date. Plans without a bot allowance omit that bar.
+  If the service does not report the two pools, the plan's Total
   takes their place. Total always drives the menu-bar ring and stays in the provider details.
-  Cursor dollars come from cursor.com on each refresh. Midas keeps the last good estimate, labeled
+  Account estimates come from cursor.com on each refresh. Midas keeps the last good estimate, labeled
   last known, when a refresh fails, and shows it right after launch instead of waiting for
   cursor.com. Available quota does not guarantee an API-equivalent dollar estimate.
 - **Claude:** the overview always shows two subscription limits: the **5-hour limit** and the
@@ -139,7 +140,7 @@ For shared-folder sync, use these steps:
    device and display the same recorded totals for the same UTC period.
 
 Codex, Claude Code, and Muse Code session events are combined without counting copied sessions
-twice. Cursor account history is counted once per verified account/day. Combined spend replaces
+twice. Grok Bot account history is counted once per verified account/day. Combined spend replaces
 the normal local/cloud source; Codex cloud totals are not added to local session events. Switching
 **Show combined usage** off restores this Mac's normal source while sharing continues. Account
 sign-ins, quota percentages, and reset times remain local.
@@ -336,7 +337,7 @@ the last seven or 30 days, or all available records.
 Estimates, provider metering, and billed API costs retain their source labels. Each provider is
 shown separately in its original currency. Local records describe activity captured on this Mac;
 they do not establish a complete account bill. Source date keys keep their reporting calendar:
-UTC for shared usage, Cursor, OpenAI API, Anthropic API, Mistral, Codex cloud, and billed cost reports;
+UTC for shared usage, Grok Bot, OpenAI API, Anthropic API, Mistral, Codex cloud, and billed cost reports;
 local calendar dates for this Mac's transcript history.
 
 History defaults to 30 days. **Load up to 12 months** sets the existing history window to 365

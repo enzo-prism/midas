@@ -17,7 +17,7 @@ private enum KeychainPromptMessage {
         "CodexBar will ask macOS Keychain for your Claude cookie header " +
         "so it can fetch Claude web usage. Click OK to continue."
     static let cursorCookie =
-        "CodexBar will ask macOS Keychain for your Cursor cookie header " +
+        "Midas will ask macOS Keychain for your Grok Bot cookie header " +
         "so it can fetch usage. Click OK to continue."
     static let openCodeCookie =
         "CodexBar will ask macOS Keychain for your OpenCode cookie header " +

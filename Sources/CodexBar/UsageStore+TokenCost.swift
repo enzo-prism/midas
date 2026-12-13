@@ -216,7 +216,7 @@ extension UsageStore {
         let current = self.cursorStatusAccountKey
         if let reported, let current, reported != current {
             self.tokenSnapshots.removeValue(forKey: .cursor)
-            self.tokenErrors[.cursor] = "Cursor spend came from a different signed-in Cursor account than usage; "
+            self.tokenErrors[.cursor] = "Spend came from a different signed-in Grok Bot account than usage; "
                 + "sign out of the other account in your browser or set a manual cookie."
             self.cursorSpendAccountKey = nil
             return false

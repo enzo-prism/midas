@@ -80,7 +80,7 @@ struct CursorCostCommandTests {
         let snapshot = CostUsageFetcher.tokenSnapshot(from: report, now: Date(timeIntervalSince1970: 1_700_179_200))
         let output = CodexBarCLI.renderCostText(provider: .cursor, snapshot: snapshot, useColor: false)
 
-        #expect(output.contains("Cursor Cost (API-rate estimate)"))
+        #expect(output.contains("Grok Bot Cost (API-rate estimate)"))
         #expect(output.contains("Billing cycle: $28.00"))
     }
 

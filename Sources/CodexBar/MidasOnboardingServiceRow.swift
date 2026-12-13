@@ -9,7 +9,7 @@ struct MidasOnboardingServiceRow: View {
     private var title: String {
         switch self.provider {
         case .codex: "Codex"
-        case .cursor: "Cursor"
+        case .cursor: CursorProviderDescriptor.descriptor.metadata.displayName
         case .gemini: "Gemini"
         case .meta: "Meta"
         default: self.provider.rawValue
@@ -19,7 +19,7 @@ struct MidasOnboardingServiceRow: View {
     private var detail: String {
         switch self.provider {
         case .codex: "OpenAI accounts across your computers"
-        case .cursor: "Usage from your Cursor account"
+        case .cursor: "Shared account usage and bot limits"
         case .gemini: "Google AI Pro and Gemini usage"
         case .meta: "Muse activity on this Mac"
         default: ""
@@ -29,7 +29,9 @@ struct MidasOnboardingServiceRow: View {
     var body: some View {
         Button(action: self.action) {
             HStack(spacing: 14) {
-                if let image = ProviderBrandIcon.image(for: self.provider) {
+                if self.provider == .cursor {
+                    MidasProviderLogo(provider: .cursor, size: 30)
+                } else if let image = ProviderBrandIcon.image(for: self.provider) {
                     Image(nsImage: image).resizable().scaledToFit().frame(width: 28, height: 28)
                         .accessibilityHidden(true)
                 }

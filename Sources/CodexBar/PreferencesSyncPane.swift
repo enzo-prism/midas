@@ -82,7 +82,7 @@ struct PreferencesSyncPane: View {
 
                 SettingsSection(title: "How totals work", contentSpacing: 8) {
                     Text("Codex, Claude, Meta (Muse Code), and supported local model logs " +
-                        "are combined across devices. Cursor account usage is counted once.")
+                        "are combined across devices. Grok Bot account usage is counted once.")
                     Text("Only supported, recorded sources are included. " +
                         "Activity without token records is not counted.")
                     Text("Synced days use UTC so every device agrees. Estimated value uses API prices, " +

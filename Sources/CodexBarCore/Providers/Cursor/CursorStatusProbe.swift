@@ -815,15 +815,15 @@ public enum CursorStatusProbeError: LocalizedError, Sendable {
     public var errorDescription: String? {
         switch self {
         case .notLoggedIn:
-            "Not logged in to Cursor. Please log in via the CodexBar menu."
+            "Not logged in to Grok Bot. Please log in via the Midas menu."
         case let .networkError(msg):
-            "Cursor API error: \(msg)"
+            "Grok Bot API error: \(msg)"
         case let .parseFailed(msg):
-            "Could not parse Cursor usage: \(msg)"
+            "Could not parse Grok Bot usage: \(msg)"
         case .noSessionCookie:
-            "No Cursor session found. \(Self.safariFullDiskAccessHint) "
+            "No Grok Bot session found. \(Self.safariFullDiskAccessHint) "
                 + "Please log in to cursor.com in \(cursorCookieImportOrder.loginHint). "
-                + "You can also sign in to Cursor from the CodexBar menu (Add / switch account)."
+                + "You can also sign in to Grok Bot from the Midas menu (Add / switch account)."
         }
     }
 }
@@ -1337,7 +1337,7 @@ public struct CursorStatusProbe: Sendable {
         }
 
         guard let usageSummaryResult else {
-            throw CursorStatusProbeError.networkError("Cursor usage summary fetch did not complete")
+            throw CursorStatusProbeError.networkError("Grok Bot usage summary fetch did not complete")
         }
 
         let (usageSummary, rawJSON) = usageSummaryResult
@@ -1705,7 +1705,7 @@ public enum CursorStatusProbeError: LocalizedError, Sendable {
     case notSupported
 
     public var errorDescription: String? {
-        "Cursor is only supported on macOS."
+        "Grok Bot is only supported on macOS."
     }
 }
 
