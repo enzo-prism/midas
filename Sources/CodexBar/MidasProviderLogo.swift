@@ -136,3 +136,18 @@ enum MidasProviderLogoLoader {
         return NSRect(x: (canvasSize - width) / 2, y: (canvasSize - height) / 2, width: width, height: height)
     }
 }
+
+struct MidasProviderTile: View {
+    let provider: UsageProvider
+    var size: CGFloat = 34
+
+    var body: some View {
+        let color = MidasChartStyle.color(self.provider)
+        let tile = RoundedRectangle(cornerRadius: self.size * 0.28, style: .continuous)
+        MidasProviderLogo(provider: self.provider, size: (self.size * 0.62).rounded())
+            .frame(width: self.size, height: self.size)
+            .background(color.opacity(0.105), in: tile)
+            .overlay(tile.strokeBorder(color.opacity(0.16)))
+            .accessibilityHidden(true)
+    }
+}

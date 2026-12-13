@@ -32,6 +32,13 @@ Midas 0.37.0 adopts data written by earlier Midas builds (which still used the C
 on first launch, without touching an upstream CodexBar install on the same Mac. See
 [the changelog](CHANGELOG.md) for the one-time manual update step.
 
+## Midas 0.56.0 — A new look for Overview
+
+Click the crown in the menu bar panel to open **Overview**. The ring shows each provider’s
+share of estimated API value. Hover over a name for the amount or click to keep that
+provider in focus. The [setup guide](docs/MIDAS_SETUP.md#reading-the-overview) explains
+when the breakdown appears.
+
 ## Midas 0.55.0 — Account limits and daily comparisons
 
 Choose **Limits** in the menu bar to see upcoming resets and compare remaining allowances.

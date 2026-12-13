@@ -70,7 +70,9 @@ struct MidasPanelView: View {
                     periodControl: AnyView(MidasSpendPeriodControl(settings: self.settings, store: self.store)),
                     compact: true,
                     openCoverage: { self.infoPage = .coverage })
-                    .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 12)
+                    .padding(.horizontal, 12).padding(.vertical, 10)
+                    .midasSurface(tint: MidasTheme.accent, radius: 12)
+                    .padding(.horizontal, 9).padding(.bottom, 7)
                 if let report = self.store.analytics.report, !report.rows.isEmpty {
                     MidasPulse(report: report, hideSpend: self.settings.midasMenuBarHideSpend) {
                         self.actions.openUsage(nil)
@@ -86,11 +88,13 @@ struct MidasPanelView: View {
             Divider()
             self.footer
                 .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(MidasTheme.sidebar)
         }
         .frame(width: MidasPanelLayout.width)
         .frame(maxHeight: .infinity)
         .background(MidasTheme.background)
         .foregroundStyle(MidasTheme.text)
+        .tint(MidasTheme.accent)
         .font(.system(size: 13))
     }
 
@@ -111,9 +115,15 @@ struct MidasPanelView: View {
                 .help("Back").accessibilityLabel("Back")
                 .keyboardShortcut("[", modifiers: .command)
             } else {
-                Image(systemName: "crown.fill")
-                    .foregroundStyle(MidasTheme.accent)
-                    .accessibilityHidden(true)
+                Button(action: self.actions.openOverview) {
+                    HStack(spacing: 6) {
+                        MidasPixelCrown(animated: !self.opaqueNavigation)
+                        Text("Midas").font(.system(size: 15, weight: .semibold)).tracking(-0.4)
+                    }.frame(height: 26).contentShape(Rectangle())
+                }
+                .buttonStyle(MidasRowStyle(inset: 4))
+                .accessibilityLabel("Open Midas overview").help("Open overview (⌘1)")
+                .keyboardShortcut("1", modifiers: .command)
             }
             if self.navigation.provider == nil, self.infoPage == nil {
                 Picker("Midas", selection: self.$navigation.section) {
@@ -127,12 +137,14 @@ struct MidasPanelView: View {
             MidasNavigationGlass(forceOpaque: self.opaqueNavigation) {
                 HStack(spacing: 0) {
                     Button(action: self.actions.refresh) {
-                        Image(systemName: "arrow.clockwise").foregroundStyle(.primary).frame(width: 28, height: 28)
+                        Image(systemName: "arrow.clockwise").foregroundStyle(MidasTheme.text).frame(
+                            width: 28,
+                            height: 28)
                     }
                     .help("Refresh usage").accessibilityLabel("Refresh usage")
                     .keyboardShortcut("r", modifiers: .command)
                     Button(action: self.actions.settings) {
-                        Image(systemName: "gearshape").foregroundStyle(.primary).frame(width: 28, height: 28)
+                        Image(systemName: "gearshape").foregroundStyle(MidasTheme.text).frame(width: 28, height: 28)
                     }
                     .help("Settings").accessibilityLabel("Settings")
                     .keyboardShortcut(",", modifiers: .command)
@@ -147,6 +159,7 @@ struct MidasPanelView: View {
 
     private var moreActions: some View {
         Menu {
+            Button("Open overview", action: self.actions.openOverview)
             Button("Estimate details…") { self.infoPage = .coverage }
             Divider()
             Menu("Menu-bar provider") {
@@ -307,7 +320,7 @@ struct MidasPanelView: View {
         return Button { self.navigation.provider = item.provider } label: {
             VStack(alignment: .leading, spacing: 9) {
                 HStack(spacing: 8) {
-                    MidasProviderLogo(provider: item.provider, size: 18)
+                    MidasProviderTile(provider: item.provider, size: 24)
                         .fixedSize().accessibilityHidden(true)
                     Text(item.name).font(.system(size: 13, weight: .semibold))
                         .lineLimit(1)
@@ -333,6 +346,7 @@ struct MidasPanelView: View {
                         .accessibilityHidden(true)
                 }
                 MidasCompactOverviewMetrics(item: item, accounts: accounts)
+                    .environment(\.midasMeterColor, MidasChartStyle.color(item.provider))
                 if item.dgxSpark != nil {
                     EmptyView()
                 } else if item.spend?.isBilled == true {
@@ -343,11 +357,11 @@ struct MidasPanelView: View {
                         .font(.system(size: 11)).foregroundStyle(MidasTheme.secondaryText)
                 }
             }
-            .padding(.vertical, 10)
+            .padding(.vertical, 9)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MidasRowStyle(inset: 7))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(item.name)
         .accessibilityValue(MidasCompactAccessibility.summary(item, accounts: accounts))

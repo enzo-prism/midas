@@ -122,6 +122,26 @@ struct MidasTotalSpendTests {
         #expect(MidasTotalSpend(presentations: []).coverageText == "No enabled providers")
     }
 
+    @Test func sharesReconcileWithTheDisplayedEstimate() {
+        let total = MidasTotalSpend(presentations: [
+            self.item(.codex, amount: 20),
+            self.item(.claude, amount: 80),
+            self.item(.cursor, amount: 125, provenance: .vendorBilled),
+            self.item(.meta, amount: 0),
+            self.item(.codex, amount: 99),
+        ])
+        #expect(total.shares.map(\.provider) == [.claude, .codex])
+        #expect(total.shares.map(\.fraction) == [0.8, 0.2])
+        #expect(total.shares.reduce(0) { $0 + $1.amount } == total.totals.first?.amount)
+    }
+
+    @Test func sharesRequirePositiveComparableTotals() {
+        let base = self.item(.codex, amount: 20)
+        #expect(MidasTotalSpend(presentations: [self.item(.claude, amount: 0)]).shares.isEmpty)
+        #expect(MidasTotalSpend(presentations: [base, self.item(.meta, amount: 3, currency: "EUR")]).shares.isEmpty)
+        #expect(MidasTotalSpend(presentations: [base, self.item(.cursor, amount: 15, days: 7)]).shares.isEmpty)
+    }
+
     private func item(
         _ provider: UsageProvider,
         amount: Double?,

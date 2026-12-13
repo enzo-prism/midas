@@ -1,5 +1,14 @@
 # Changelog
 
+## Midas 0.56.0 — December 12, 2026
+
+- **See the provider breakdown.** A compact strip and interactive ring show shares of
+  estimated API value for comparable periods and currencies. Billed usage stays separate.
+- **Check capacity.** Segmented meters and matching provider colors connect the menu bar
+  panel, account limits, charts and detail views in light and dark mode.
+- **Navigate faster.** Click the crown in the panel for Overview. In the full window,
+  use ⌘1 for Overview, ⌘2 for Limits, and ⌘3 for Monthly history.
+
 ## Midas 0.55.0 — December 12, 2026
 
 - **Find the next reset.** Open Limits in the menu bar to sort account limits by reset time or

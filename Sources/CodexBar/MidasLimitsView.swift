@@ -111,7 +111,7 @@ struct MidasLimitsView: View {
                     Text(reset, format: .dateTime.weekday().month().day()).foregroundStyle(.secondary)
                 }.fixedSize()
             }
-        }.midasCard().accessibilityElement(children: .combine)
+        }.midasCard(tint: MidasTheme.accent).accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private func rows(_ entries: [MidasLimits.Entry], at now: Date, outdated: Bool) -> some View {
@@ -157,11 +157,11 @@ private struct MidasLimitRow: View {
     var body: some View {
         Button(action: self.inspect) {
             HStack(spacing: self.compact ? 8 : 10) {
-                MidasProviderLogo(provider: self.entry.id.provider, size: self.compact ? 18 : 22)
+                MidasProviderTile(provider: self.entry.id.provider, size: self.compact ? 24 : 32)
                     .fixedSize().accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(self.entry.title).font(.system(size: 13, weight: .semibold))
-                        .lineLimit(1).truncationMode(.middle)
+                    Text(self.entry.title).font(.system(size: self.compact ? 12 : 13, weight: .semibold))
+                        .lineLimit(1).minimumScaleFactor(0.84).truncationMode(.middle)
                     Text(self.entry.metric.title).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .trailing, spacing: 6) {
@@ -169,6 +169,10 @@ private struct MidasLimitRow: View {
                         .foregroundStyle(!self.outdated && self.entry.metric.remainingPercent <= 10
                             ? MidasTheme.warning : MidasTheme.text)
                     MidasRemainingBar(percent: self.entry.metric.remainingPercent, warningWhenLow: !self.outdated)
+                        .environment(
+                            \.midasMeterColor,
+                            self.outdated ? .secondary :
+                                MidasChartStyle.color(self.entry.id.provider))
                 }.frame(width: self.compact ? 68 : 84)
                 if !self.compact {
                     Text(self.entry.budget(self.now) ?? "—").font(.callout)
@@ -180,7 +184,7 @@ private struct MidasLimitRow: View {
                         Text(self.reset).font(.caption).foregroundStyle(.secondary)
                     }
                 }.lineLimit(1).minimumScaleFactor(0.78)
-                    .frame(width: self.compact ? 94 : 115, alignment: .trailing)
+                    .frame(width: self.compact ? 85 : 115, alignment: .trailing)
                 Image(systemName: "chevron.right").font(.caption2.weight(.semibold))
                     .foregroundStyle(.tertiary).frame(width: 10)
             }

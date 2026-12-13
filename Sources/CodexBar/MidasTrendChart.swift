@@ -2,14 +2,19 @@ import CodexBarCore
 import SwiftUI
 
 enum MidasChartStyle {
+    private static let codex = MidasTheme.adaptive(light: 0x2265BF, dark: 0x75AFFF)
+    private static let claude = MidasTheme.adaptive(light: 0xC05026, dark: 0xF3926C)
+    private static let cursor = MidasTheme.adaptive(light: 0x087D6A, dark: 0x5BD1B1)
+    private static let gemini = MidasTheme.adaptive(light: 0x7456CC, dark: 0xB19CFF)
+    private static let meta = MidasTheme.adaptive(light: 0x147EA6, dark: 0x68CDF5)
     static func color(_ provider: UsageProvider) -> Color {
         switch provider {
-        case .codex: .teal
-        case .claude: .orange
-        case .gemini: .blue
-        case .cursor: .purple
-        case .meta: .indigo
-        case .localInference: .pink
+        case .codex: self.codex
+        case .claude: self.claude
+        case .gemini: self.gemini
+        case .cursor: self.cursor
+        case .meta: self.meta
+        case .localInference: MidasDGXSparkStyle.green
         default: [.mint, .cyan, .brown, .yellow, .green][provider.rawValue.utf8.reduce(0) { $0 + Int($1) } % 5]
         }
     }
@@ -113,8 +118,8 @@ struct MidasTrendChart: View {
                                 }
                             }
                         }
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
-                        .opacity(active ? 1 : 0.63)
+                        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 5, topTrailingRadius: 5))
+                        .opacity(active ? 1 : 0.72)
                     } else if amount != nil {
                         Capsule().fill(.secondary).frame(height: 2)
                     } else {
@@ -154,10 +159,9 @@ struct MidasTrendChart: View {
 }
 
 extension View {
-    func midasCard() -> some View {
+    func midasCard(tint: Color? = nil) -> some View {
         self.padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(MidasTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.primary.opacity(0.08)))
+            .midasSurface(tint: tint)
     }
 }

@@ -52,7 +52,7 @@ private struct MidasCloudProviderDetail: View {
                 .foregroundStyle(MidasTheme.warning)
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(MidasTheme.surface, in: RoundedRectangle(cornerRadius: 12))
+                .midasSurface()
             }
             if self.usagePresentation.isStale {
                 Label("Usage may be outdated", systemImage: "clock.badge.exclamationmark")
@@ -81,6 +81,7 @@ private struct MidasCloudProviderDetail: View {
             }
         }
         .foregroundStyle(MidasTheme.text)
+        .environment(\.midasMeterColor, MidasChartStyle.color(self.presentation.provider))
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -104,7 +105,7 @@ private struct MidasCloudProviderDetail: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(MidasTheme.surface, in: RoundedRectangle(cornerRadius: 12))
+        .midasSurface()
     }
 
     private var estimateDetails: some View {
@@ -165,9 +166,9 @@ private struct MidasCloudProviderDetail: View {
 
     private var identity: some View {
         HStack(spacing: 10) {
-            MidasProviderLogo(provider: self.presentation.provider, size: 24)
+            MidasProviderTile(provider: self.presentation.provider)
                 .accessibilityHidden(true)
-            Text(self.presentation.name).font(.headline)
+            Text(self.presentation.name).font(.system(size: 17, weight: .semibold))
             Spacer(minLength: 0)
             Button { self.actions.accounts(self.presentation.provider) } label: {
                 Image(systemName: "person.crop.circle")
@@ -199,7 +200,7 @@ private struct MidasCloudProviderDetail: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(MidasTheme.surface, in: RoundedRectangle(cornerRadius: 12))
+        .midasSurface(tint: MidasChartStyle.color(self.presentation.provider))
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isStaticText)
         .accessibilityLabel(self.presentation.spend?.title ?? "Estimated inference spend")

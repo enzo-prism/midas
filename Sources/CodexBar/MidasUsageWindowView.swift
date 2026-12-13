@@ -13,6 +13,7 @@ struct MidasUsageWindowView: View {
     @Bindable var navigation: MidasNavigationState
     let presentation: (UsageProvider) -> MidasProviderPresentation
     let actions: MidasActions
+    @FocusState private var sidebarFocus: Destination?
     @State private var showsCosts = false
     @State private var periods: [UsageProvider: MidasCostPresentation.Period] = [:]
     @State private var monthlyShowsCosts = true
@@ -121,48 +122,87 @@ struct MidasUsageWindowView: View {
     }
 
     private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: "crown.fill")
-                    .foregroundStyle(MidasTheme.accent)
-                    .accessibilityHidden(true)
-                Text("Midas").font(.headline)
+        let providers = self.providers
+        let selected = self.selection.wrappedValue
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 9) {
+                MidasPixelCrown(animated: false)
+                    .scaleEffect(1.25).frame(width: 24, height: 24)
+                Text("Midas").font(.system(size: 19, weight: .semibold)).tracking(-0.6)
             }
-            .padding(16)
-            List(selection: self.selection) {
-                Label("Overview", systemImage: "square.grid.2x2")
-                    .tag(Destination.overview)
-                Label("Limits", systemImage: "clock.arrow.circlepath")
-                    .tag(Destination.limits)
-                Label("Monthly history", systemImage: "chart.bar.xaxis")
-                    .tag(Destination.history)
-                Label("Value", systemImage: "creditcard").tag(Destination.value)
-                Label("History & alerts", systemImage: "externaldrive").tag(Destination.data)
-                Section("Providers") {
-                    ForEach(self.providers, id: \.self) { provider in
-                        Label {
-                            Text(Self.providerName(provider))
-                                .lineLimit(1)
-                        } icon: {
-                            MidasProviderLogo(provider: provider, size: 18)
-                                .fixedSize().accessibilityHidden(true)
+            .padding(.horizontal, 19).padding(.vertical, 18)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 3) {
+                    self.destination(.overview, selected, "Overview", "square.grid.2x2")
+                        .keyboardShortcut("1", modifiers: .command)
+                    self.destination(.limits, selected, "Limits", "clock.arrow.circlepath")
+                        .keyboardShortcut("2", modifiers: .command)
+                    self.destination(.history, selected, "Monthly history", "chart.bar.xaxis")
+                        .keyboardShortcut("3", modifiers: .command)
+                    self.destination(.value, selected, "Value", "creditcard")
+                    self.destination(.data, selected, "History & alerts", "externaldrive")
+                    if !providers.isEmpty {
+                        Divider().padding(.horizontal, 8).padding(.vertical, 10)
+                        Text("Providers").font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(MidasTheme.secondaryText)
+                            .padding(.leading, 10).padding(.bottom, 4)
+                        ForEach(providers, id: \.self) { provider in
+                            self.destination(.provider(provider), selected, Self.providerName(provider), nil)
                         }
-                        .tag(Destination.provider(provider))
                     }
                 }
+                .padding(.horizontal, 10)
             }
-            .listStyle(.sidebar)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                HStack {
-                    Button(action: self.actions.settings) {
-                        Label("Settings…", systemImage: "gearshape")
-                    }
-                    .buttonStyle(.borderless)
-                    Spacer(minLength: 0)
-                }
-                .padding(16)
+            Divider()
+            Button(action: self.actions.settings) {
+                Label("Settings…", systemImage: "gearshape")
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(10)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(MidasRowStyle()).keyboardShortcut(",", modifiers: .command)
+            .padding(8)
         }
+        .foregroundStyle(MidasTheme.text)
+        .background(MidasTheme.sidebar)
+    }
+
+    private func destination(
+        _ item: Destination, _ selection: Destination?, _ title: String, _ symbol: String?) -> some View
+    {
+        let active = item == selection
+        return Button {
+            self.selection.wrappedValue = item
+            self.sidebarFocus = item
+        } label: {
+            HStack(spacing: 10) {
+                if case let .provider(provider) = item {
+                    MidasProviderLogo(provider: provider, size: 17)
+                } else if let symbol {
+                    Image(systemName: symbol).frame(width: 17).accessibilityHidden(true)
+                }
+                Text(title).font(.system(size: 13, weight: active ? .semibold : .regular))
+                    .lineLimit(1).truncationMode(.tail)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10).frame(height: 33)
+            .foregroundStyle(active ? MidasTheme.accent : MidasTheme.text)
+            .background(active ? MidasTheme.accent.opacity(0.125) : .clear, in: RoundedRectangle(cornerRadius: 9))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MidasRowStyle())
+        .focused(self.$sidebarFocus, equals: item)
+        .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+            let destinations: [Destination] = [.overview, .limits, .history, .value, .data]
+                + self.providers.map(Destination.provider)
+            guard let index = destinations.firstIndex(of: item) else { return .ignored }
+            let next = index + (press.key == .upArrow ? -1 : 1)
+            guard destinations.indices.contains(next) else { return .handled }
+            self.selection.wrappedValue = destinations[next]
+            self.sidebarFocus = destinations[next]
+            return .handled
+        }
+        .accessibilityAddTraits(active ? .isSelected : [])
+        .help(title)
     }
 
     private var history: some View {
@@ -233,7 +273,7 @@ struct MidasUsageWindowView: View {
                 periodControl: AnyView(MidasSpendPeriodControl(settings: self.settings, store: self.store)))
                 .padding(20)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(MidasTheme.surface, in: RoundedRectangle(cornerRadius: 12))
+                .midasSurface(tint: MidasTheme.accent)
             if providers.isEmpty {
                 ContentUnavailableView {
                     Label("Make yourself at home", systemImage: "sparkles")
@@ -246,12 +286,14 @@ struct MidasUsageWindowView: View {
                 if let report = self.store.analytics.report, !report.rows.isEmpty {
                     MidasPulse(report: report, hideSpend: false) { self.navigation.showUsage(nil) }.midasCard()
                 }
-                Button {
-                    self.navigation.showUsage(nil)
-                } label: {
-                    Label("Compare monthly totals", systemImage: "chart.bar.xaxis")
-                }
-                .buttonStyle(.link)
+                HStack {
+                    Text("Providers").font(.system(size: 17, weight: .semibold))
+                    Spacer()
+                    Button { self.navigation.showUsage(nil) } label: {
+                        Label("Monthly history", systemImage: "chart.bar.xaxis")
+                            .font(.callout.weight(.medium)).foregroundStyle(MidasTheme.accent)
+                    }.buttonStyle(.plain)
+                }.padding(.top, 4)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 16)], alignment: .leading, spacing: 16) {
                     ForEach(providers.compactMap { items[$0] }, id: \.provider) { item in
                         self.overviewCard(item)
@@ -282,11 +324,11 @@ struct MidasUsageWindowView: View {
         Button {
             self.navigation.provider = item.provider
         } label: {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 13) {
                 HStack(spacing: 10) {
-                    MidasProviderLogo(provider: item.provider, size: 24)
+                    MidasProviderTile(provider: item.provider)
                         .fixedSize().accessibilityHidden(true)
-                    Text(item.name).font(.headline)
+                    Text(item.name).font(.system(size: 15, weight: .semibold))
                         .lineLimit(2).multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
                     Image(systemName: "arrow.up.right").font(.caption).foregroundStyle(MidasTheme.secondaryText)
@@ -299,6 +341,7 @@ struct MidasUsageWindowView: View {
                     .accessibilityLabel(item.spend?.accessibilityTitle ?? "Estimated inference spend")
                     .accessibilityValue(item.spend?.value ?? "Unavailable")
                 MidasOverviewMetrics(item: item, accounts: self.actions.accountPresentations(item.provider))
+                    .environment(\.midasMeterColor, MidasChartStyle.color(item.provider))
                 if item.spend?.isBilled == true {
                     Text("Billed · not in estimate total")
                         .font(.caption).foregroundStyle(MidasTheme.secondaryText)
@@ -309,10 +352,10 @@ struct MidasUsageWindowView: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(MidasTheme.surface, in: RoundedRectangle(cornerRadius: 12))
+            .midasSurface()
             .contentShape(RoundedRectangle(cornerRadius: 12))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MidasRowStyle(radius: 15))
         .accessibilityElement(children: .combine)
         .accessibilityHint("Show provider usage and costs")
     }

@@ -74,7 +74,7 @@ struct MidasActivityGrid: View {
                     }
                 }
             }
-            Text("Darker cells show more activity. Gray means zero. Blank means unavailable.")
+            Text("Stronger color means more activity. Gray means zero. Blank means unavailable.")
                 .font(.caption).foregroundStyle(.secondary)
         }.midasCard()
     }
@@ -128,7 +128,7 @@ private struct MidasActivityCell: View {
         Button { self.select(self.date) } label: {
             RoundedRectangle(cornerRadius: 3)
                 .fill(self.value == nil ? Color.clear : self.value == 0 ? Color.gray.opacity(0.25) :
-                    Color.teal.opacity(0.18 + self.intensity * 0.82))
+                    MidasTheme.accent.opacity(0.18 + self.intensity * 0.82))
                 .overlay(RoundedRectangle(cornerRadius: 3)
                     .strokeBorder(.primary.opacity(self.highlighted ? 0.85 : 0.08)))
                 .frame(height: 13)
@@ -182,7 +182,7 @@ struct MidasPulse: View {
                 HStack(alignment: .bottom, spacing: 3) {
                     ForEach(days) { day in
                         RoundedRectangle(cornerRadius: 2)
-                            .fill(day.total.tokens == nil ? Color.clear : Color.teal)
+                            .fill(day.total.tokens == nil ? Color.clear : MidasTheme.accent)
                             .frame(width: 6, height: max(2, 25 * Double(day.total.tokens ?? 0) / Double(max(1, peak))))
                     }
                 }.frame(height: 25, alignment: .bottom)

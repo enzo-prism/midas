@@ -114,6 +114,14 @@ final class MidasAirCoordinator: NSObject, NSPopoverDelegate, NSWindowDelegate {
         self.presentUsageWindow()
     }
 
+    private func showOverview() {
+        self.closePopoverIfShown()
+        self.usageNavigation.section = .analytics
+        self.usageNavigation.showsHistory = false
+        self.usageNavigation.provider = nil
+        self.presentUsageWindow()
+    }
+
     private func showLimits() {
         self.closePopoverIfShown()
         self.usageNavigation.showLimits()
@@ -201,6 +209,7 @@ final class MidasAirCoordinator: NSObject, NSPopoverDelegate, NSWindowDelegate {
                 self?.closePopoverIfShown()
                 self?.controller?.quit()
             },
+            openOverview: { [weak self] in self?.showOverview() },
             openLimits: { [weak self] in self?.showLimits() },
             checkForUpdates: { [weak self] in
                 self?.closePopoverIfShown()

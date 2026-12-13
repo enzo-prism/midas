@@ -1,3 +1,4 @@
+import CodexBarCore
 import Foundation
 
 /// Estimates across the enabled providers supplied by the caller, never metered balances or secondary equivalents.
@@ -14,6 +15,18 @@ struct MidasTotalSpend {
         }
     }
 
+    struct Share: Identifiable {
+        let provider: UsageProvider
+        let name: String
+        let amount: Double
+        let fraction: Double
+        var id: UsageProvider {
+            self.provider
+        }
+    }
+
+    /// Only rank like-for-like estimates. A zero total has no meaningful proportions.
+    let shares: [Share]
     let totals: [CurrencyTotal]
     let periodText: String
     let coverageText: String
@@ -28,6 +41,7 @@ struct MidasTotalSpend {
     init(presentations: [MidasProviderPresentation]) {
         var seenProviders = Set<String>()
         let unique = presentations.filter { seenProviders.insert($0.provider.rawValue).inserted }
+        var parts: [(UsageProvider, String, Double)] = []
         var sums: [String: Double] = [:]
         var periods = Set<String>()
         var updates: [Date] = []
@@ -42,12 +56,20 @@ struct MidasTotalSpend {
             let sum = (sums[currency] ?? 0) + spend.amount
             guard sum.isFinite else { continue }
             sums[currency] = sum
+            if spend.amount > 0 { parts.append((presentation.provider, presentation.name, spend.amount)) }
             let period = spend.period.trimmingCharacters(in: .whitespacesAndNewlines)
             periods.insert(period.isEmpty ? "Reported period" : period)
             updates.append(spend.updatedAt)
             included += 1
         }
         self.totals = sums.keys.sorted().map { CurrencyTotal(currency: $0, amount: sums[$0]!) }
+        if sums.count == 1, periods.count == 1, let amount = sums.values.first, amount > 0 {
+            self.shares = parts.sorted { $0.2 > $1.2 }.map {
+                Share(provider: $0.0, name: $0.1, amount: $0.2, fraction: $0.2 / amount)
+            }
+        } else {
+            self.shares = []
+        }
         self.providerCount = unique.count
         self.includedProviderCount = included
         self.excludedProviderCount = unique.count - included
