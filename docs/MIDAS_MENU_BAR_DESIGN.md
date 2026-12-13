@@ -10,11 +10,13 @@ logo and an 18-point capacity ring. The panel’s provider dropdown selects the 
 Orbit provider offers the same selection.
 The ring stays static during refresh; a separate satellite communicates activity. Unknown capacity
 uses a dashed neutral track, while exhausted capacity is an empty solid track. Every provider uses its canonical all-models weekly
-remaining allowance; Cursor uses its total monthly allowance. Session, model-scoped (including
-Fable), and individual Cursor pool limits never drive Orbit or its low-capacity warning. If no
+remaining allowance when available. Grok Bot uses its total monthly allowance. Session limits,
+model-specific limits and individual Grok Bot pools never drive Orbit or its low-capacity warning. If no
 usable allowance is reported, the ring stays unknown rather than substituting another quota.
-Provider errors and service incidents remain visible. Meta has no quota. The small monochrome menu-bar logo
-assets preserve identity without reusing full-color panel artwork at an unsuitable size.
+Provider errors and service incidents remain visible. Meta’s observed usage windows do not
+drive the Orbit ring. The status item uses a small template mark. The compact panel uses
+adaptive monochrome artwork, while the full window uses provider colors. Grok Bot keeps its
+two-tone app icon in both views. See [provider icon checks](MIDAS_AIR.md#checking-provider-icons).
 
 Ledger, Focus, and Constellation remain available, with Legacy
 preserving prior icon settings. The native renderer measures the 13-point reading at its displayed font size

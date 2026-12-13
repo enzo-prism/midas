@@ -4,13 +4,9 @@ Midas Air replaces the main menu presentation with one native SwiftUI popover ho
 existing status-item controller. It keeps the provider engine, account coordinators, saved
 settings, and legacy menu-bar icon preferences intact. macOS 14 remains the minimum target.
 
-The compact native redesign is published as **0.48.0, build 126**:
-[v0.48.0-midas.1](https://github.com/enzo-prism/midas/releases/tag/v0.48.0-midas.1).
-The **0.48.1, build 127** refinement is published as
-[v0.48.1-midas.1](https://github.com/enzo-prism/midas/releases/tag/v0.48.1-midas.1).
-
-Version **0.48.2, build 128** changes the shared overview heading to **AI Spend** and is published as
-[v0.48.2-midas.1](https://github.com/enzo-prism/midas/releases/tag/v0.48.2-midas.1).
+See the [release history](MIDAS_RELEASE.md) for signed builds and verification results.
+The [light and dark panel previews](../README.md#midas-0581--adaptive-provider-icons)
+use synthetic data.
 
 ## Current onboarding and account coverage
 
@@ -20,9 +16,9 @@ for sign-in, cloud coverage, pricing, iCloud privacy, and missing-data behavior.
 `PreferencesSelection` persists deferred progress. `MidasSpendSetupView` uses the existing
 account coordinators and finishes without blocking on provider refreshes.
 
-The primary display is **AI Spend** for the selected period, accompanied by
-recorded token totals. Both preserve the 0.47.x counting and coverage rules.
-The heading's help text explains that spend is estimated token value at public API rates.
+The primary display shows **Estimated API value** and recorded tokens for the
+selected period. Click the information button beside the estimate to review coverage.
+**Partial** indicates that some usage could not be priced or included.
 `MidasSpendPeriod` selects actual daily history for calendar or rolling periods;
 `MidasSpendPeriodControl` uses a native `Menu` and `Picker` for date choices. Estimate coverage
 and usage-scope/sync details open as pages inside the same panel, with a Back action. Never add
@@ -30,10 +26,6 @@ a nested `.popover` or `.focusable()` key-view loop inside the status-item `NSPo
 `MidasAccountUsageView` keeps account capacity and reset times separate.
 `UsageStore+CloudUsage` combines available Codex account history, `MidasCodexEstimate` provides
 blended pricing, and `MidasCalibrationExchange` shares optional derived samples.
-
-Version 0.48.1 removes inline **Partial total** and **Partial estimate** notices. The
-neutral **More → Estimate details** action opens coverage information, including missing
-sources and unpriced history. No estimate, subtotal, exclusion, or unavailable state changes.
 
 ## Everyday surfaces
 
@@ -49,14 +41,16 @@ sources and unpriced history. No estimate, subtotal, exclusion, or unavailable s
   accounts without a 5-hour limit (verified Ultra) show the weekly bar alone,
   with model-only and other extra limits available in provider details. Model-only weekly limits
   (ids `claude-weekly-scoped-*`, from `limits[]` rows of kind `weekly_scoped`) retain their reset
-  times and explain that the all-models weekly limit still applies. Cursor pins its
-  dashboard trio (`MidasCursorLimits`): **Cursor Models**, **Other Models**, and **Grok Bot weekly**
-  (or **Grok Bot trial**), falling back to Total when the pools are unreported; Total stays the hero for
-  the menu-bar ring. Grok Bot carries a small monochrome Grok mark (`MidasLogo-grok`, a template image).
-  When Cursor does not return Grok Bot usage, the row keeps the last known value until its weekly reset,
-  or shows **Unavailable** with no bar; it never becomes the headline or a low-quota warning. Other providers show one headline limit plus any tighter window.
-- **Usage window:** a native `NavigationSplitView` and selectable sidebar `List`, with Overview
-  represented by no selected provider. Provider cards precede comparison history in the overview.
+  times and explain that the all-models weekly limit still applies. Grok Bot shows
+  **First-party models**, **Other Models** and **Grok Bot weekly** (or **Grok Bot trial**)
+  when available. `MidasCursorLimits` falls back to Total when the pools are missing.
+  The menu bar ring always uses the total monthly allowance.
+  If the dashboard omits Grok Bot usage, the row keeps the last known value until its weekly
+  reset or shows **Unavailable** with no bar. This weekly row never triggers the menu bar warning.
+  Other providers show one headline limit plus any tighter window.
+- **Usage window:** a native `NavigationSplitView` with a scrollable sidebar. Press ⌘1 through ⌘5
+  for Overview, Limits, Monthly history, Value and History & alerts. Overview groups the estimate,
+  provider breakdown and seven days of activity above the provider cards.
   Usage and Costs views retain period controls,
   daily history, provider-specific **Month by month** cost/token charts with 6/12-month controls,
   accessible monthly records, model breakdowns where available, and source-aware cost labels. Metered consumption,
@@ -65,9 +59,9 @@ sources and unpriced history. No estimate, subtotal, exclusion, or unavailable s
   and the optional Debug pane. Its height is constrained for smaller screens. The window is owned
   by `SettingsWindowController` on the app delegate; do not reintroduce a hidden SwiftUI
   keepalive window as the only listener for opening Settings.
-- **Branding:** a decorative SF Symbols crown beside the Midas name in the panel and Usage sidebar,
-  Midas display names and support links, and explicit
-  acknowledgment of CodexBar's MIT-licensed foundation.
+- **Branding:** the pixel crown and Midas name form a single **Open Midas overview** button
+  in the panel and Usage sidebar. The crown glints on entry and hover. Reduce Motion
+  keeps it still. About credits CodexBar and its MIT-licensed foundation.
 
 ## Native appearance and accessibility
 
@@ -75,11 +69,11 @@ Midas uses the native SF Pro system font, semantic text styles, semibold heading
 monospaced digits for money and quota readings. Provider-detail spend uses a 34-point headline;
 large values scale on one line. System `NSColor` backgrounds, primary/secondary text, and the
 user's accent adapt to appearance and contrast settings. SF Symbols supply standard actions;
-bundled provider marks preserve service identity. The static crown is hidden from accessibility.
+bundled provider marks sit beside their labels and are hidden from VoiceOver to avoid repetition.
 
 On macOS 26 and later, `MidasNavigationGlass` applies regular Liquid Glass once to the panel's
-navigation capsule. Spend and quota content stays on solid system surfaces. Reduce Transparency
-and older macOS versions use a solid capsule with a separator border. Native sidebar, menu,
+navigation capsule. Spend and quota content stays on solid surfaces. Increase Contrast,
+Reduce Transparency and older macOS versions use a solid capsule with a separator border. Native sidebar, menu,
 picker, button, and toolbar components keep their system behavior; custom glass is limited to
 navigation. macOS 14 remains supported.
 
@@ -126,7 +120,7 @@ retry, and bounded 0.47.1 history processing remain unchanged. See
 [hub setup](MIDAS_TAILSCALE_HUB.md) and [memory profiling](MIDAS_MEMORY.md).
 
 Codex keeps weekly remaining separate from session constraints, and its single menu-bar capsule
-never substitutes session data when weekly data is missing. Cursor model spend shares are not
+never substitutes session data when weekly data is missing. Grok Bot model spend shares are not
 quota; actual request counts and independent usage pools remain separate. Meta can show local
 history when cost collection is disabled, without fabricating remaining capacity. Meta's
 observed Current usage and Weekly limit remain percent-left readings with provider-reported
@@ -140,15 +134,16 @@ The menu bar defaults to **Orbit**: total token spend (API rates), followed by a
 favorite provider’s logo. Use **More actions → Menu-bar provider**, or
 **Settings → Display → Orbit provider**. The total follows the local/shared source set described
 above, regardless of the favorite selection. Codex and Claude rings use total weekly remaining;
-Claude never substitutes its 5-hour or model-only limits when weekly usage is unavailable. Cursor uses
-its real quota, and Meta uses a neutral dashed ring because it has no quota. A disabled or missing
+Claude never substitutes its 5-hour or model-only limits when weekly usage is unavailable. Grok Bot uses
+its total monthly allowance. Meta uses a dashed ring because its observed usage windows
+do not provide a canonical weekly allowance. A disabled or missing
 favorite retains its identity with unknown capacity; it never silently switches to another provider.
 An empty solid ring means exhausted capacity, while a dashed ring means unknown capacity.
 
 Existing Ledger users move to Orbit once. Other explicit modes and the selected provider remain
 unchanged; choosing Ledger again is respected. **Ledger** remains available. **Focus** pins one
 provider’s quota (Codex and Claude use total weekly remaining). **Constellation** shows up to three separate
-readings, prioritizing enabled Codex, Cursor, and Meta, then other enabled providers. All modes
+readings, prioritizing enabled Codex, Grok Bot, and Meta, then other enabled providers. All modes
 retain one content-sized native status item. Text uses 13-point monospaced digits; equal-length
 numeric updates and status changes preserve width, while shorter readings reclaim space. Settings → Display offers these modes, focus-provider
 selection, menu-bar spend privacy, and **Legacy**, which restores saved original icon preferences.
@@ -200,8 +195,7 @@ MIDAS_PREVIEW_OUTPUT="$MIDAS_PREVIEW_OUTPUT" \
 Initial design exploration used CLT-only SDK/macro workarounds and an isolated validation
 manifest that excluded XCTest-only files. Those historical results are not a full-suite pass.
 The 0.48.2 label update passed the same 4,623 canonical tests, zero-violation lint, and 60 native
-render fixtures. Its signed, notarized public bundle is installed as 0.48.2 (128) on the release
-Mac; About and Sparkle confirm it. Website commit `bb8f8db` reached production Ready and all
+render fixtures. The release Mac ran the signed, notarized 0.48.2 (128) bundle at the time. Website commit `bb8f8db` reached production Ready and all
 18 production browser checks passed. The live-page download matches the public archive.
 
 The 0.48.1 release passed all 4,571 Swift Testing tests plus 52 XCTest tests (4,623 total)
@@ -246,11 +240,16 @@ AppKit/SF Symbols and `iconutil`. It does not overwrite upstream `Icon.icns`. Pa
 
 ## Assets and updates
 
-Provider logos are bundled; opening the UI does not request logos from a server. Codex and Cursor
-have appearance-specific variants; Claude and Meta retain their brand color. Other providers reuse
-adaptive template marks. Asset sources are recorded in
-`Sources/CodexBar/Resources/MidasLogo-SOURCES.md`. Menu-bar template images and full-color panel
-images use separate loaders; cached panel images are copied before being returned.
+[Provider artwork](../Sources/CodexBar/Resources/MidasLogo-SOURCES.md) ships with the app.
+`MidasProviderLogoLoader` caches by provider, role, size and appearance and returns copies.
+The status item uses a separate template role. In the compact panel, Setup and Settings,
+`MidasProviderLogo` explicitly renders single-color marks as templates with `MidasTheme.text`.
+Automatic rendering can preserve a white SVG fill on a light surface or black ink in dark mode.
+
+The Usage window enables `midasDetailed`. Its marks use the same provider colors as the
+charts. Perplexity’s SVG already includes a margin, so its tile gives the linework more space.
+Grok Bot retains the internal `cursor` identifier. Its panel and window icon uses the original
+two-tone PNG with an adaptive outline. The separate Grok provider keeps its own mark.
 
 SVG dimensions are normalized from their viewBox and rendered with proportional padding. Codex
 artwork uses equivalent absolute cubic paths because CoreSVG truncated the original compact arc
@@ -259,8 +258,30 @@ geometry. Logo regression tests also check the full square silhouette.
 
 Signed Apple Silicon Midas packages use their own Sparkle feed and public signing key. The app
 validates that exact configuration before constructing its updater. Debug, ad-hoc, and Intel
-packages keep `MidasUpdatesDisabled` and an empty feed. Upstream CodexBar release links elsewhere
-in this inherited README are not Midas releases.
+packages keep `MidasUpdatesDisabled` and an empty feed. Use the
+[Midas release procedure](MIDAS_RELEASE.md#release-procedure) for updates.
+
+## Checking provider icons
+
+From the repository root on a Mac, generate previews with synthetic data.
+
+```sh
+preview_dir=$(mktemp -d)
+SWIFT_TESTING=1 SWIFT_TESTING_ENABLED=1 MIDAS_PREVIEW_OUTPUT="$preview_dir" \
+  swift test --no-parallel --filter 'Midas(ProviderIconContrast|DataColor|ProviderLogo|Presentation)Tests'
+open "$preview_dir"
+```
+
+Compare `midas-overview-light.png` and `midas-overview-dark.png`. Each provider in
+`providers-1.png` (light) and `providers-2.png` (dark) appears at three sizes, in order
+from left to right. The 24 pt tile is for panel rows, the 17 pt mark is for the estimate
+ring and the 32 pt tile is for the detailed window.
+
+`MidasProviderIconContrastTests` changes the appearance of one hosted window from dark
+to light and back, then checks both increased-contrast appearances. It samples the
+rendered mark against its panel or tinted tile and requires at least 3:1 contrast in
+a minimum area. Inspect the previews for clipped strokes and missing details too.
+A passing contrast check alone cannot establish that the right artwork was drawn.
 
 ## Implementation boundaries
 

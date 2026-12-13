@@ -9,6 +9,21 @@
 > Homebrew, and codexbar.app references further down this file describe the original CodexBar
 > project, not Midas.
 
+[Download Midas for Apple Silicon](https://github.com/enzo-prism/midas/releases/latest) · [Setup guide](docs/MIDAS_SETUP.md) · [Release history](docs/MIDAS_RELEASE.md)
+
+## Midas 0.58.1 — Adaptive provider icons
+
+Provider icons follow your Mac’s appearance, even when you switch modes with the panel open.
+The panel stays monochrome. In **Overview**, each provider keeps the same color across the
+ring, charts and cards. Grok Bot keeps its two-tone icon in both modes.
+
+| Light mode | Dark mode |
+| --- | --- |
+| <img src="docs/screenshots/midas-panel-light.png" width="360" alt="Light Midas panel with dark Codex and Claude icons and the two-tone Grok Bot icon"> | <img src="docs/screenshots/midas-panel-dark.png" width="360" alt="Dark Midas panel with light Codex and Claude icons and the two-tone Grok Bot icon"> |
+
+Both panels show the same sample accounts and usage. See the [appearance checks](docs/MIDAS_AIR.md#checking-provider-icons)
+for instructions on testing all 53 providers.
+
 ## Midas and CodexBar
 
 Everything macOS, users, or other apps can observe belongs to Midas. Swift module names are the

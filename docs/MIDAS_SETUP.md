@@ -7,7 +7,7 @@ the bundle is **Midas.app**.
 
 ## Three short steps
 
-1. **Services:** choose Codex, Claude, Grok Bot, and/or Meta. You do not need a Codex account to use Midas.
+1. **Services:** choose any combination of Codex, Claude, Grok Bot, Gemini and Meta. You do not need a Codex account to use Midas.
 2. **Accounts:** connect the accounts you use. Codex supports multiple separate OpenAI sign-ins.
    Claude supports separate verified account sign-ins and independent usage rows.
    Grok Bot uses the existing sign-in at cursor.com. Meta reads Muse Code activity on this Mac.
@@ -18,16 +18,26 @@ Settings. **Set up later** returns to the menu bar; **Continue setup** remembers
 including after restarting. Optional account names, connection help, and estimate settings
 remain collapsed until needed. Privacy mode hides account identities in setup.
 
+## Appearance and provider icons
+
+Midas follows your Mac’s light or dark appearance automatically. The compact panel,
+Setup and Settings use monochrome icons. Grok Bot keeps its black and white artwork
+with a subtle outline. [Compare the two appearances](../README.md#midas-0581--adaptive-provider-icons).
+
+In the full window, match the color beside a provider’s name to its slice of the
+estimate ring and its daily bars. Hover over the slice to read the amount and
+percentage. For stronger borders and solid navigation controls, open **System Settings →
+Accessibility → Display** and turn on **Increase contrast**.
+
 ## Reading the overview
 
 Click **Midas** beside the crown in the menu bar panel to open **Overview** (⌘1).
 In the full window, use **Limits** (⌘2), **Monthly history** (⌘3), **Value** (⌘4)
 or **History & alerts** (⌘5).
 
-Click the small ring in the panel to open Overview. In the full window, hover over a
-segment or provider name to inspect the amount and percentage. Click to pin it and
-click again to release it. Choose **more** to see the full list. In a narrow window,
-click the small ring to open the key.
+Click the small ring in the panel to open Overview. In the full window, click a slice
+or provider name to pin its share. Click again to release it. Choose **more** to see the full list.
+In a narrow window, click the small ring to open the key.
 
 The seven bars show daily recorded tokens by provider, ending today. A dash means
 there is no token count and a short line at the baseline means zero. In provider
