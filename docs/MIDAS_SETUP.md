@@ -21,12 +21,17 @@ remain collapsed until needed. Privacy mode hides account identities in setup.
 ## Reading the overview
 
 Click **Midas** beside the crown in the menu bar panel to open **Overview** (⌘1).
-**Limits** (⌘2) and **Monthly history** (⌘3) are available in the full window.
+In the full window, use **Limits** (⌘2), **Monthly history** (⌘3), **Value** (⌘4)
+or **History & alerts** (⌘5).
 
-The ring beside the estimate shows the largest provider’s share. Click the ring to open
-Overview. Hover over a name in the chart key to inspect its amount and percentage, or
-click to keep the provider in focus. Click again to clear the selection. If the window
-is too narrow for the key, click the small ring to reveal it.
+Click the small ring in the panel to open Overview. In the full window, hover over a
+segment or provider name to inspect the amount and percentage. Click to pin it and
+click again to release it. Choose **more** to see the full list. In a narrow window,
+click the small ring to open the key.
+
+The seven bars show daily recorded tokens by provider, ending today. A dash means
+there is no token count and a short line at the baseline means zero. In provider
+history, hover over a day for its exact reading. A dot marks recorded zero.
 
 The breakdown appears when at least two providers have positive estimates and included
 estimates share a period and currency. Billed amounts and credit balances stay separate.

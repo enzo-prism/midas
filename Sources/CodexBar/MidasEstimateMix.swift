@@ -6,6 +6,9 @@ struct MidasEstimateMix: View {
     let shares: [MidasTotalSpend.Share]
     let currency: String
     var compact = false
+    @Environment(\.midasDetailed) private var detailed
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiate
+    @State private var expanded = false
     @State private var hovered: UsageProvider?
     @State private var pinned: UsageProvider?
 
@@ -21,27 +24,99 @@ struct MidasEstimateMix: View {
                 .accessibilityLabel("Estimated API value by provider")
                 .accessibilityValue(self.shares.map(self.description).joined(separator: ", "))
         } else {
-            HStack(spacing: 18) {
-                self.ring.accessibilityHidden(true)
+            HStack(spacing: 20) {
+                self.ring
+                    .onContinuousHover { phase in
+                        if case let .active(point) = phase {
+                            let provider = self.hit(point)
+                            if self.hovered != provider { self.hovered = provider }
+                        } else {
+                            self.hovered = nil
+                        }
+                    }
+                    .onTapGesture { point in
+                        if let provider = self.hit(point) { self.toggle(provider) }
+                    }
+                    .accessibilityHidden(true)
                 VStack(spacing: 2) {
                     ForEach(self.shares.prefix(4)) { self.key($0) }
                     if self.shares.count > 4 {
-                        let rest = self.shares.dropFirst(4)
-                        Text("+\(rest.count) more · " + self.percent(rest.reduce(0) { $0 + $1.fraction }))
-                            .font(.caption).foregroundStyle(.secondary)
-                            .accessibilityValue(rest.map(self.description).joined(separator: ", "))
-                            .help(rest.map(self.description).joined(separator: "\n"))
+                        self.more
                     }
                 }
-                .frame(width: 152)
+                .frame(width: self.detailed ? 186 : 152)
             }
         }
     }
 
+    private var diameter: CGFloat {
+        self.compact ? 64 : self.detailed ? 136 : 120
+    }
+
+    private var weight: CGFloat {
+        self.compact ? 5 : self.detailed ? 13 : 9
+    }
+
+    private func hit(_ point: CGPoint) -> UsageProvider? {
+        Self.provider(at: point, diameter: self.diameter, weight: self.weight, shares: self.shares)
+    }
+
+    static func provider(
+        at point: CGPoint, diameter: CGFloat, weight: CGFloat, shares: [MidasTotalSpend.Share]) -> UsageProvider?
+    {
+        let x = point.x - diameter / 2
+        let y = point.y - diameter / 2
+        let distance = hypot(x, y)
+        guard distance <= diameter / 2, distance >= diameter / 2 - weight - 6 else { return nil }
+        let turn = atan2(x, -y) / (2 * .pi)
+        let fraction = turn < 0 ? turn + 1 : turn
+        var end = 0.0
+        for share in shares {
+            end += share.fraction
+            if fraction < end { return share.provider }
+        }
+        return nil
+    }
+
+    private func toggle(_ provider: UsageProvider) {
+        self.pinned = self.pinned == provider ? nil : provider
+    }
+
+    private var more: some View {
+        let rest = self.shares.dropFirst(4)
+        let current = rest.first { $0.provider == self.focused?.provider }
+        let label = current.map { $0.name + " · " + self.percent($0.fraction) }
+            ?? "+\(rest.count) more · " + self.percent(rest.reduce(0) { $0 + $1.fraction })
+        return Button { self.expanded.toggle() } label: {
+            HStack(spacing: 4) {
+                Text(label).lineLimit(1)
+                Image(systemName: "chevron.down").font(.caption2)
+            }
+            .font(.caption).foregroundStyle(MidasTheme.secondaryText)
+            .frame(maxWidth: .infinity, minHeight: 22)
+        }
+        .buttonStyle(MidasRowStyle(radius: 6))
+        .accessibilityLabel("Show all providers")
+        .accessibilityValue(rest.map(self.description).joined(separator: ", "))
+        .popover(isPresented: self.$expanded) {
+            ScrollView {
+                VStack(spacing: 3) {
+                    ForEach(self.shares) { self.key($0) }
+                }.padding(10)
+            }
+            .frame(width: 230, height: min(330, CGFloat(self.shares.count) * 30 + 20))
+            .onDisappear { self.hovered = nil }
+        }
+    }
+
+    private func color(_ provider: UsageProvider) -> Color {
+        self.detailed ? MidasChartStyle.color(provider) : MidasChartStyle.panelTone(provider)
+    }
+
     private var ring: some View {
         let focused = self.focused
-        let diameter: CGFloat = self.compact ? 64 : 120
-        let weight: CGFloat = self.compact ? 5 : 9
+        let diameter = self.diameter
+        let weight = self.weight
         return ZStack {
             Canvas { context, size in
                 let center = CGPoint(x: size.width / 2, y: size.height / 2)
@@ -56,9 +131,13 @@ struct MidasEstimateMix: View {
                         startAngle: .degrees(start + gap),
                         endAngle: .degrees(start + degrees - gap),
                         clockwise: false)
-                    let tint = MidasChartStyle.color(share.provider)
+                    let tint = self.color(share.provider)
                     let active = share.provider == focused?.provider
-                    context.stroke(arc, with: .color(tint), lineWidth: active ? weight + 2 : weight)
+                    let muted = !active && (self.hovered != nil || self.pinned != nil)
+                    context.stroke(
+                        arc,
+                        with: .color(tint.opacity(muted ? 0.52 : 1)),
+                        lineWidth: active ? weight + 3 : weight)
                     start += degrees
                 }
             }
@@ -66,7 +145,13 @@ struct MidasEstimateMix: View {
                 VStack(spacing: 3) {
                     MidasProviderLogo(provider: focused.provider, size: self.compact ? 17 : 25)
                     Text(self.percent(focused.fraction))
-                        .font(.system(size: self.compact ? 10 : 16, weight: .medium)).monospacedDigit()
+                        .font(.system(size: self.compact ? 10 : 18, weight: .semibold)).monospacedDigit()
+                    if self.detailed, !self.compact {
+                        Text(MidasOverviewMoney.format(focused.amount, currency: self.currency))
+                            .font(.system(size: 11, weight: .medium)).monospacedDigit()
+                            .foregroundStyle(MidasTheme.secondaryText)
+                            .lineLimit(1).minimumScaleFactor(0.7).frame(width: 80)
+                    }
                 }
             }
         }
@@ -76,10 +161,16 @@ struct MidasEstimateMix: View {
     private func key(_ share: MidasTotalSpend.Share) -> some View {
         let active = share.provider == self.focused?.provider
         return Button {
-            self.pinned = self.pinned == share.provider ? nil : share.provider
+            self.toggle(share.provider)
         } label: {
             HStack(spacing: 6) {
-                Circle().fill(MidasChartStyle.color(share.provider)).frame(width: 7, height: 7)
+                Circle().fill(self.color(share.provider)).frame(width: 9, height: 9)
+                    .overlay {
+                        if active, self.differentiate {
+                            Image(systemName: "checkmark").font(.system(size: 7, weight: .heavy))
+                                .foregroundStyle(MidasTheme.background)
+                        }
+                    }
                 Text(share.name).lineLimit(1)
                 Spacer(minLength: 0)
                 if self.pinned == share.provider {
@@ -90,7 +181,7 @@ struct MidasEstimateMix: View {
             .font(.system(size: 12, weight: active ? .medium : .regular))
             .foregroundStyle(active ? MidasTheme.text : MidasTheme.secondaryText)
             .padding(.horizontal, 7).frame(height: 27)
-            .background(MidasTheme.text.opacity(active ? 0.055 : 0), in: RoundedRectangle(cornerRadius: 6))
+            .background(self.color(share.provider).opacity(active ? 0.13 : 0), in: RoundedRectangle(cornerRadius: 6))
             .contentShape(Rectangle())
         }
         .buttonStyle(MidasRowStyle(radius: 6))

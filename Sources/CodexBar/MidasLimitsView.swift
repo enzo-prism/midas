@@ -102,11 +102,12 @@ struct MidasLimitsView: View {
     }
 
     private func summary(_ entry: MidasLimits.Entry, at now: Date) -> some View {
-        HStack(spacing: 14) {
+        let tint = MidasChartStyle.color(entry.id.provider)
+        return HStack(spacing: 14) {
             Image(systemName: "clock.arrow.circlepath")
-                .font(.system(size: 24, weight: .medium)).foregroundStyle(MidasTheme.accent)
+                .font(.system(size: 24, weight: .medium)).foregroundStyle(tint)
                 .frame(width: 46, height: 46)
-                .background(MidasTheme.accent.opacity(0.12), in: Circle())
+                .background(tint.opacity(0.12), in: Circle())
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Next reset \(entry.countdown(now))")
@@ -199,6 +200,7 @@ private struct MidasLimitRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(MidasRowStyle(inset: 6, radius: 7))
+        .environment(\.midasSeries, self.entry.id.provider)
         .help(self.help)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(self.help)

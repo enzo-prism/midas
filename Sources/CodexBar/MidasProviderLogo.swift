@@ -5,6 +5,7 @@ import SwiftUI
 /// Use line marks in the data views. The two-tone Grok Bot icon needs its original pixels.
 @MainActor
 struct MidasProviderLogo: View {
+    @Environment(\.midasDetailed) private var midasDetailed
     let provider: UsageProvider
     var size: CGFloat = 28
     @Environment(\.colorScheme) private var colorScheme
@@ -18,6 +19,7 @@ struct MidasProviderLogo: View {
                 role: self.provider == .cursor || self.provider == .codex ? .panel : .menuBar)
             {
                 Image(nsImage: image)
+                    .renderingMode(self.midasDetailed && self.provider != .cursor ? .template : nil)
                     .resizable()
                     .scaledToFit()
             } else {
@@ -27,7 +29,7 @@ struct MidasProviderLogo: View {
                     .padding(self.size * 0.12)
             }
         }
-        .foregroundStyle(MidasTheme.text)
+        .foregroundStyle(self.midasDetailed ? MidasChartStyle.color(self.provider) : MidasTheme.text)
         .frame(width: self.size, height: self.size)
         .accessibilityHidden(true)
     }
@@ -145,11 +147,20 @@ enum MidasProviderLogoLoader {
 }
 
 struct MidasProviderTile: View {
+    @Environment(\.midasDetailed) private var midasDetailed
     let provider: UsageProvider
     var size: CGFloat = 34
 
     var body: some View {
-        MidasProviderLogo(provider: self.provider, size: self.size * (self.provider == .cursor ? 1 : 0.93))
+        let scale = self.provider == .cursor ? 1.0 : self.midasDetailed ? 0.68 : 0.93
+        MidasProviderLogo(provider: self.provider, size: self.size * scale)
             .frame(width: self.size, height: self.size)
+            .background {
+                if self.midasDetailed {
+                    let tint = MidasChartStyle.color(self.provider)
+                    let shape = RoundedRectangle(cornerRadius: self.size * 0.31, style: .continuous)
+                    shape.fill(tint.opacity(0.12)).overlay(shape.strokeBorder(tint.opacity(0.21)))
+                }
+            }
     }
 }

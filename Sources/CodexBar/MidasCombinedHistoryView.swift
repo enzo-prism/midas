@@ -2,6 +2,7 @@ import CodexBarCore
 import SwiftUI
 
 struct MidasCombinedHistoryView: View {
+    @Environment(\.midasInk) private var midasInk
     typealias Month = MidasCombinedHistory.Month
     let history: MidasCombinedHistory
     let scope: String
@@ -52,7 +53,7 @@ struct MidasCombinedHistoryView: View {
                     Text("Month to date")
                         .font(.caption.weight(.medium))
                         .padding(.horizontal, 7).padding(.vertical, 3)
-                        .background(MidasTheme.accent.opacity(0.12), in: Capsule())
+                        .background(self.midasInk.opacity(0.12), in: Capsule())
                 }
                 Spacer()
                 Text(
@@ -71,7 +72,7 @@ struct MidasCombinedHistoryView: View {
                     Text(Self.percent(change))
                         .font(.headline)
                         .padding(.horizontal, 10).padding(.vertical, 5)
-                        .background(MidasTheme.accent.opacity(0.12), in: Capsule())
+                        .background(self.midasInk.opacity(0.12), in: Capsule())
                 }
             }
             .monospacedDigit()
@@ -80,8 +81,8 @@ struct MidasCombinedHistoryView: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(MidasTheme.accent.opacity(0.045), in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(MidasTheme.accent.opacity(0.19), lineWidth: 1))
+        .background(self.midasInk.opacity(0.045), in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(self.midasInk.opacity(0.19), lineWidth: 1))
         .accessibilityElement(children: .combine)
     }
 
@@ -174,7 +175,7 @@ struct MidasCombinedHistoryView: View {
             .monospacedDigit()
             .padding(.horizontal, 12).frame(height: 37)
             .background(
-                selected ? MidasTheme.accent.opacity(0.115) : Color.clear,
+                selected ? self.midasInk.opacity(0.115) : Color.clear,
                 in: RoundedRectangle(cornerRadius: 8))
             .contentShape(Rectangle())
         }
@@ -195,7 +196,7 @@ struct MidasCombinedHistoryView: View {
             if current {
                 Image(systemName: "clock")
                     .font(.system(size: 9, weight: .medium))
-                    .foregroundStyle(MidasTheme.accent)
+                    .foregroundStyle(self.midasInk)
                     .help("Month to date")
             }
         }
@@ -205,7 +206,7 @@ struct MidasCombinedHistoryView: View {
         GeometryReader { geometry in
             if let value = month.total.value(costs: self.costs), value > 0, peak > 0 {
                 Capsule()
-                    .fill(MidasTheme.accent.opacity(selected ? 1 : 0.48))
+                    .fill(self.midasInk.opacity(selected ? 1 : 0.48))
                     .frame(width: max(2, geometry.size.width * (value / peak)))
             }
         }

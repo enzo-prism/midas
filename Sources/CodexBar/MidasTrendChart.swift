@@ -2,7 +2,7 @@ import CodexBarCore
 import SwiftUI
 
 enum MidasChartStyle {
-    /// A provider keeps the same shade across the chart, key and history filters.
+    /// Preserve the monochrome status panel.
     private static let tones = [
         MidasTheme.text,
         MidasTheme.adaptive(light: 0x77777B, dark: 0x98989D),
@@ -11,7 +11,7 @@ enum MidasChartStyle {
         MidasTheme.adaptive(light: 0x8C8C92, dark: 0x78787D),
     ]
 
-    static func color(_ provider: UsageProvider) -> Color {
+    static func panelTone(_ provider: UsageProvider) -> Color {
         switch provider {
         case .codex: self.tones[0]
         case .claude: self.tones[1]
@@ -97,7 +97,24 @@ struct MidasTrendChart: View {
                 }.frame(height: 130)
             }
             .animation(self.reducedMotion ? nil : .easeOut(duration: 0.16), value: self.costs)
+            if self.report.providers.count > 1 {
+                ViewThatFits(in: .horizontal) {
+                    self.legend.fixedSize()
+                    ScrollView(.horizontal) { self.legend }.scrollIndicators(.automatic)
+                }
+            }
         }
+    }
+
+    private var legend: some View {
+        HStack(spacing: 14) {
+            ForEach(self.report.providers, id: \.self) { provider in
+                HStack(spacing: 5) {
+                    Circle().fill(Style.color(provider)).frame(width: 8, height: 8)
+                    Text(Style.name(provider)).font(.caption).foregroundStyle(MidasTheme.secondaryText)
+                }
+            }
+        }.padding(.top, 5)
     }
 
     private func column(_ bar: MidasInsights.Bucket, peak: Double, period: MidasInsights.Period) -> some View {
@@ -105,6 +122,9 @@ struct MidasTrendChart: View {
         let title = period.label(bar.id)
         let amount = bar.total.value(self.costs)
         let label = Style.number(amount, costs: self.costs)
+        let parts = self.report.providers.compactMap { id in
+            bar.parts[id].map { Style.name(id) + "   " + Style.number($0.value(self.costs), costs: self.costs) }
+        }.joined(separator: "\n")
         return Button {
             self.select(bar.id)
         } label: {
@@ -112,17 +132,13 @@ struct MidasTrendChart: View {
                 VStack(spacing: 0) {
                     Spacer(minLength: 0)
                     if let amount, amount > 0, peak > 0 {
-                        VStack(spacing: 0) {
-                            ForEach(self.report.providers.reversed(), id: \.self) { provider in
-                                let value = bar.parts[provider]?.value(self.costs) ?? 0
-                                if value > 0 {
-                                    Rectangle().fill(Style.color(provider))
-                                        .frame(height: min(130, 130 * (value / peak)))
-                                }
-                            }
-                        }
-                        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 5, topTrailingRadius: 5))
-                        .opacity(active ? 1 : 0.8)
+                        MidasProviderStack(
+                            bucket: bar,
+                            providers: self.report.providers,
+                            costs: self.costs,
+                            peak: peak,
+                            height: 130)
+                            .opacity(active ? 1 : 0.82)
                     } else if amount != nil {
                         Capsule().fill(.secondary).frame(height: 2)
                     } else {
@@ -141,9 +157,9 @@ struct MidasTrendChart: View {
         }
         .buttonStyle(MidasRowStyle(radius: 6))
         .accessibilityLabel("\(title), \(label)")
-        .help(title + " · " + label + "\n" + self.report.providers.compactMap { id in
-            bar.parts[id].map { Style.name(id) + "   " + Style.number($0.value(self.costs), costs: self.costs) }
-        }.joined(separator: "\n"))
+        .accessibilityValue(parts)
+        .accessibilityAddTraits(self.selected == bar.id ? .isSelected : [])
+        .help(title + " · " + label + "\n" + parts)
         .onHover { inside in
             if inside { self.hover = bar.id } else if self.hover == bar.id { self.hover = nil }
         }
@@ -166,5 +182,46 @@ extension View {
         self.padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .midasSurface()
+    }
+}
+
+/// The miniature and full charts share a baseline, series order and proportional height.
+struct MidasProviderStack: View {
+    let bucket: MidasInsights.Bucket
+    let providers: [UsageProvider]
+    let costs: Bool
+    let peak: Double
+    let height: CGFloat
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiate
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(self.providers.reversed(), id: \.self) { provider in
+                if let value = self.bucket.parts[provider]?.value(self.costs), value > 0, self.peak > 0 {
+                    let length = min(self.height, self.height * value / self.peak)
+                    Rectangle()
+                        .fill(MidasChartStyle.color(provider))
+                        .overlay(alignment: .bottom) {
+                            if length > 2, self.providers.count > 1 {
+                                MidasTheme.surface.frame(height: self.contrast == .increased ? 1.5 : 0.75)
+                            }
+                        }
+                        .overlay {
+                            if self.differentiate, length > 15, self.height > 60 {
+                                Text(String(MidasChartStyle.name(provider).prefix(2)))
+                                    .font(.system(size: 9, weight: .bold))
+                                    .foregroundStyle(MidasTheme.background)
+                                    .lineLimit(1).minimumScaleFactor(0.7)
+                            }
+                        }
+                        .frame(height: length)
+                }
+            }
+        }
+        .clipShape(UnevenRoundedRectangle(
+            topLeadingRadius: self.height > 60 ? 5 : 2,
+            topTrailingRadius: self.height > 60 ? 5 : 2))
+        .accessibilityHidden(true)
     }
 }

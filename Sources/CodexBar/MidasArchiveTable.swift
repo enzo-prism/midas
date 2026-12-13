@@ -2,6 +2,7 @@ import CodexBarCore
 import SwiftUI
 
 struct MidasArchiveTable: View {
+    @Environment(\.midasInk) private var midasInk
     let report: MidasInsights
     let select: (Date) -> Void
     @Binding var costs: Bool
@@ -44,7 +45,7 @@ struct MidasArchiveTable: View {
                             Image(systemName: self.expanded == date ? "chevron.down" : "chevron.right")
                                 .font(.caption2).frame(width: 10)
                             Text(MidasInsights.Period.month.label(date)).fontWeight(.medium)
-                                .foregroundStyle(date == months.first ? MidasTheme.accent : Color.primary)
+                                .foregroundStyle(date == months.first ? self.midasInk : Color.primary)
                                 .fixedSize(horizontal: true, vertical: false)
                             GeometryReader { geo in
                                 let fraction = peak > 0 ? (bucket.total.value(self.costs) ?? 0) / peak : 0

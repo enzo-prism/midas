@@ -31,32 +31,7 @@ struct MidasUsageHistoryView: View {
                 }
             }
             if self.hasChartValues {
-                Chart(self.model.days) { day in
-                    if let value = self.chartValue(day) {
-                        BarMark(x: .value("Day", day.date, unit: .day), y: .value(self.axisLabel, value))
-                            .foregroundStyle(MidasTheme.accent)
-                            .cornerRadius(3)
-                    }
-                }
-                .chartYAxisLabel(self.axisLabel)
-                .chartXAxisLabel("Recorded date")
-                .chartXAxis {
-                    AxisMarks(values: .automatic(desiredCount: 5)) { value in
-                        AxisGridLine()
-                        AxisTick()
-                        AxisValueLabel {
-                            if let date = value.as(Date.self) {
-                                Text(date.formatted(Self.axisDateFormat))
-                            }
-                        }
-                    }
-                }
-                .chartYAxis { AxisMarks(position: .leading) }
-                .environment(\.calendar, Self.reportingCalendar)
-                .environment(\.timeZone, Self.reportingCalendar.timeZone)
-                .frame(height: 210)
-                .accessibilityLabel(self.showsCosts ? self.model.costLabel : "Daily token usage")
-                .accessibilityValue("\(self.model.days.count) recorded days. Daily values are listed below.")
+                MidasDailyChart(model: self.model, showsCosts: self.showsCosts)
             } else {
                 ContentUnavailableView(
                     "No recorded history",
@@ -79,31 +54,8 @@ struct MidasUsageHistoryView: View {
         }
     }
 
-    /// Date-only source records use neutral UTC plotting coordinates in MidasCostPresentation.
-    /// Keep chart binning and labels in the same zone, including on Pacific-time Macs.
-    private static var reportingCalendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
-        return calendar
-    }
-
-    private static var axisDateFormat: Date.FormatStyle {
-        var format = Date.FormatStyle().month(.abbreviated).day()
-        format.calendar = Self.reportingCalendar
-        format.timeZone = Self.reportingCalendar.timeZone
-        return format
-    }
-
-    private var axisLabel: String {
-        self.showsCosts ? self.model.currency : "Tokens"
-    }
-
     private var hasChartValues: Bool {
-        self.model.days.contains { self.chartValue($0) != nil }
-    }
-
-    private func chartValue(_ day: MidasCostPresentation.Day) -> Double? {
-        self.showsCosts ? day.cost : day.tokens.map(Double.init)
+        self.model.days.contains { self.showsCosts ? $0.cost != nil : $0.tokens != nil }
     }
 
     private func number(_ value: Int?) -> String {
@@ -154,5 +106,110 @@ struct MidasUsageHistoryView: View {
             }
             .textSelection(.enabled)
         }
+    }
+}
+
+/// Quantize pointer updates to reporting days, keeping the tables and account views outside the hover path.
+struct MidasDailyChart: View {
+    let model: MidasCostPresentation
+    let showsCosts: Bool
+    @Environment(\.midasInk) private var midasInk
+    @State private var selection: Date?
+
+    private var selectedDay: Binding<Date?> {
+        Binding(get: { self.selection }, set: { value in
+            let day = value.map { Self.reportingCalendar.startOfDay(for: $0) }
+            if self.selection != day { self.selection = day }
+        })
+    }
+
+    static func reading(on date: Date, days: [MidasCostPresentation.Day]) -> MidasCostPresentation.Day? {
+        let date = Self.reportingCalendar.startOfDay(for: date)
+        var low = 0
+        var high = days.count
+        while low < high {
+            let middle = (low + high) / 2
+            if days[middle].date < date { low = middle + 1 } else { high = middle }
+        }
+        guard low < days.count, days[low].date == date else { return nil }
+        return days[low]
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(self.showsCosts ? self.model.costLabel : "Daily tokens").fontWeight(.medium)
+                Spacer()
+                if let selection {
+                    Text(selection.formatted(Self.axisDateFormat)).foregroundStyle(.secondary)
+                    if let day = Self.reading(on: selection, days: self.model.days), self.chartValue(day) != nil {
+                        Text(self.showsCosts ? self.model.money(day.cost) : day.tokens?.formatted() ?? "—")
+                            .fontWeight(.semibold).monospacedDigit()
+                    } else {
+                        Text("No record").foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .font(.callout)
+            Chart {
+                ForEach(self.model.days) { day in
+                    if let value = self.chartValue(day) {
+                        BarMark(x: .value("Day", day.date, unit: .day), y: .value(self.axisLabel, value))
+                            .foregroundStyle(self.midasInk.gradient)
+                            .cornerRadius(3)
+                            .opacity(self.selection == nil || day.date == self.selection ? 1 : 0.55)
+                        if value == 0 {
+                            PointMark(x: .value("Day", day.date, unit: .day), y: .value(self.axisLabel, 0))
+                                .symbolSize(18).foregroundStyle(self.midasInk).accessibilityHidden(true)
+                        }
+                    }
+                }
+                if let selection {
+                    RuleMark(x: .value("Day", selection, unit: .day))
+                        .foregroundStyle(MidasTheme.text.opacity(0.6))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        .accessibilityHidden(true)
+                }
+            }
+            .chartXSelection(value: self.selectedDay)
+            .chartYAxisLabel(self.axisLabel)
+            .chartXAxisLabel("Recorded date")
+            .chartXAxis {
+                AxisMarks(values: .automatic(desiredCount: 5)) { value in
+                    AxisGridLine()
+                    AxisTick()
+                    AxisValueLabel {
+                        if let date = value.as(Date.self) {
+                            Text(date.formatted(Self.axisDateFormat))
+                        }
+                    }
+                }
+            }
+            .chartYAxis { AxisMarks(position: .leading) }
+            .environment(\.calendar, Self.reportingCalendar)
+            .environment(\.timeZone, Self.reportingCalendar.timeZone)
+            .frame(height: 210)
+            .accessibilityLabel(self.showsCosts ? self.model.costLabel : "Daily token usage")
+            .accessibilityValue("\(self.model.days.count) recorded days. Daily values are listed below.")
+        }
+    }
+
+    /// Date-only source records use neutral UTC plotting coordinates in MidasCostPresentation.
+    /// Keep chart binning and labels in the same zone, including on Pacific-time Macs.
+    private static let reportingCalendar = MidasDayKey.calendar
+
+    private static var axisDateFormat: Date.FormatStyle {
+        var format = Date.FormatStyle().month(.abbreviated).day()
+        format.calendar = Self.reportingCalendar
+        format.timeZone = Self.reportingCalendar.timeZone
+        return format
+    }
+
+    private var axisLabel: String {
+        self.showsCosts ? self.model.currency : "Tokens"
+    }
+
+    private func chartValue(_ day: MidasCostPresentation.Day) -> Double? {
+        self.showsCosts ? day.cost : day.tokens.map(Double.init)
     }
 }

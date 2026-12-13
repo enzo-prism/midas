@@ -36,6 +36,7 @@ extension MidasInsights {
 }
 
 struct MidasDailyComparison: View {
+    @Environment(\.midasInk) private var midasInk
     let pairs: [MidasInsights.DayPair]
     let costs: Bool
     let current: String
@@ -49,8 +50,8 @@ struct MidasDailyComparison: View {
         let focused = self.pairs.first { $0.id == self.hover }
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 12) {
-                self.legend(self.current, value: focused?.amount, color: MidasTheme.accent)
-                self.legend(self.previous, value: focused?.baseline, color: .secondary)
+                self.legend(self.current, value: focused?.amount, color: self.midasInk)
+                self.legend(self.previous, value: focused?.baseline, color: MidasChartStyle.reference)
                 Spacer(minLength: 0)
                 if let focused {
                     Text("Day \(focused.id)").fontWeight(.medium)
@@ -96,8 +97,8 @@ struct MidasDailyComparison: View {
             self.choose(pair.date)
         } label: {
             HStack(alignment: .bottom, spacing: 1) {
-                self.bar(pair.amount, peak: peak, color: MidasTheme.accent)
-                self.bar(pair.baseline, peak: peak, color: .secondary.opacity(0.65))
+                self.bar(pair.amount, peak: peak, color: self.midasInk)
+                self.bar(pair.baseline, peak: peak, color: MidasChartStyle.reference)
             }
             .frame(maxWidth: 36, maxHeight: .infinity, alignment: .bottom)
             .padding(.horizontal, 1)

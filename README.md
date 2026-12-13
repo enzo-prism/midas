@@ -32,6 +32,12 @@ Midas 0.37.0 adopts data written by earlier Midas builds (which still used the C
 on first launch, without touching an upstream CodexBar install on the same Mac. See
 [the changelog](CHANGELOG.md) for the one-time manual update step.
 
+## Midas 0.58.0 — Color by provider
+
+Follow each provider from the estimate ring to its card, limits and history.
+Click a slice to pin its value. Hover over a day in the provider chart for an
+exact reading. The menu bar panel stays monochrome.
+
 ## Midas 0.57.1 — Crown and controls
 
 Hover over the crown to see it catch the light. Click it to open Overview.

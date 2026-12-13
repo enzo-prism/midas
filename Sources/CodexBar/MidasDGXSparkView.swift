@@ -59,7 +59,7 @@ struct MidasDGXSparkCard: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .midasSurface()
+        .midasSurface(providerTint: true)
         .contentShape(RoundedRectangle(cornerRadius: 16))
         .accessibilityElement(children: .combine)
     }

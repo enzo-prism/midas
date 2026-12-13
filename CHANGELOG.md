@@ -1,5 +1,15 @@
 # Changelog
 
+## Midas 0.58.0 — December 12, 2026
+
+- The full Mac window uses consistent provider colors in navigation, charts,
+  cards and limits. The compact panel keeps its monochrome palette.
+- Inspect the amount behind a percentage by pointing to a ring segment.
+  Click to pin a provider or open the full key to reach the smallest slices.
+- Compare recent token activity with seven labeled daily bars. Hovering over
+  daily history shows the reporting date and value. A dot marks recorded zero.
+- Use ⌘4 to open Value and ⌘5 for History & alerts.
+
 ## Midas 0.57.1 — December 12, 2026
 
 - The crown catches the light once on open and again on hover. Click it in the

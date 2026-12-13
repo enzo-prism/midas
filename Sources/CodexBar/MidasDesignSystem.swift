@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Neutral chrome lets typography carry the hierarchy. Reserve color for attention.
+/// Keep the chrome neutral. Window charts and provider surfaces share a separate data palette.
 enum MidasTheme {
     static let background = MidasTheme.adaptive(light: 0xF8F8F9, dark: 0x0D0D0E)
     static let surface = MidasTheme.adaptive(light: 0xFFFFFF, dark: 0x19191A)
@@ -24,20 +24,36 @@ enum MidasTheme {
 }
 
 extension View {
-    func midasSurface() -> some View {
-        self.modifier(MidasSurface())
+    func midasSurface(providerTint: Bool = false) -> some View {
+        self.modifier(MidasSurface(providerTint: providerTint))
     }
 }
 
 private struct MidasSurface: ViewModifier {
+    @Environment(\.midasDetailed) private var midasDetailed
+    @Environment(\.midasInk) private var midasInk
     @Environment(\.colorSchemeContrast) private var contrast
+
+    let providerTint: Bool
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         content.background {
             shape.fill(MidasTheme.surface)
                 .shadow(color: .black.opacity(0.035), radius: 6, y: 2)
-                .overlay(shape.strokeBorder(MidasTheme.text.opacity(self.contrast == .increased ? 0.42 : 0.075)))
+                .overlay {
+                    if self.providerTint, self.midasDetailed, self.contrast != .increased {
+                        shape.fill(LinearGradient(
+                            stops: [
+                                .init(color: self.midasInk.opacity(0.13), location: 0),
+                                .init(color: self.midasInk.opacity(0.035), location: 0.43),
+                                .init(color: .clear, location: 0.88),
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing))
+                    }
+                }
+                .overlay(shape.strokeBorder(MidasTheme.text.opacity(self.contrast == .increased ? 0.42 : 0.085)))
         }
     }
 }
@@ -140,6 +156,8 @@ enum MidasPanelLayout {
 }
 
 struct MidasRemainingBar: View {
+    @Environment(\.midasInk) private var midasInk
+    @Environment(\.midasDetailed) private var midasDetailed
     let percent: Double
     /// Quota bars warn when nearly exhausted; activity bars stay accent at any level.
     var warningWhenLow = true
@@ -147,7 +165,7 @@ struct MidasRemainingBar: View {
 
     var body: some View {
         let fraction = self.percent.isFinite ? min(100, max(0, self.percent)) / 100 : 0
-        let ink = self.warningWhenLow && self.percent <= 10 ? MidasTheme.warning : MidasTheme.text
+        let ink = self.warningWhenLow && self.percent <= 10 ? MidasTheme.warning : self.midasInk
         Capsule()
             .fill(MidasTheme.text.opacity(self.contrast == .increased ? 0.26 : 0.105))
             .overlay(alignment: .leading) {
@@ -156,7 +174,7 @@ struct MidasRemainingBar: View {
                         .frame(width: geometry.size.width * fraction)
                 }
             }
-            .frame(height: self.contrast == .increased ? 6 : 4)
+            .frame(height: self.contrast == .increased ? 6 : self.midasDetailed ? 5 : 4)
             .accessibilityHidden(true)
     }
 }

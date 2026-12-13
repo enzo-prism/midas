@@ -2,6 +2,7 @@ import CodexBarCore
 import SwiftUI
 
 struct MidasDashboard: View {
+    @Environment(\.midasInk) private var midasInk
     typealias Period = MidasInsights.Period
     typealias Style = MidasChartStyle
     let report: MidasInsights
@@ -90,9 +91,9 @@ struct MidasDashboard: View {
                 Spacer()
                 if self.period != .lifetime, let change = comparison.change {
                     Text(Style.percent(change) + (comparison.limited ? "*" : ""))
-                        .font(.headline).foregroundStyle(MidasTheme.accent)
+                        .font(.headline).foregroundStyle(self.midasInk)
                         .padding(.horizontal, 10).padding(.vertical, 5)
-                        .background(MidasTheme.accent.opacity(0.11), in: Capsule())
+                        .background(self.midasInk.opacity(0.11), in: Capsule())
                 }
             }
             HStack(alignment: .firstTextBaseline, spacing: 6) {

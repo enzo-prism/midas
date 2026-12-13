@@ -77,6 +77,7 @@ struct MidasUsageWindowView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     if let provider = self.navigation.provider, self.providers.contains(provider) {
                         self.providerContent(provider)
+                            .environment(\.midasSeries, provider)
                     } else if self.navigation.section == .limits {
                         MidasLimitsView(
                             limits: MidasLimits(
@@ -118,6 +119,7 @@ struct MidasUsageWindowView: View {
             }
         }
         .navigationSplitViewStyle(.balanced)
+        .environment(\.midasDetailed, true)
         .tint(MidasTheme.accent)
         .onAppear { self.store.analytics.update(store: self.store, force: true) }
         .frame(minWidth: 760, minHeight: 520)
@@ -148,7 +150,9 @@ struct MidasUsageWindowView: View {
                     self.destination(.history, selected, "Monthly history", "chart.bar.xaxis")
                         .keyboardShortcut("3", modifiers: .command)
                     self.destination(.value, selected, "Value", "creditcard")
+                        .keyboardShortcut("4", modifiers: .command)
                     self.destination(.data, selected, "History & alerts", "externaldrive")
+                        .keyboardShortcut("5", modifiers: .command)
                     if !providers.isEmpty {
                         Divider().padding(.horizontal, 8).padding(.vertical, 10)
                         Text("Providers").font(.system(size: 11, weight: .semibold))
@@ -185,6 +189,11 @@ struct MidasUsageWindowView: View {
         _ item: Destination, _ selection: Destination?, _ title: String, _ symbol: String?) -> some View
     {
         let active = item == selection
+        let tint: Color = if case let .provider(provider) = item {
+            MidasChartStyle.color(provider)
+        } else {
+            MidasChartStyle.activity
+        }
         return Button {
             self.selection.wrappedValue = item
             self.sidebarFocus = item
@@ -193,7 +202,8 @@ struct MidasUsageWindowView: View {
                 if case let .provider(provider) = item {
                     MidasProviderLogo(provider: provider, size: 17)
                 } else if let symbol {
-                    Image(systemName: symbol).frame(width: 17).accessibilityHidden(true)
+                    Image(systemName: symbol).foregroundStyle(active ? tint : MidasTheme.secondaryText).frame(width: 17)
+                        .accessibilityHidden(true)
                 }
                 Text(title).font(.system(size: 13, weight: active ? .semibold : .regular))
                     .lineLimit(1).truncationMode(.tail)
@@ -202,7 +212,7 @@ struct MidasUsageWindowView: View {
             .padding(.horizontal, 12).frame(height: 35)
             .foregroundStyle(active ? MidasTheme.text : MidasTheme.secondaryText)
             .background(
-                active ? MidasTheme.text.opacity(self.contrast == .increased ? 0.2 : 0.09) : .clear,
+                active ? tint.opacity(self.contrast == .increased ? 0.22 : 0.14) : .clear,
                 in: Capsule())
             .contentShape(Rectangle())
         }
@@ -304,6 +314,10 @@ struct MidasUsageWindowView: View {
                 }
                 HStack {
                     Text("Providers").font(.system(size: 17, weight: .semibold)).tracking(-0.4)
+                    Text(providers.count.formatted()).font(.callout.weight(.medium))
+                        .foregroundStyle(MidasTheme.secondaryText).monospacedDigit()
+                        .padding(.horizontal, 7).padding(.vertical, 2)
+                        .background(MidasTheme.text.opacity(0.065), in: Capsule())
                     Spacer()
                     MidasNavigationGlass {
                         Button { self.navigation.showUsage(nil) } label: {
@@ -316,6 +330,7 @@ struct MidasUsageWindowView: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 16)], alignment: .leading, spacing: 16) {
                     ForEach(providers.compactMap { items[$0] }, id: \.provider) { item in
                         self.overviewCard(item)
+                            .environment(\.midasSeries, item.provider)
                     }
                 }
             }
@@ -345,7 +360,7 @@ struct MidasUsageWindowView: View {
         } label: {
             VStack(alignment: .leading, spacing: 18) {
                 HStack(spacing: 8) {
-                    MidasProviderTile(provider: item.provider, size: 26)
+                    MidasProviderTile(provider: item.provider, size: 32)
                         .fixedSize().accessibilityHidden(true)
                     Text(item.name).font(.system(size: 15, weight: .semibold))
                         .lineLimit(2).multilineTextAlignment(.leading)
@@ -369,7 +384,7 @@ struct MidasUsageWindowView: View {
             }
             .padding(18)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .midasSurface()
+            .midasSurface(providerTint: true)
             .contentShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(MidasRowStyle(radius: 18))

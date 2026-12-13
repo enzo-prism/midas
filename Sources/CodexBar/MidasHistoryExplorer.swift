@@ -62,6 +62,7 @@ struct MidasHistoryExplorer: View {
                         costs: self.$costs)
                 }
             }
+            .environment(\.midasSeries, self.provider)
             .opacity(ready ? 1 : 0)
             .allowsHitTesting(ready)
             .accessibilityHidden(!ready)
@@ -104,6 +105,7 @@ struct MidasHistoryExplorer: View {
 
     private func choice(_ id: UsageProvider?) -> some View {
         let selected = self.provider == id
+        let tint = id.map(MidasChartStyle.color) ?? MidasChartStyle.activity
         let title = id.map(MidasChartStyle.name) ?? "All providers"
         return Button {
             self.provider = selected ? nil : id
@@ -115,8 +117,8 @@ struct MidasHistoryExplorer: View {
                 Text(title).font(.callout.weight(selected ? .semibold : .regular))
             }
             .padding(.horizontal, 9).frame(height: 26)
-            .background(selected ? MidasTheme.accent.opacity(0.12) : Color.clear, in: Capsule())
-            .overlay(Capsule().strokeBorder(selected ? MidasTheme.accent.opacity(0.6) : Color.clear))
+            .background(selected ? tint.opacity(0.12) : Color.clear, in: Capsule())
+            .overlay(Capsule().strokeBorder(selected ? tint.opacity(0.6) : Color.clear))
             .contentShape(Capsule())
         }
         .buttonStyle(MidasRowStyle(radius: 13, compact: true))

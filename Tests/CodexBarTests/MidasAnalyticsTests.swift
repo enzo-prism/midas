@@ -369,6 +369,7 @@ struct MidasAnalyticsTests {
                 default: MidasDashboard(report: report, store: store, inspect: { _ in }, costs: .constant(dark))
                 }
             }
+            .environment(\.midasDetailed, true)
             .defaultAppStorage(defaults)
             .padding(24)
             .frame(width: size.width, height: size.height, alignment: .topLeading)

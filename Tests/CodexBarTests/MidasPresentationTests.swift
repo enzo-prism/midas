@@ -310,6 +310,14 @@ struct MidasPresentationTests {
                             providerCount: visible.count, availableHeight: 900)))
                 }
                 #expect(Set(store.midasProvidersForUsageDisplay()) == Set(providers))
+                try self.exportWideOverview(
+                    store: store,
+                    settings: settings,
+                    actions: actions,
+                    appearance: appearance,
+                    output: output)
+                store.analytics.report = self.previewReport(providers)
+                defer { store.analytics.report = nil }
                 let usage = MidasUsageWindowView(
                     store: store,
                     settings: settings,
@@ -585,7 +593,7 @@ struct MidasPresentationTests {
                 usedPercent: used,
                 windowMinutes: minutes,
                 resetsAt: Date().addingTimeInterval(hours * 3600),
-                resetDescription: reset)
+                resetDescription: provider == .elevenlabs ? "15,000 / 100,000 credits" : reset)
         }
         let primary = metric(exhausted ? 100 : (provider == .claude ? 94 : 15), 300, "Resets in 2h 10m")
         let weekly = metric(exhausted ? 100 : (accountIndex == 0 ? 28 : 54), 10080, "Resets in 2d 4h")
@@ -613,6 +621,81 @@ struct MidasPresentationTests {
                 accountEmail: "fixture-\(accountIndex)@example.com",
                 accountOrganization: nil,
                 loginMethod: "Pro"))
+    }
+
+    @MainActor private func exportWideOverview(
+        store: UsageStore,
+        settings: SettingsStore,
+        actions: MidasActions,
+        appearance: PreviewAppearance,
+        output: String) throws
+    {
+        let restore = store.midasProvidersForUsageDisplay()
+        let providers: [UsageProvider] = [.codex, .claude, .cursor, .gemini, .elevenlabs, .meta]
+        let models = try Dictionary(uniqueKeysWithValues: providers.map { provider in
+            try (provider, self.previewPresentation(provider, state: .healthy))
+        })
+        self.configurePreviewProviders(providers, settings: settings)
+        defer { self.configurePreviewProviders(restore, settings: settings) }
+        let report = self.previewReport(providers)
+        store.analytics.report = report
+        let wide = MidasUsageWindowView(
+            store: store,
+            settings: settings,
+            navigation: MidasNavigationState(),
+            presentation: { models[$0]! },
+            actions: actions)
+        try self.export(
+            wide,
+            name: "usage-overview-wide",
+            appearance: appearance,
+            output: output,
+            size: NSSize(width: 1140, height: 920))
+        let rows = report.rows.filter { $0.provider == .codex }.map {
+            CostUsageDailyReport.Entry(
+                date: $0.day,
+                inputTokens: nil,
+                outputTokens: nil,
+                totalTokens: $0.tokens,
+                costUSD: $0.estimate,
+                modelsUsed: nil,
+                modelBreakdowns: nil)
+        }
+        let snapshot = CostUsageTokenSnapshot(
+            sessionTokens: nil,
+            sessionCostUSD: nil,
+            last30DaysTokens: nil,
+            last30DaysCostUSD: nil,
+            costProvenance: .listPriceEstimate,
+            daily: rows,
+            updatedAt: report.today)
+        let model = MidasCostPresentation(
+            snapshot: snapshot, period: .month, now: report.today, reportingCalendar: MidasDayKey.calendar)
+        let chart = MidasDailyChart(model: model, showsCosts: false)
+            .environment(\.midasDetailed, true)
+            .environment(\.midasSeries, .codex)
+            .padding(24)
+            .background(MidasTheme.background)
+        try self.export(
+            chart,
+            name: "daily",
+            appearance: appearance,
+            output: output,
+            size: NSSize(width: 760, height: 300))
+    }
+
+    private func previewReport(_ providers: [UsageProvider]) -> MidasInsights {
+        let fixture = MidasAnalyticsTests()
+        let today = fixture.date("2026-12-11")
+        var rows: [MidasDayRecord] = []
+        for offset in 0..<42 {
+            let key = MidasInsights.key(today.addingTimeInterval(Double(offset - 41) * 86400))
+            for (index, provider) in providers.enumerated() {
+                let tokens = 28000 + (offset * 124_121 + index * 9871) % 212_021 / (index + 1)
+                rows.append(fixture.row(key, tokens, provider: provider, price: Double(tokens) * 0.000022))
+            }
+        }
+        return MidasInsights(rows: rows, today: today)
     }
 
     @MainActor private func previewPresentation(

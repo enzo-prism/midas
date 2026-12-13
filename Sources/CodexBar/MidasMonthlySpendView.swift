@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Calendar-month comparisons use the full provider snapshot, independently of daily history filters.
 struct MidasMonthlySpendView: View {
+    @Environment(\.midasInk) private var midasInk
     let model: MidasMonthlySpend
     @Binding var showsCosts: Bool
     @Binding var monthCount: Int
@@ -133,13 +134,13 @@ struct MidasMonthlySpendView: View {
             ForEach(self.model.months) { month in
                 if let value = self.value(month) {
                     BarMark(x: .value("Month", month.id), y: .value(self.axisLabel, value))
-                        .foregroundStyle(MidasTheme.accent.opacity(month.isCurrentMonth ? 0.55 : 1))
+                        .foregroundStyle(self.midasInk.opacity(month.isCurrentMonth ? 0.55 : 1))
                         .cornerRadius(4)
                         .accessibilityLabel(self.monthLabel(month))
                         .accessibilityValue(self.formatted(month) + ". " + self.coverage(month))
                     if value == 0 {
                         PointMark(x: .value("Month", month.id), y: .value(self.axisLabel, 0))
-                            .foregroundStyle(MidasTheme.accent)
+                            .foregroundStyle(self.midasInk)
                             .accessibilityHidden(true)
                     }
                 }
@@ -202,7 +203,7 @@ struct MidasMonthlySpendView: View {
                     .padding(10)
                     .contentShape(Rectangle())
                     .background(
-                        self.focusedMonth?.id == month.id ? MidasTheme.accent.opacity(0.12) : Color.clear,
+                        self.focusedMonth?.id == month.id ? self.midasInk.opacity(0.12) : Color.clear,
                         in: RoundedRectangle(cornerRadius: 8))
                 }
                 .buttonStyle(MidasRowStyle(radius: 8))
