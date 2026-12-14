@@ -4,6 +4,34 @@ Midas releases belong exclusively to [enzo-prism/midas](https://github.com/enzo-
 The inherited `.mac-release.env`, `Scripts/release.sh`, and `Scripts/sign-and-notarize.sh` target
 upstream CodexBar and must not be used unchanged to publish this fork.
 
+## 0.58.2 — Brighter charts
+
+[0.58.2, build 156](https://github.com/enzo-prism/midas/releases/tag/v0.58.2-midas.1)
+ships from `ad37abce`. The full window uses saturated chart fills and separate
+ink for small labels and icons. History keeps earlier bars vivid, highlights
+the selected date and adds share bars when the table is wide enough.
+
+The previous release’s hosted Mac check found faint thin strokes at 1× in light
+mode. Reproduced locally and corrected the artwork sizing, ink and tile contrast.
+The native test now checks all 53 providers at both 1× and 2× on every run.
+The focused run passed 102 tests and generated 123 native renders. Reviewed
+quarterly dashboards in light and dark mode, narrow layouts and the monochrome
+panel. Strict lint reported zero violations in 1,346 files. All 52 XCTest cases
+and 122 Python tests passed. Swift Testing reported 4,770 and 29 tests, including
+large-history recovery. Only the opt-in live account check was skipped.
+
+Apple accepted submission `74d93d52-f96f-4bba-a5e7-3ba34d7875e3`. The arm64 app
+and dSYM share UUID `F7C6EF11-ECA6-3C95-A6BA-4832CC2198D2`. Developer ID, hardened
+runtime, Gatekeeper, ticket and both signed Sparkle feeds verified. All five draft
+and public assets matched the originals. The app ZIP verified against the prior
+release’s public key. Its SHA-256 is
+`3be57a7744d2a3f662d3b10aaafd20c0dbdd980f1148be62655c668050836686`.
+
+The published app launched from Applications. History passed integrity checks
+before and after installation. Site commit `2a117ea` reached production. Both
+download buttons resolved to the verified archive. All 50 local and 46 live checks
+passed. The live run excluded analytics.
+
 ## 0.58.1 — Adaptive provider icons
 
 [0.58.1, build 155](https://github.com/enzo-prism/midas/releases/tag/v0.58.1-midas.1)
