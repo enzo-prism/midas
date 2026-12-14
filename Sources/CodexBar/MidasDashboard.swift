@@ -13,6 +13,7 @@ struct MidasDashboard: View {
     @State var baseline: Date?
     @Binding var costs: Bool
     @State var detail: UsageProvider?
+    @State private var showsShareBars = false
 
     private var date: Date {
         if self.period == .lifetime { return self.report.first }
@@ -58,19 +59,33 @@ struct MidasDashboard: View {
     }
 
     private var controls: some View {
-        HStack {
-            Picker(
-                "Interval",
-                selection: Binding(get: { self.period }, set: { self.choose($0, date: self.report.today) }))
-            {
-                ForEach(Period.allCases) { p in Text(p.rawValue).tag(p) }
-            }.labelsHidden().pickerStyle(.segmented)
-            Spacer(minLength: 8)
-            Picker("Metric", selection: self.$costs) {
-                Text("Tokens").tag(false)
-                Text("Est. USD").tag(true)
-            }.labelsHidden().pickerStyle(.segmented).frame(width: 146)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                self.interval
+                Spacer(minLength: 0)
+                self.metric
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                self.interval
+                self.metric
+            }
         }
+    }
+
+    private var interval: some View {
+        Picker(
+            "Interval",
+            selection: Binding(get: { self.period }, set: { self.choose($0, date: self.report.today) }))
+        {
+            ForEach(Period.allCases) { p in Text(p.rawValue).tag(p) }
+        }.labelsHidden().pickerStyle(.segmented)
+    }
+
+    private var metric: some View {
+        Picker("Metric", selection: self.$costs) {
+            Text("Tokens").tag(false)
+            Text("Est. USD").tag(true)
+        }.labelsHidden().pickerStyle(.segmented).frame(width: 146)
     }
 
     func choose(_ period: Period, date: Date) {
@@ -205,10 +220,14 @@ struct MidasDashboard: View {
             if c.difference == nil {
                 Text("Comparison unavailable. One period has missing records or prices.")
             } else if self.report.providers.count > 1, let (provider, delta) = c.driver {
-                Label(
-                    "\(Style.name(provider)) had the largest matched provider change, "
-                        + "\(delta > 0 ? "up" : "down") \(Style.number(abs(delta), costs: self.costs, compact: true)).",
-                    systemImage: "chart.line.uptrend.xyaxis")
+                let amount = Style.number(abs(delta), costs: self.costs, compact: true)
+                Label {
+                    Text(
+                        "\(Style.name(provider)) had the largest matched provider change, "
+                            + "\(delta > 0 ? "up" : "down") \(amount).")
+                } icon: {
+                    Image(systemName: "chart.line.uptrend.xyaxis").foregroundStyle(Style.color(provider))
+                }
             }
             if c.limited { Text("* Coverage is incomplete or differs between periods.").foregroundStyle(.secondary) }
         }.font(.callout).midasCard()
@@ -234,11 +253,14 @@ struct MidasDashboard: View {
                     self.detail = self.detail == id ? nil : id
                 } label: {
                     HStack {
-                        RoundedRectangle(cornerRadius: 3).fill(Style.color(id)).frame(width: 10, height: 10)
+                        RoundedRectangle(cornerRadius: 3).fill(Style.fill(id)).frame(width: 10, height: 10)
                         Text(Style.name(id)).fontWeight(.medium).lineLimit(1)
                         Image(systemName: self.detail == id ? "chevron.up" : "chevron.down").font(.caption2)
                             .foregroundStyle(.secondary)
                         Spacer(minLength: 0)
+                        if self.showsShareBars, value != nil, let total = current.total.value(self.costs), total > 0 {
+                            self.shareBar(id, fraction: share)
+                        }
                         Text(Style
                             .number(value, costs: self.costs, compact: true) +
                             (part?.incomplete(self.costs) == true ? "†" : ""))
@@ -264,7 +286,23 @@ struct MidasDashboard: View {
             }
             if current.total
                 .incomplete(self.costs) { Text("† Partial total. Share uses available records.").font(.caption) }
-        }.midasCard()
+        }
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 600 } action: { self.showsShareBars = $0 }
+        .midasCard()
+    }
+
+    private func shareBar(_ provider: UsageProvider, fraction: Double) -> some View {
+        GeometryReader { geometry in
+            Capsule()
+                .fill(MidasTheme.text.opacity(0.07))
+                .overlay(alignment: .leading) {
+                    Capsule()
+                        .fill(Style.fill(provider))
+                        .frame(width: geometry.size.width * min(1, max(0, fraction)))
+                }
+        }
+        .frame(width: 126, height: 6)
+        .accessibilityHidden(true)
     }
 
     private func delta(_ left: MidasInsights.Totals?, _ right: MidasInsights.Totals?) -> String {

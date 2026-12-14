@@ -23,12 +23,33 @@ struct MidasDataColorTests {
         }
     }
 
+    @Test func providerFillsHaveContrastOnBothChartSurfaces() throws {
+        for appearance in [NSAppearance.Name.aqua, .darkAqua] {
+            let native = try #require(NSAppearance(named: appearance))
+            native.performAsCurrentDrawingAppearance {
+                for provider in UsageProvider.allCases {
+                    let swatch = MidasChartStyle.swatch(provider)
+                    for surface in [MidasTheme.surface, MidasTheme.background] {
+                        let paper = Self.luminance(surface)
+                        for color in [swatch.fill, swatch.base, swatch.ink] {
+                            let value = Self.luminance(color)
+                            let ratio = (max(value, paper) + 0.05) / (min(value, paper) + 0.05)
+                            #expect(ratio >= 3, "\(provider) in \(appearance.rawValue)")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     @Test func detailTintsDoNotEscapeIntoPanel() {
         var environment = EnvironmentValues()
         environment.midasSeries = .claude
         #expect(environment.midasInk == MidasTheme.text)
+        #expect(environment.midasFill == MidasTheme.text)
         environment.midasDetailed = true
         #expect(environment.midasInk == MidasChartStyle.color(.claude))
+        #expect(environment.midasFill == MidasChartStyle.fill(.claude))
         environment.midasSeries = nil
         #expect(environment.midasInk == MidasChartStyle.activity)
         #expect(MidasChartStyle.color(.cursor) != MidasChartStyle.color(.grok))

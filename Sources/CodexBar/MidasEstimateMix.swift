@@ -110,7 +110,7 @@ struct MidasEstimateMix: View {
     }
 
     private func color(_ provider: UsageProvider) -> Color {
-        self.detailed ? MidasChartStyle.color(provider) : MidasChartStyle.panelTone(provider)
+        self.detailed ? MidasChartStyle.fill(provider) : MidasChartStyle.panelTone(provider)
     }
 
     private var ring: some View {

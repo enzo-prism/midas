@@ -48,7 +48,7 @@ struct MidasRecap: View {
 }
 
 struct MidasActivityGrid: View {
-    @Environment(\.midasInk) private var midasInk
+    @Environment(\.midasFill) private var midasFill
     let report: MidasInsights
     let costs: Bool
     let select: (Date) -> Void
@@ -81,7 +81,7 @@ struct MidasActivityGrid: View {
                 Text("Less")
                 ForEach(1...5, id: \.self) { index in
                     RoundedRectangle(cornerRadius: 2)
-                        .fill(self.midasInk.opacity(Double(index) / 5))
+                        .fill(self.midasFill.opacity(Double(index) / 5))
                         .frame(width: 10, height: 10)
                 }
                 Text("More")
@@ -130,7 +130,7 @@ private struct MidasActivityHeader: View {
 }
 
 private struct MidasActivityCell: View {
-    @Environment(\.midasInk) private var midasInk
+    @Environment(\.midasFill) private var midasFill
     let date: Date
     let value: Double?
     let intensity: Double
@@ -143,7 +143,7 @@ private struct MidasActivityCell: View {
         Button { self.select(self.date) } label: {
             RoundedRectangle(cornerRadius: 3)
                 .fill(self.value == nil ? Color.clear : self.value == 0 ? MidasTheme.text.opacity(0.07) :
-                    self.midasInk.opacity(0.16 + self.intensity * 0.84))
+                    self.midasFill.opacity(0.16 + self.intensity * 0.84))
                 .overlay(RoundedRectangle(cornerRadius: 3)
                     .strokeBorder(.primary.opacity(self.highlighted ? 0.85 : 0.08)))
                 .frame(height: 13)

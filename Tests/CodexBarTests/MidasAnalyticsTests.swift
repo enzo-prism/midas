@@ -322,7 +322,7 @@ struct MidasAnalyticsTests {
         settings.statusChecksEnabled = false
         settings.costUsageEnabled = false
         settings.midasSpendPeriodSelection = "rolling30Days"
-        let providers: [UsageProvider] = [.codex, .claude, .cursor, .meta]
+        let providers: [UsageProvider] = [.claude, .codex, .cursor, .gemini, .localInference, .meta]
         settings.mergedOverviewSelectedProviders = providers
         let store = UsageStore(
             fetcher: UsageFetcher(environment: [:]),
@@ -333,10 +333,11 @@ struct MidasAnalyticsTests {
             environmentBase: [:])
         let today = self.date("2026-12-11")
         var rows: [Row] = []
-        for offset in 0..<340 {
-            let key = MidasInsights.key(today.addingTimeInterval(Double(offset - 339) * 86400))
+        for offset in 0..<480 {
+            let key = MidasInsights.key(today.addingTimeInterval(Double(offset - 479) * 86400))
             for (i, provider) in providers.enumerated() {
-                let tokens = (offset * 928_433 + i * 423) % 5_188_622 + offset * 54021 / (i + 1)
+                let growth = offset * offset * [140, 84, 46, 32, 21, 12][i]
+                let tokens = (offset * 928_433 + i * 423) % 3_188_622 + growth
                 rows.append(self.row(key, tokens, provider: provider, price: Double(tokens) * 0.00000125))
             }
         }
@@ -344,6 +345,8 @@ struct MidasAnalyticsTests {
         for (name, width, dark) in [
             ("narrow", 490, false),
             ("explorer", 760, false),
+            ("quarter-light", 830, false),
+            ("quarter-dark", 830, true),
             ("focused", 490, true),
             ("dark", 805, true),
             ("light", 760, false),
@@ -351,7 +354,7 @@ struct MidasAnalyticsTests {
             ("value", 480, false),
             ("settings", 480, true),
         ] {
-            let size = NSSize(width: width + 48, height: 1420)
+            let size = NSSize(width: width + 48, height: name.hasPrefix("quarter-") ? 1170 : 1420)
             let view = Group {
                 switch name {
                 case "explorer", "focused":
@@ -363,6 +366,13 @@ struct MidasAnalyticsTests {
                         table: .constant(false),
                         selectedMonth: .constant(nil),
                         provider: name == "focused" ? .codex : nil)
+                case "quarter-light", "quarter-dark":
+                    MidasDashboard(
+                        report: report,
+                        store: store,
+                        inspect: { _ in },
+                        period: .quarter,
+                        costs: .constant(false))
                 case "table": MidasArchiveTable(report: report, select: { _ in }, costs: .constant(false))
                 case "value": MidasValueView(report: report, store: store)
                 case "settings": MidasHistorySettings(store: store)

@@ -3,6 +3,7 @@ import SwiftUI
 
 struct MidasArchiveTable: View {
     @Environment(\.midasInk) private var midasInk
+    @Environment(\.midasFill) private var midasFill
     let report: MidasInsights
     let select: (Date) -> Void
     @Binding var costs: Bool
@@ -49,7 +50,7 @@ struct MidasArchiveTable: View {
                                 .fixedSize(horizontal: true, vertical: false)
                             GeometryReader { geo in
                                 let fraction = peak > 0 ? (bucket.total.value(self.costs) ?? 0) / peak : 0
-                                Capsule().fill(.teal.opacity(0.75)).frame(width: geo.size.width * fraction)
+                                Capsule().fill(self.midasFill).frame(width: geo.size.width * fraction)
                             }.frame(height: 7)
                             self.values(bucket.total)
                             Text(Style
@@ -85,7 +86,7 @@ struct MidasArchiveTable: View {
             ForEach(self.report.providers, id: \.self) { id in
                 if let part = bucket.parts[id] {
                     HStack {
-                        Circle().fill(Style.color(id)).frame(width: 8, height: 8)
+                        Circle().fill(Style.fill(id)).frame(width: 8, height: 8)
                         Text(Style.name(id)).lineLimit(1)
                         Spacer()
                         self.values(part)

@@ -156,7 +156,7 @@ enum MidasPanelLayout {
 }
 
 struct MidasRemainingBar: View {
-    @Environment(\.midasInk) private var midasInk
+    @Environment(\.midasFill) private var midasFill
     @Environment(\.midasDetailed) private var midasDetailed
     let percent: Double
     /// Quota bars warn when nearly exhausted; activity bars stay accent at any level.
@@ -165,7 +165,7 @@ struct MidasRemainingBar: View {
 
     var body: some View {
         let fraction = self.percent.isFinite ? min(100, max(0, self.percent)) / 100 : 0
-        let ink = self.warningWhenLow && self.percent <= 10 ? MidasTheme.warning : self.midasInk
+        let ink = self.warningWhenLow && self.percent <= 10 ? MidasTheme.warning : self.midasFill
         Capsule()
             .fill(MidasTheme.text.opacity(self.contrast == .increased ? 0.26 : 0.105))
             .overlay(alignment: .leading) {

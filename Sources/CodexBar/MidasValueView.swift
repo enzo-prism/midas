@@ -44,7 +44,7 @@ struct MidasValueView: View {
                 ForEach(ids, id: \.self) { id in
                     let part = current.parts[id]
                     HStack {
-                        Circle().fill(MidasChartStyle.color(id)).frame(width: 9, height: 9)
+                        Circle().fill(MidasChartStyle.fill(id)).frame(width: 9, height: 9)
                         Text(MidasChartStyle.name(id)).lineLimit(1)
                         Spacer()
                         TextField(

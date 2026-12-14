@@ -261,6 +261,17 @@ validates that exact configuration before constructing its updater. Debug, ad-ho
 packages keep `MidasUpdatesDisabled` and an empty feed. Use the
 [Midas release procedure](MIDAS_RELEASE.md#release-procedure) for updates.
 
+## Chart colors
+
+The full window uses the same provider swatch in Overview, Limits and Monthly history.
+Use `midasFill` for data marks and `midasInk` for labels. A swatch also provides the
+second color for stacked bars. Increase Contrast and Differentiate Without Color use
+solid ink for these bars. The compact panel keeps its monochrome scale.
+
+In Monthly history, selecting a period highlights the axis label and keeps the other
+bars saturated. Wide breakdowns include proportional bars. The percentages remain
+visible at every width. Quarter labels include the year when there is room.
+
 ## Checking provider icons
 
 From the repository root on a Mac, generate previews with synthetic data.
@@ -279,7 +290,7 @@ ring and the 32 pt tile is for the detailed window.
 
 `MidasProviderIconContrastTests` changes the appearance of one hosted window from dark
 to light and back, then checks both increased-contrast appearances. It samples the
-rendered mark against its panel or tinted tile and requires at least 3:1 contrast in
+1× and 2× rendered marks against their panel or tinted tile and requires at least 3:1 contrast in
 a minimum area. Inspect the previews for clipped strokes and missing details too.
 A passing contrast check alone cannot establish that the right artwork was drawn.
 

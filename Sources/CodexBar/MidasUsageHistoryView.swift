@@ -113,7 +113,7 @@ struct MidasUsageHistoryView: View {
 struct MidasDailyChart: View {
     let model: MidasCostPresentation
     let showsCosts: Bool
-    @Environment(\.midasInk) private var midasInk
+    @Environment(\.midasFill) private var midasFill
     @State private var selection: Date?
 
     private var selectedDay: Binding<Date?> {
@@ -155,12 +155,12 @@ struct MidasDailyChart: View {
                 ForEach(self.model.days) { day in
                     if let value = self.chartValue(day) {
                         BarMark(x: .value("Day", day.date, unit: .day), y: .value(self.axisLabel, value))
-                            .foregroundStyle(self.midasInk.gradient)
+                            .foregroundStyle(self.midasFill.gradient)
                             .cornerRadius(3)
                             .opacity(self.selection == nil || day.date == self.selection ? 1 : 0.55)
                         if value == 0 {
                             PointMark(x: .value("Day", day.date, unit: .day), y: .value(self.axisLabel, 0))
-                                .symbolSize(18).foregroundStyle(self.midasInk).accessibilityHidden(true)
+                                .symbolSize(18).foregroundStyle(self.midasFill).accessibilityHidden(true)
                         }
                     }
                 }

@@ -11,6 +11,12 @@
 
 [Download Midas for Apple Silicon](https://github.com/enzo-prism/midas/releases/latest) · [Setup guide](docs/MIDAS_SETUP.md) · [Release history](docs/MIDAS_RELEASE.md)
 
+## Midas 0.58.2 — Brighter charts
+
+Open **Monthly history** (⌘3) and choose **Quarter** to compare provider usage.
+Each bar keeps its color as you change the selection. The highlighted date marks
+the period you’re reading. Wider windows also show a bar for each provider’s share.
+
 ## Midas 0.58.1 — Adaptive provider icons
 
 Provider icons follow your Mac’s appearance, even when you switch modes with the panel open.

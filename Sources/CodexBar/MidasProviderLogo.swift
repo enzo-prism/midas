@@ -126,6 +126,10 @@ enum MidasProviderLogoLoader {
         let destination = self.contentRect(sourceSize: source.size, canvasSize: size)
         return NSImage(size: bounds.size, flipped: false) { _ in
             source.draw(in: destination, from: .zero, operation: .sourceOver, fraction: 1)
+            // The small Augment brackets are subpixel strokes on non-Retina displays.
+            if name == "ProviderIcon-augment", size <= 18 {
+                source.draw(in: destination, from: .zero, operation: .sourceOver, fraction: 1)
+            }
             return true
         }
     }
@@ -169,15 +173,17 @@ struct MidasProviderTile: View {
         let scale: CGFloat = switch self.provider {
         case .cursor: 1
         case .perplexity: self.midasDetailed ? 0.90 : 1
+        case .openai, .azureopenai, .minimax, .manus, .augment, .bedrock, .abacus:
+            self.midasDetailed ? 0.84 : 1
         default: self.midasDetailed ? 0.72 : 0.95
         }
         MidasProviderLogo(provider: self.provider, size: self.size * scale)
             .frame(width: self.size, height: self.size)
             .background {
                 if self.midasDetailed {
-                    let tint = MidasChartStyle.color(self.provider)
+                    let tint = MidasChartStyle.fill(self.provider)
                     let shape = RoundedRectangle(cornerRadius: self.size * 0.31, style: .continuous)
-                    shape.fill(tint.opacity(0.12)).overlay(shape.strokeBorder(tint.opacity(0.21)))
+                    shape.fill(tint.opacity(0.10)).overlay(shape.strokeBorder(tint.opacity(0.21)))
                 }
             }
     }

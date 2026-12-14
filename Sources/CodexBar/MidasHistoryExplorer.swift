@@ -112,13 +112,14 @@ struct MidasHistoryExplorer: View {
         } label: {
             HStack(spacing: 6) {
                 if let id {
-                    Circle().fill(MidasChartStyle.color(id)).frame(width: 9, height: 9)
+                    Circle().fill(MidasChartStyle.fill(id)).frame(width: 9, height: 9)
                 }
                 Text(title).font(.callout.weight(selected ? .semibold : .regular))
+                    .foregroundStyle(selected ? tint : MidasTheme.text)
             }
             .padding(.horizontal, 9).frame(height: 26)
-            .background(selected ? tint.opacity(0.12) : Color.clear, in: Capsule())
-            .overlay(Capsule().strokeBorder(selected ? tint.opacity(0.6) : Color.clear))
+            .background(selected ? tint.opacity(0.09) : Color.clear, in: Capsule())
+            .overlay(Capsule().strokeBorder(selected ? tint.opacity(0.32) : Color.clear))
             .contentShape(Capsule())
         }
         .buttonStyle(MidasRowStyle(radius: 13, compact: true))

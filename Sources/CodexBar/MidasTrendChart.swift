@@ -54,6 +54,7 @@ struct MidasTrendChart: View {
     let costs: Bool
     let select: (Date) -> Void
     @State private var hover: Date?
+    @Environment(\.midasInk) private var ink
     @Environment(\.accessibilityReduceMotion) private var reducedMotion
     private typealias Style = MidasChartStyle
 
@@ -78,7 +79,7 @@ struct MidasTrendChart: View {
                     Text("Peak  " + Style.number(peak, costs: self.costs, compact: true))
                 }
             }
-            .font(.callout).foregroundStyle(.secondary)
+            .font(.callout).foregroundStyle(MidasTheme.secondaryText)
             HStack(alignment: .bottom, spacing: 3) {
                 ForEach(bars) { bar in
                     self.column(bar, peak: peak, period: period)
@@ -110,7 +111,7 @@ struct MidasTrendChart: View {
         HStack(spacing: 14) {
             ForEach(self.report.providers, id: \.self) { provider in
                 HStack(spacing: 5) {
-                    Circle().fill(Style.color(provider)).frame(width: 8, height: 8)
+                    Circle().fill(Style.fill(provider)).frame(width: 9, height: 9)
                     Text(Style.name(provider)).font(.caption).foregroundStyle(MidasTheme.secondaryText)
                 }
             }
@@ -118,7 +119,8 @@ struct MidasTrendChart: View {
     }
 
     private func column(_ bar: MidasInsights.Bucket, peak: Double, period: MidasInsights.Period) -> some View {
-        let active = bar.id == self.selected || bar.id == self.hover || self.period == .lifetime
+        let selected = bar.id == self.selected && self.period != .lifetime
+        let active = selected || bar.id == self.hover
         let title = period.label(bar.id)
         let amount = bar.total.value(self.costs)
         let label = Style.number(amount, costs: self.costs)
@@ -138,7 +140,6 @@ struct MidasTrendChart: View {
                             costs: self.costs,
                             peak: peak,
                             height: 130)
-                            .opacity(active ? 1 : 0.82)
                     } else if amount != nil {
                         Capsule().fill(.secondary).frame(height: 2)
                     } else {
@@ -147,10 +148,15 @@ struct MidasTrendChart: View {
                 }
                 .frame(height: 130)
                 .padding(.horizontal, 3)
-                Text(self.axisLabel(bar.id, period: period))
-                    .font(.caption.weight(active ? .bold : .regular))
-                    .foregroundStyle(active ? Color.primary : .secondary)
-                    .lineLimit(1).minimumScaleFactor(0.72)
+                ViewThatFits(in: .horizontal) {
+                    if period == .quarter { Text(title).fixedSize() }
+                    Text(self.axisLabel(bar.id, period: period))
+                }
+                .font(.caption.weight(active ? .bold : .medium))
+                .foregroundStyle(active ? self.ink : MidasTheme.secondaryText)
+                .lineLimit(1).minimumScaleFactor(0.72)
+                .padding(.horizontal, 4).frame(height: 19)
+                .background(selected ? self.ink.opacity(0.10) : Color.clear, in: Capsule())
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
@@ -200,8 +206,11 @@ struct MidasProviderStack: View {
             ForEach(self.providers.reversed(), id: \.self) { provider in
                 if let value = self.bucket.parts[provider]?.value(self.costs), value > 0, self.peak > 0 {
                     let length = min(self.height, self.height * value / self.peak)
+                    let swatch = MidasChartStyle.swatch(provider)
+                    // Keep small initials legible and consistent stack heights in every mode.
+                    let solid = self.contrast == .increased || self.differentiate
                     Rectangle()
-                        .fill(MidasChartStyle.color(provider))
+                        .fill(solid ? AnyShapeStyle(swatch.ink) : AnyShapeStyle(swatch.gradient))
                         .overlay(alignment: .bottom) {
                             if length > 2, self.providers.count > 1 {
                                 MidasTheme.surface.frame(height: self.contrast == .increased ? 1.5 : 0.75)

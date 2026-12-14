@@ -1,5 +1,13 @@
 # Changelog
 
+## Midas 0.58.2 — December 14, 2026
+
+- Brighter provider colors carry through charts, legends, limits and history.
+  Earlier periods stay saturated, and the selected period has a highlighted label.
+- Wide history tables show each provider’s share as a bar beside its figures.
+  Quarter labels include the year when space allows.
+- Fine provider icons are easier to see on standard-resolution displays.
+
 ## Midas 0.58.1 — December 13, 2026
 
 - Fixed provider icons that faded into the background in light or dark mode,
