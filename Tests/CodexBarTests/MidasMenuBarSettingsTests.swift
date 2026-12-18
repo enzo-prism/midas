@@ -7,6 +7,16 @@ import Testing
 @Suite(.serialized)
 @MainActor
 struct MidasMenuBarSettingsTests {
+    @Test @MainActor func constellationPersistsButPresentationModeIsTemporary() throws {
+        let (settings, defaults, suite) = try self.makeSettings()
+        defer { defaults.removePersistentDomain(forName: TestUserDefaults.domain(suite)) }
+        settings.midasConstellation = [.claude, .codex, .codex, .meta, .cursor]
+        settings.midasPanelPrivacy = true
+        let reopened = self.store(defaults: defaults, suite: suite)
+        #expect(reopened.midasConstellation == [.claude, .codex, .meta])
+        #expect(!reopened.midasMenuPrivacy)
+    }
+
     @Test func defaultsChooseLedgerWithoutChangingLegacyPreferences() throws {
         let (settings, defaults, suite) = try self.makeSettings()
         defer { defaults.removePersistentDomain(forName: TestUserDefaults.domain(suite)) }

@@ -130,6 +130,16 @@ enum CodexAccountMenuProjectionRevalidationResult: Equatable {
 @MainActor
 @Observable
 final class SettingsStore {
+    /// Explicit, session-only mask. Never mutates the saved privacy preferences.
+    var midasPanelPrivacy = false
+    var midasExpandedMeters = false {
+        didSet { self.userDefaults.set(self.midasExpandedMeters, forKey: "midasExpandedMeters") }
+    }
+
+    var midasMenuPrivacy: Bool {
+        self.midasPanelPrivacy && self.midasMenuBarMode != .legacy
+    }
+
     static let sharedDefaults = AppGroupSupport.sharedDefaults()
     static let mergedOverviewProviderLimit = 3
     static let productionCodexAccountReconciliationSnapshotCacheInterval: TimeInterval = 2
@@ -264,6 +274,7 @@ final class SettingsStore {
         self.selectedMenuProviderRawStorage = defaultsState.selectedMenuProviderRaw
         self.updateProviderState(config: config)
         self.configLoading = false
+        self.midasExpandedMeters = userDefaults.bool(forKey: "midasExpandedMeters")
         CodexBarLog.setFileLoggingEnabled(self.debugFileLoggingEnabled)
         userDefaults.removeObject(forKey: "showCodexUsage")
         userDefaults.removeObject(forKey: "showClaudeUsage")
@@ -477,6 +488,8 @@ extension SettingsStore {
             openAIWebBatterySaverEnabled: openAIWebBatterySaverEnabled,
             providerStorageFootprintsEnabled: providerStorageFootprintsEnabled,
             jetbrainsIDEBasePath: jetbrainsIDEBasePath,
+            midasConstellation: (userDefaults.stringArray(forKey: "midasConstellation") ?? [])
+                .compactMap(UsageProvider.init(rawValue:)),
             midasMenuBarMode: Self.loadMidasMenuBarMode(
                 userDefaults: userDefaults,
                 isMidasApp: Bundle.main.object(forInfoDictionaryKey: "MidasAirEnabled") as? Bool == true),

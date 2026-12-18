@@ -283,6 +283,77 @@ struct MidasMenuBarPresentationTests {
         #expect(model.tooltip.contains("Token spend hidden"))
     }
 
+    @Test func crownIsCompactAndKeepsWarningAccessible() {
+        let model = self.model(.crown, items: [self.item(.codex, remaining: 0, amount: 19)])
+        #expect(model.title.isEmpty)
+        #expect(model.crownOnly)
+        #expect(model.width <= 38)
+        #expect(model.attention)
+        #expect(model.accessibilityLabel.contains("0 percent remaining"))
+    }
+
+    @Test func privacyNeverReusesIdentifyingDescriptions() {
+        let model = self.model(.orbit, items: [self.item(.codex, remaining: 73, amount: 543.21)])
+        let masked = MidasMenuPrivacy.description(model)
+        #expect(masked.contains("73 percent remaining"))
+        #expect(!masked.contains("543"))
+        #expect(!masked.contains("Codex"))
+        #expect(!masked.contains("$"))
+    }
+
+    @Test func widthDoesNotJitterWhenDigitsOrWarningsChange() {
+        var widths = MidasReadingWidth()
+        #expect(widths.update(mode: .orbit, required: 75) == 75)
+        #expect(widths.update(mode: .orbit, required: 68) == 75)
+        #expect(widths.update(mode: .orbit, required: 80) == 80)
+        #expect(widths.update(mode: .crown, required: 36) == 36)
+    }
+
+    @Test func freshnessSchedulesTheNextBoundaryInsteadOfPolling() {
+        let item = self.item(.codex, remaining: 58, amount: 12, age: 815)
+        let delay = MidasReadingWidth.nextUpdate([item], now: self.now, calendar: .current)
+        #expect(delay >= 85 && delay < 86)
+        #expect(MidasReadingWidth.nextUpdate([], now: self.now, calendar: .current) > 60)
+    }
+
+    @Test func detailTargetsKeepAccountAndWindowSeparate() {
+        let work = MidasPanelTarget.limit(.init(provider: .codex, account: "work", window: "session"))
+        let personal = MidasPanelTarget.limit(.init(provider: .codex, account: "personal", window: "session"))
+        let weekly = MidasPanelTarget.limit(.init(provider: .codex, account: "work", window: "weekly"))
+        #expect(Set([work, personal, weekly]).count == 3)
+        #expect(work.provider(favorite: .claude) == .codex)
+        #expect(MidasPanelTarget.pinned.provider(favorite: .claude) == .claude)
+    }
+
+    @Test func pinnedConstellationDoesNotSubstituteUnselectedAccounts() {
+        let model = MidasMenuBarPresentation(
+            mode: .constellation,
+            presentations: [self.item(.codex, remaining: 53), self.item(.meta), self.item(.cursor)],
+            focusProvider: .codex,
+            refreshingProviders: [],
+            hideSpend: false,
+            now: self.now,
+            constellation: [.meta, .gemini, .codex])
+        #expect(model.title == "M —  C 53%")
+        #expect(!model.title.contains("GB"))
+    }
+
+    @Test func ledgerChangeRequiresCompleteCoverage() {
+        func reading(_ items: [MidasProviderPresentation]) -> String {
+            MidasMenuBarPresentation(
+                mode: .ledger,
+                presentations: items,
+                focusProvider: .codex,
+                refreshingProviders: [],
+                hideSpend: false,
+                now: self.now,
+                monthlyChange: 0.25).title
+        }
+        let item = self.item(.codex, remaining: 72, amount: 10)
+        #expect(reading([item]).contains("25%"))
+        #expect(!reading([item, self.item(.meta)]).contains("%"))
+    }
+
     private func model(
         _ mode: MidasMenuBarMode,
         items: [MidasProviderPresentation],

@@ -4,35 +4,18 @@ September 4, 2026. Original design study with fictional values, followed by nati
 
 ## Implementation status
 
-Orbit is now the default for new Midas installs and migrates existing Ledger users once. Its
-content-sized status item puts the all-provider token-spend total before one favorite provider’s
-logo and an 18-point capacity ring. The panel’s provider dropdown selects the favorite and switches to Orbit; Settings → Display →
-Orbit provider offers the same selection.
-The ring stays static during refresh; a separate satellite communicates activity. Unknown capacity
-uses a dashed neutral track, while exhausted capacity is an empty solid track. Every provider uses its canonical all-models weekly
-remaining allowance when available. Grok Bot uses its total monthly allowance. Session limits,
-model-specific limits and individual Grok Bot pools never drive Orbit or its low-capacity warning. If no
-usable allowance is reported, the ring stays unknown rather than substituting another quota.
-Provider errors and service incidents remain visible. Meta’s observed usage windows do not
-drive the Orbit ring. The status item uses a small template mark. The panel and full window use original app icons for Codex, Claude, Grok Bot, Muse,
-OpenAI and Antigravity, with a separate small Antigravity mark. Neutral panel meters
-keep attention on low capacity. See [provider icon checks](MIDAS_AIR.md#checking-provider-icons).
+The [0.60.0 menu bar](MIDAS_SETUP.md#using-the-menu-bar) ships the pinned account
+and next-reset design. Orbit tracks a canonical provider allowance. The
+labeled share strip represents estimated value. The account picker and
+per-provider pins do not switch authentication. Codex and Claude use their
+weekly allowance, Grok Bot uses the total monthly allowance and observed
+Meta activity stays out of Orbit. Unknown and exhausted use separate tracks.
 
-Ledger, Focus, and Constellation remain available, with Legacy
-preserving prior icon settings. The native renderer measures the 13-point reading at its displayed font size
-and adds only the mark, indicator, gaps, and edge insets. A passive drawing view uses monospaced digits.
-Constellation uses compact
-separate readings rather than subpixel quota tracks. Mixed currencies display a currency count;
-the tooltip retains separate totals. Hidden spend is masked and excluded from accessibility text.
-
-Active initial/manual refreshes animate a separate glyph for at most 30 seconds; background
-refreshes with cached data stay static. Changed readings fade over 180 ms. Reduce Motion stops
-both effects. Attention and last-known/partial coverage use static badges. Data older than 15
-minutes is last-known; a once-per-minute freshness task updates that state. Low-quota thresholds
-are currently 10% without the hysteresis proposed below. Startup animation does not add the
-optional 400 ms delay. Reset Horizon remains a research direction. Orbit warnings and freshness
-are scoped to the favorite. Orbit’s hover tooltip contains only 30-day token counts and coverage;
-detailed spend and refresh status remain in the panel and accessibility description.
+Crown, Focus, Ledger and Constellation have native size previews alongside Orbit.
+The original alternatives and split-provider preferences remain available.
+The status item uses template artwork and the panel uses app icons. Hover
+brackets, a short pin sparkle and a confirmed refill respond to interaction.
+The quiet state is static. See [Midas Air](MIDAS_AIR.md) for implementation details.
 
 The following sections preserve the original design rationale; implementation details above
 take precedence where they differ. See [Midas Air](MIDAS_AIR.md) for operating instructions.

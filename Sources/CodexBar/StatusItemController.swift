@@ -96,6 +96,7 @@ final class StatusItemController: NSObject, NSMenuDelegate, StatusItemControllin
 
     var midasAirCoordinator: MidasAirCoordinator?
     var midasMenuBarView: MidasMenuBarView?
+    var midasReadingWidth = MidasReadingWidth()
     var midasMenuBarFreshnessTask: Task<Void, Never>?
     var observesMidasAccessibility = false
 

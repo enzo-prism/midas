@@ -523,6 +523,16 @@ extension SettingsStore {
         }
     }
 
+    var midasConstellation: [UsageProvider] {
+        get { self.defaultsState.midasConstellation }
+        set {
+            var seen = Set<UsageProvider>()
+            let choices = Array(newValue.filter { seen.insert($0).inserted }.prefix(3))
+            self.defaultsState.midasConstellation = choices
+            self.userDefaults.set(choices.map(\.rawValue), forKey: "midasConstellation")
+        }
+    }
+
     var midasMenuBarMode: MidasMenuBarMode {
         get { self.defaultsState.midasMenuBarMode }
         set {

@@ -64,12 +64,18 @@ extension StatusItemController {
         self.menuBarCountdownRefreshTask?.cancel()
         self.menuBarCountdownRefreshTask = nil
         let providers = self.store.midasProvidersForUsageDisplay()
+        let mode = self.settings.midasMenuBarMode
+        let masked = self.settings.midasMenuPrivacy
         let presentations = providers.map { provider in
-            MidasMenuBarAccountSelection.project(
-                providerPresentation: self.midasProviderPresentation(for: provider),
+            let base = self.midasProviderPresentation(for: provider)
+            if mode == .orbit || mode == .focus, provider != self.settings.midasMenuBarFocusProvider {
+                return base
+            }
+            return MidasMenuBarAccountSelection.project(
+                providerPresentation: base,
                 accounts: self.midasAccountPresentations(for: provider, includeAll: true),
                 selectedAccountID: self.settings.midasMenuBarAccountID(for: provider),
-                hidePersonalInfo: self.settings.hidePersonalInfo)
+                hidePersonalInfo: self.settings.hidePersonalInfo || masked)
         }
         let inFlight = self.store.refreshingProviders.union(self.store.tokenRefreshInFlight)
         // Background work preserves the cached display. Only real initial/manual work moves.
@@ -84,7 +90,7 @@ extension StatusItemController {
             return (provider, "\(name) service status: \(status.indicator.label)")
         })
         let change: Double? = {
-            guard self.settings.midasMenuBarMode == .compact,
+            guard mode == .compact || mode == .ledger,
                   MidasSpendPeriod(selection: self.settings.midasSpendPeriodSelection) == .currentMonth,
                   let report = self.store.analytics.report else { return nil }
             let start = MidasInsights.Period.month.start(report.today)
@@ -101,15 +107,18 @@ extension StatusItemController {
             totalProviders: Set(self.store.midasProvidersForTotalDisplay()),
             focusProvider: self.settings.midasMenuBarFocusProvider,
             refreshingProviders: visibleActivity,
-            hideSpend: self.settings.midasMenuBarHideSpend,
+            hideSpend: self.settings.midasMenuBarHideSpend || masked,
             incidentDescriptions: providers.compactMap { incidents[$0] },
             incidentDescriptionsByProvider: incidents,
             spendStatusDescriptions: providers.compactMap { provider in
                 guard self.store.tokenErrors[provider] != nil else { return nil }
                 let name = ProviderDefaults.metadata[provider]?.displayName ?? provider.rawValue
                 return "\(name) token spend: refresh failed; any displayed value is last known"
-            }, monthlyChange: change)
-        self.statusItem.length = presentation.width
+            },
+            monthlyChange: change,
+            constellation: self.settings.midasConstellation)
+        let width = self.midasReadingWidth.update(mode: mode, required: presentation.width)
+        if self.statusItem.length != width { self.statusItem.length = width }
         button.image = nil
         button.title = ""
         let view: MidasMenuBarView
@@ -122,34 +131,26 @@ extension StatusItemController {
             button.addSubview(view)
             self.midasMenuBarView = view
         }
-        view.frame = NSRect(x: 0, y: 0, width: presentation.width, height: button.bounds.height)
+        view.frame = NSRect(x: 0, y: 0, width: width, height: button.bounds.height)
         view.update(
             presentation: presentation,
             reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
-        if self.settings.midasMenuBarMode == .orbit {
+        let description = masked ? MidasMenuPrivacy.description(presentation) : presentation.accessibilityLabel
+        var tooltip = masked ? description : presentation.tooltip
+        if mode == .orbit, !masked {
             let tokens = Dictionary(uniqueKeysWithValues: providers.compactMap { provider in
-                let snapshot = self.store.displayTokenSnapshot(for: provider)
-                return snapshot.map { (provider, $0) }
+                self.store.displayTokenSnapshot(for: provider).map { (provider, $0) }
             })
-            button.toolTip = MidasTokenTooltip.text(
+            tooltip += "\n\nRecorded tokens · " + MidasTokenTooltip.text(
                 favorite: self.settings.midasMenuBarFocusProvider, providers: providers, snapshots: tokens)
-            if let focused = presentations.first(where: { $0.provider == self.settings.midasMenuBarFocusProvider }) {
-                let quota = presentation.orbitRemainingPercent.map {
-                    "\($0.formatted())% remaining, \(focused.orbitQuota?.title ?? "Quota")"
-                }
-                    ?? "Quota unavailable"
-                button.toolTip = [button.toolTip, "\(focused.name): \(quota)"].compactMap(\.self)
-                    .joined(separator: "\n")
-            }
-        } else {
-            button.toolTip = presentation.tooltip
         }
-        button.setAccessibilityTitle(presentation.accessibilityLabel)
-        button.setAccessibilityLabel(presentation.accessibilityLabel)
-        self.startMidasFreshnessUpdatesIfNeeded()
+        button.toolTip = tooltip
+        button.setAccessibilityTitle(description)
+        button.setAccessibilityLabel(description)
+        self.startMidasFreshnessUpdatesIfNeeded(presentations)
     }
 
-    private func startMidasFreshnessUpdatesIfNeeded() {
+    private func startMidasFreshnessUpdatesIfNeeded(_ items: [MidasProviderPresentation]) {
         if !self.observesMidasAccessibility {
             NSWorkspace.shared.notificationCenter.addObserver(
                 self,
@@ -158,13 +159,12 @@ extension StatusItemController {
                 object: nil)
             self.observesMidasAccessibility = true
         }
-        guard self.midasMenuBarFreshnessTask == nil else { return }
+        self.midasMenuBarFreshnessTask?.cancel()
+        let delay = MidasReadingWidth.nextUpdate(items, now: Date(), calendar: .current)
         self.midasMenuBarFreshnessTask = Task { @MainActor [weak self] in
-            while !Task.isCancelled {
-                do { try await Task.sleep(for: .seconds(60)) } catch { return }
-                guard let self, self.usesMidasMenuBar, !self.hasPreparedForAppShutdown else { return }
-                self.updateMidasMenuBar()
-            }
+            do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+            guard let self, self.usesMidasMenuBar, !self.hasPreparedForAppShutdown else { return }
+            self.updateMidasMenuBar()
         }
     }
 
@@ -183,6 +183,7 @@ extension StatusItemController {
                 self, name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
             self.observesMidasAccessibility = false
         }
+        self.midasReadingWidth = MidasReadingWidth()
         self.statusItem.length = NSStatusItem.variableLength
         self.statusItem.button?.toolTip = "Midas"
         self.statusItem.button?.setAccessibilityTitle("Midas")

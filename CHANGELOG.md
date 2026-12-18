@@ -1,5 +1,16 @@
 # Changelog
 
+## Midas 0.60.0 — December 18, 2026
+
+- Follow the pinned account from the menu bar into a gold segmented meter. See
+  the next reset and a separate breakdown of estimated value.
+- Inspect the exact account and limit you clicked. Pin its weekly or monthly
+  allowance without changing your sign-in. Return with ⌘[.
+- Try Crown for a minimal menu bar or choose up to three providers for
+  Constellation. Preview styles at actual size in Settings → Display.
+- Keep the panel open, temporarily mask names and amounts, retry stale readings
+  and use the arrow keys and Return to inspect rows.
+
 ## Midas 0.59.0 — December 17, 2026
 
 - Follow a provider across the sidebar, daily chart, next reset and quota cards.

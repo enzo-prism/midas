@@ -57,6 +57,7 @@ struct MidasRemainingBar: View {
     @State private var previous = 0.0
     let percent: Double
     var warningWhenLow = true
+    var pinned = false
     var reading: MidasMeterReading?
 
     var body: some View {
@@ -65,8 +66,9 @@ struct MidasRemainingBar: View {
         let fraction = self.percent.isFinite ? min(100, max(0, self.percent)) / 100 : 0
         let stale = self.reading?.stale == true
         let low = self.warningWhenLow && self.percent <= 10
-        let ink = stale ? MidasTheme.secondaryText : low ? MidasTheme.warning : self.midasFill
-        let height: CGFloat = self.detailed ? 7 : self.contrast == .increased ? 6 : 4
+        let ink = stale ? MidasTheme.secondaryText : low ? MidasTheme
+            .warning : (self.pinned ? MidasTheme.gold : self.midasFill)
+        let height: CGFloat = self.detailed || self.pinned ? 7 : self.contrast == .increased ? 6 : 4
         Group {
             if self.reduceMotion || stale {
                 Self.meter(fraction, ink: ink, contrast: highContrast, stale: stale)
@@ -89,7 +91,7 @@ struct MidasRemainingBar: View {
         }
         .frame(height: height)
         .mask {
-            if self.detailed {
+            if self.detailed || self.pinned {
                 Canvas { context, size in
                     let n = max(1, min(40, Int((size.width / 9).rounded())))
                     let step = size.width / CGFloat(n)

@@ -12,6 +12,8 @@ final class MidasMenuBarView: NSView {
         let badge: CGRect
     }
 
+    private var cachedMark: (UsageProvider, CGColor, CGImage)?
+    private let hoverLayer = CALayer()
     private let markLayer = CAShapeLayer()
     private let titleLayer = CATextLayer()
     private let badgeLayer = CALayer()
@@ -30,6 +32,9 @@ final class MidasMenuBarView: NSView {
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         self.wantsLayer = true
+        self.layer?.addSublayer(self.hoverLayer)
+        self.hoverLayer.cornerRadius = 5
+        self.hoverLayer.opacity = 0
         self.layer?.addSublayer(self.markLayer)
         self.layer?.addSublayer(self.titleLayer)
         self.layer?.addSublayer(self.badgeLayer)
@@ -95,20 +100,29 @@ final class MidasMenuBarView: NSView {
             self.refreshAnimationAttempted = false
         }
         if !presentation.isRefreshing { self.refreshAnimationAttempted = false }
+        if self.presentation?.orbitProvider != presentation.orbitProvider,
+           !reduceMotion, self.window != nil, presentation.orbitProvider != nil
+        {
+            let fade = CATransition()
+            fade.duration = 0.16
+            fade.type = .fade
+            self.orbitLogo.add(fade, forKey: "provider")
+        }
+        if reduceMotion { self.orbitLogo.removeAllAnimations() }
         self.presentation = presentation
         self.reduceMotion = reduceMotion
         if reduceMotion || presentation.orbitProvider != nil || presentation.attention {
             self.markLayer.removeAllAnimations()
         }
         self.refreshAppearance()
-        if readingChanged, !reduceMotion, self.window != nil {
+        if readingChanged, !reduceMotion, self.window != nil, !presentation.title.contains("••••") {
             self.readingTransitionCount += 1
             let fade = CATransition()
             fade.type = .fade
             fade.duration = 0.18
             self.titleLayer.add(fade, forKey: "readingFade")
         }
-        if reduceMotion { self.titleLayer.removeAllAnimations() }
+        if reduceMotion || presentation.title.contains("••••") { self.titleLayer.removeAllAnimations() }
         self.updateRefreshAnimation()
     }
 
@@ -125,12 +139,16 @@ final class MidasMenuBarView: NSView {
             self.markLayer.isHidden = presentation.orbitProvider != nil
             self.badgeLayer.isHidden = presentation.orbitProvider != nil
             self.orbitLayer.isHidden = presentation.orbitProvider == nil
+            self.hoverLayer.backgroundColor = color.withAlphaComponent(0.11).cgColor
             self.markLayer.fillColor = color.cgColor
+            self.markLayer.contents = presentation.focusMark.flatMap { self.template($0, color: color) }
             self.titleLayer.alignmentMode = .left
             self.titleLayer.font = font as CTFont
             self.titleLayer.fontSize = font.pointSize
             self.titleLayer.foregroundColor = color.cgColor
-            self.titleLayer.string = presentation.title
+            self.titleLayer.string = self.markLayer.contents == nil ? presentation.title :
+                String(presentation.title.split(separator: " ", maxSplits: 1).last ?? "")
+            if presentation.orbitProvider != nil { self.titleLayer.alignmentMode = .right }
             self.titleLayer.opacity = presentation.orbitProvider == nil && presentation
                 .isStale && !highlighted ? 0.7 : 1
             self.badgeLayer.contents = self.badgeImage(presentation: presentation, color: color)
@@ -145,8 +163,10 @@ final class MidasMenuBarView: NSView {
         let geometry = Self.geometry(in: self.bounds, orbit: self.presentation?.orbitProvider != nil)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        self.hoverLayer.frame = self.bounds.insetBy(dx: 1, dy: 1)
         self.markLayer.frame = geometry.mark
-        self.markLayer.path = Self.markPath()
+        self.markLayer.path = self.markLayer.contents == nil ?
+            (self.presentation?.crownOnly == true ? Self.crownPath() : Self.markPath()) : nil
         self.titleLayer.frame = geometry.title
         self.badgeLayer.frame = geometry.badge
         self.orbitLayer.frame = geometry.mark
@@ -195,8 +215,22 @@ final class MidasMenuBarView: NSView {
 
     override func mouseEntered(with event: NSEvent) {
         super.mouseEntered(with: event)
+        self.highlight(true)
         guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
         self.glint()
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        self.highlight(false)
+    }
+
+    private func highlight(_ active: Bool) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(self.reduceMotion)
+        CATransaction.setAnimationDuration(0.12)
+        self.hoverLayer.opacity = active ? 1 : 0
+        CATransaction.commit()
     }
 
     /// Rock the star once without changing the native status button or its hit testing.
@@ -271,7 +305,12 @@ final class MidasMenuBarView: NSView {
             ? CGPath(rect: CGRect(x: 0, y: 0, width: 3, height: 3), transform: nil)
             : CGPath(ellipseIn: CGRect(x: 0, y: 0, width: 3, height: 3), transform: nil)
         self.orbitDot.fillColor = tint.cgColor
-        self.orbitDot.isHidden = !presentation.attention && !presentation.isRefreshing
+        self.orbitDot.isHidden = !presentation.attention && !presentation.isRefreshing && !presentation.isPartial
+        self.orbitLogo.contents = self.template(provider, color: color)
+    }
+
+    private func template(_ provider: UsageProvider, color: NSColor) -> CGImage? {
+        if let cachedMark, cachedMark.0 == provider, cachedMark.1 == color.cgColor { return cachedMark.2 }
         if let source = MidasProviderLogoLoader.image(for: provider, size: 26, dark: false, role: .menuBar) {
             let image = NSImage(size: NSSize(width: 22, height: 22))
             image.lockFocus()
@@ -279,10 +318,12 @@ final class MidasMenuBarView: NSView {
             color.setFill()
             NSRect(x: 0, y: 0, width: 22, height: 22).fill(using: .sourceIn)
             image.unlockFocus()
-            self.orbitLogo.contents = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
-        } else {
-            self.orbitLogo.contents = nil
+            if let result = image.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+                self.cachedMark = (provider, color.cgColor, result)
+                return result
+            }
         }
+        return nil
     }
 
     private func badgeImage(presentation: MidasMenuBarPresentation, color: NSColor) -> CGImage? {
@@ -325,6 +366,16 @@ final class MidasMenuBarView: NSView {
         path.addCurve(to: CGPoint(x: 0, y: 8), control1: CGPoint(x: 6.6, y: 10.1), control2: CGPoint(x: 5.9, y: 9.4))
         path.addCurve(to: CGPoint(x: 8, y: 0), control1: CGPoint(x: 5.9, y: 6.6), control2: CGPoint(x: 6.6, y: 5.9))
         path.closeSubpath()
+        return path
+    }
+
+    private static func crownPath() -> CGPath {
+        let path = CGMutablePath()
+        for (y, line) in MidasPixelCrown.pixels.reversed().enumerated() {
+            for (x, cell) in line.enumerated() where cell == "1" {
+                path.addRect(CGRect(x: (x * 16) / 9, y: 1 + y * 2, width: ((x + 1) * 16) / 9 - (x * 16) / 9, height: 2))
+            }
+        }
         return path
     }
 }

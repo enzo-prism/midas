@@ -17,8 +17,8 @@ for sign-in, cloud coverage, pricing, iCloud privacy, and missing-data behavior.
 account coordinators and finishes without blocking on provider refreshes.
 
 The primary display shows **Estimated API value** and recorded tokens for the
-selected period. Click the information button beside the estimate to review coverage.
-**Partial** indicates that some usage could not be priced or included.
+selected period. Click Coverage or Partial history beside the estimate to review coverage.
+**Partial history** indicates that some usage could not be priced or included.
 `MidasSpendPeriod` selects actual daily history for calendar or rolling periods;
 `MidasSpendPeriodControl` uses a native `Menu` and `Picker` for date choices. Estimate coverage
 and usage-scope/sync details open as pages inside the same panel, with a Back action. Never add
@@ -29,11 +29,12 @@ blended pricing, and `MidasCalibrationExchange` shares optional derived samples.
 
 ## Everyday surfaces
 
-- **Overview:** a 360-point panel with content-dependent height, capped at 540 points and the
-  available screen height. The total and actions stay fixed while provider rows scroll. Every
-  provider keeps its spend visible beside its name; a two-column quota grid retains independent
-  limits, percentages left, and reset times. The footer opens spend history and usage-scope/sync
-  details. Refresh, Settings, and More actions share one compact navigation capsule.
+- **Overview** uses a 360-point panel capped at 540 points. The header and
+  footer stay fixed. The scroll area prioritizes the estimate, pinned quota and
+  next reset. Short screens omit the secondary share strip and token count.
+  Choose **Show all provider meters** from More for the complete quota grids.
+  Refresh, Keep open and More share one navigation capsule.
+  [Keyboard controls and privacy](MIDAS_SETUP.md#using-the-menu-bar)
 - **Provider detail:** prominent token spend (API rates), recognizable logos, explicit periods and remaining capacity, reset
   information, and separate session constraints. Codex uses weekly remaining as its quota hero;
   missing weekly data does not turn into a session metric. Claude pins its
@@ -154,25 +155,19 @@ do not provide a canonical weekly allowance. A disabled or missing
 favorite retains its identity with unknown capacity; it never silently switches to another provider.
 An empty solid ring means exhausted capacity, while a dashed ring means unknown capacity.
 
-Existing Ledger users move to Orbit once. Other explicit modes and the selected provider remain
-unchanged; choosing Ledger again is respected. **Ledger** remains available. **Focus** pins one
-provider’s quota (Codex and Claude use total weekly remaining). **Constellation** shows up to three separate
-readings, prioritizing enabled Codex, Grok Bot, and Meta, then other enabled providers. All modes
-retain one content-sized native status item. Text uses 13-point monospaced digits; equal-length
-numeric updates and status changes preserve width, while shorter readings reclaim space. Settings → Display offers these modes, focus-provider
-selection, menu-bar spend privacy, and **Legacy**, which restores saved original icon preferences.
+Existing explicit choices survive the one-time Orbit migration. Crown shows a
+pixel mark. Focus shows the chosen provider’s mark and reading. Ledger adds a
+matched change for a comparable current month. Constellation defaults to Codex,
+Grok Bot and Meta followed by other enabled providers. An explicit selection
+keeps up to three providers in selection order. Style changes reset the reserved
+width. A smaller reading within a style keeps its place.
 
-Cached background refreshes stay still. Active initial/manual requests can animate a separate
-refresh glyph for up to 30 seconds, while changed readings fade for 180 ms. Reduce Motion removes
-both effects. Static indicators disclose low quota, service incidents, last-known data, and partial
-estimate coverage. Freshness is checked once per minute without an idle animation loop.
-
-Left-click opens the overview for Orbit/Ledger/Constellation or the pinned provider for Focus.
-Option-click opens Usage directly; right-click retains provider actions. The tooltip and accessible
-name retain detailed provider readings in non-Orbit modes. Orbit’s hover tooltip shows only
-past-30-day token counts and coverage; its accessibility description retains detailed status.
-Spend privacy
-also removes dollar amounts from those descriptions; the opened panel still shows spend.
+Cached background refreshes stay still. Active initial or manual requests can
+animate a separate refresh glyph for up to 30 seconds. Readings fade for 180 ms.
+Reduce Motion removes both effects. The status item wakes at the next known
+freshness, reset or date boundary. The open list updates at minute boundaries.
+The native panel uses the complete limit identity for drill-down and Back.
+It keeps signed-in accounts and aggregate estimates independent from monitoring.
 
 See [the design research](MIDAS_MENU_BAR_DESIGN.md) for the original alternatives and implementation
 notes. Orbit is now implemented; Reset Horizon remains an exploration.
@@ -374,7 +369,7 @@ This is local-history coverage, not an account-wide billing export. Older sessio
 
 **More actions → Menu-bar provider** lists each connected account for providers with multiple
 accounts. Choosing an account changes only the circle's display identity. The selection is
-persisted per provider; **Current account** follows the provider's active identity. Provider-owned
+persisted per provider; **Follow current account** follows the provider's active identity. Provider-owned
 snapshots supply the quota and freshness, while aggregate spend keeps its existing scope.
 Missing selected identities stay unavailable. A surviving single pinned account continues polling.
 Codex prefers explicit weekly windows and supports an explicit 30-day allowance when no weekly

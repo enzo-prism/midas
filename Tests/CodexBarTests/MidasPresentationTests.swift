@@ -206,13 +206,7 @@ struct MidasPresentationTests {
         }
     }
 
-    /// Complete surfaces use isolated settings and a store whose background work is explicitly disabled.
-    @Test @MainActor func exportCompleteSurfacesWhenRequested() throws {
-        guard let output = ProcessInfo.processInfo.environment["MIDAS_PREVIEW_OUTPUT"] else { return }
-        try FileManager.default.createDirectory(atPath: output, withIntermediateDirectories: true)
-        let suite = "MidasSurfacePreview-\(UUID().uuidString)"
-        let defaults = try #require(TestUserDefaults.suite(suite))
-        defer { defaults.removePersistentDomain(forName: TestUserDefaults.domain(suite)) }
+    @MainActor private func previewSettings(defaults: UserDefaults, suite: String) -> SettingsStore {
         let settings = SettingsStore(
             userDefaults: defaults,
             configStore: testConfigStore(suiteName: suite),
@@ -226,6 +220,18 @@ struct MidasPresentationTests {
         settings.statusChecksEnabled = false
         settings.costUsageEnabled = false
         settings.midasSpendPeriodSelection = "rolling30Days"
+        settings.midasMenuBarMode = .orbit
+        return settings
+    }
+
+    /// Complete surfaces use isolated settings and a store whose background work is explicitly disabled.
+    @Test @MainActor func exportCompleteSurfacesWhenRequested() throws {
+        guard let output = ProcessInfo.processInfo.environment["MIDAS_PREVIEW_OUTPUT"] else { return }
+        try FileManager.default.createDirectory(atPath: output, withIntermediateDirectories: true)
+        let suite = "MidasSurfacePreview-\(UUID().uuidString)"
+        let defaults = try #require(TestUserDefaults.suite(suite))
+        defer { defaults.removePersistentDomain(forName: TestUserDefaults.domain(suite)) }
+        let settings = self.previewSettings(defaults: defaults, suite: suite)
         let providers: [UsageProvider] = [.codex, .claude, .cursor, .meta]
         settings.mergedOverviewSelectedProviders = providers
         let store = UsageStore(
@@ -249,7 +255,8 @@ struct MidasPresentationTests {
                 openUsage: { _ in },
                 legacyMenu: {},
                 quit: {},
-                accountPresentations: { $0 == .codex ? accounts : [] })
+                accountPresentations: { $0 == .codex ? accounts : [] },
+                menuBarAccountPresentations: { $0 == .codex ? accounts : [] })
             for appearance in PreviewAppearance.all {
                 let navigation = MidasNavigationState()
                 let panel = MidasPanelView(
@@ -286,6 +293,20 @@ struct MidasPresentationTests {
                     output: output,
                     size: NSSize(width: MidasPanelLayout.width, height: MidasPanelLayout.height(
                         providerCount: providers.count, availableHeight: 400)))
+                settings.midasPanelPrivacy = true
+                try self.export(
+                    panel,
+                    name: "masked",
+                    appearance: appearance,
+                    output: output,
+                    size: NSSize(width: MidasPanelLayout.width, height: overviewHeight))
+                settings.midasPanelPrivacy = false
+                try self.export(
+                    MidasMenuBarStyles(settings: settings).padding(15),
+                    name: "styles",
+                    appearance: appearance,
+                    output: output,
+                    size: NSSize(width: 425, height: 420))
                 for provider in providers {
                     navigation.provider = provider
                     try self.export(
@@ -363,19 +384,7 @@ struct MidasPresentationTests {
         let suite = "MidasInteractivePreview-\(UUID().uuidString)"
         let defaults = try #require(TestUserDefaults.suite(suite))
         defer { defaults.removePersistentDomain(forName: TestUserDefaults.domain(suite)) }
-        let settings = SettingsStore(
-            userDefaults: defaults,
-            configStore: testConfigStore(suiteName: suite),
-            zaiTokenStore: NoopZaiTokenStore(),
-            syntheticTokenStore: NoopSyntheticTokenStore(),
-            tokenAccountStore: InMemoryTokenAccountStore())
-        settings._test_managedCodexAccountStoreURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-        settings._test_liveSystemCodexAccount = nil
-        settings.refreshFrequency = .manual
-        settings.statusChecksEnabled = false
-        settings.costUsageEnabled = false
-        settings.midasSpendPeriodSelection = "rolling30Days"
+        let settings = self.previewSettings(defaults: defaults, suite: suite)
         let providers: [UsageProvider] = [.codex, .claude, .cursor, .meta]
         settings.mergedOverviewSelectedProviders = providers
         self.configurePreviewProviders(providers, settings: settings)
@@ -400,7 +409,8 @@ struct MidasPresentationTests {
             openUsage: { _ in },
             legacyMenu: {},
             quit: {},
-            accountPresentations: { $0 == .codex ? accounts : [] })
+            accountPresentations: { $0 == .codex ? accounts : [] },
+            menuBarAccountPresentations: { $0 == .codex ? accounts : [] })
         var usageWindow: NSWindow?
         let presentWindow = {
             if let usageWindow {
@@ -447,7 +457,8 @@ struct MidasPresentationTests {
                 usageNavigation.showLimits()
                 presentWindow()
             },
-            accountPresentations: { $0 == .codex ? accounts : [] })
+            accountPresentations: { $0 == .codex ? accounts : [] },
+            menuBarAccountPresentations: { $0 == .codex ? accounts : [] })
         let navigation = MidasNavigationState()
         let height = MidasPanelLayout.height(providerCount: providers.count, availableHeight: 900)
         let panel = MidasPanelView(

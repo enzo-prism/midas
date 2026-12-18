@@ -222,28 +222,7 @@ struct DisplayPane: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
-            Picker("Style", selection: self.$settings.midasMenuBarMode) {
-                ForEach(MidasMenuBarMode.allCases) { mode in
-                    Text(mode.label).tag(mode)
-                }
-            }
-            .pickerStyle(.segmented)
-            HStack(spacing: 18) {
-                Text(Self.menuBarPreview(self.settings.midasMenuBarMode))
-                    .font(.system(size: 14, weight: .medium))
-                    .monospacedDigit()
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(MidasTheme.surface, in: RoundedRectangle(cornerRadius: 8))
-                    .accessibilityLabel("Illustrative menu bar preview")
-                Text(Self.menuBarDescription(self.settings.midasMenuBarMode))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Text("Previews use example values. Your saved legacy icon settings are preserved.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            MidasMenuBarStyles(settings: self.settings)
             if self.settings.midasMenuBarMode == .focus || self.settings.midasMenuBarMode == .orbit {
                 if self.activeProvidersInOrder.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
@@ -274,31 +253,41 @@ struct DisplayPane: View {
                     }
                     .pickerStyle(.menu)
                 }
+                MidasMenuAccountPicker(settings: self.settings, provider: self.settings.midasMenuBarFocusProvider)
+            }
+            if self.settings.midasMenuBarMode == .constellation {
+                MidasConstellationPicker(settings: self.settings, providers: self.activeProvidersInOrder)
             }
             if self.settings.midasMenuBarMode != .legacy {
                 PreferenceToggleRow(
                     title: "Hide spend in the menu bar",
                     subtitle: "Hide money in the status item and tooltip. Usage remains available in Midas.",
                     binding: self.$settings.midasMenuBarHideSpend)
+                PreferenceToggleRow(
+                    title: "Presentation mode",
+                    subtitle: "Hide amounts and names in the menu bar and panel until you turn it off or quit.",
+                    binding: self.$settings.midasPanelPrivacy)
             }
         }
     }
 
     static func menuBarDescription(_ mode: MidasMenuBarMode) -> String {
         switch mode {
+        case .crown: "A pixel crown with a small warning or refresh indicator."
         case .orbit: "Estimated inference spend first, with an orb for your chosen provider’s remaining capacity."
         case .minimal: "Show only the estimate for your selected spend period."
         case .compact: "Add a matched change for This month when price and date coverage allow it."
         case .live: "Show your estimate and up to two remaining quota readings."
-        case .ledger: "A compact estimate of usage value, with source and coverage details inside Midas."
+        case .ledger: "An estimate with a matched monthly change when coverage allows."
         case .focus: "Keep one provider in view. Codex always shows weekly capacity remaining."
-        case .constellation: "Up to three enabled providers, prioritizing Codex, Grok Bot, and Meta."
+        case .constellation: "Pin up to three providers in selection order, or use the automatic order."
         case .legacy: "Use the original provider icons, merging, and metric controls."
         }
     }
 
     static func menuBarPreview(_ mode: MidasMenuBarMode) -> String {
         switch mode {
+        case .crown: "♛"
         case .orbit: "$73.20 ◉"
         case .minimal: "$73.20"
         case .compact: "$73.20 +12%"

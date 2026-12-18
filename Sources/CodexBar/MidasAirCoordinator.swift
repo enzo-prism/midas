@@ -209,6 +209,18 @@ final class MidasAirCoordinator: NSObject, NSPopoverDelegate, NSWindowDelegate {
                 self?.closePopoverIfShown()
                 self?.controller?.quit()
             },
+            keepOpen: { [weak self] keep in
+                self?.popover.behavior = keep ? .applicationDefined : .transient
+            },
+            retryProvider: { [weak self] provider in
+                guard let controller = self?.controller else { return }
+                let store = controller.store
+                guard store.enabledProvidersForBackgroundWork().contains(provider) else {
+                    controller.refreshNow()
+                    return
+                }
+                Task { await store.refreshProvider(provider, coalesceIfRefreshing: true) }
+            },
             openOverview: { [weak self] in self?.showOverview() },
             openLimits: { [weak self] in self?.showLimits() },
             checkForUpdates: { [weak self] in
@@ -264,7 +276,7 @@ extension StatusItemController {
         let provider = self.usesMidasMenuBar
             ? (self.settings.midasMenuBarMode == .focus && focusEnabled ? self.settings.midasMenuBarFocusProvider : nil)
             : self.statusItems.first { $0.value.button === sender }?.key
-        if NSApp.currentEvent?.type == .rightMouseUp {
+        if !self.settings.midasMenuPrivacy, NSApp.currentEvent?.type == .rightMouseUp {
             self.midasAirCoordinator?.closePopoverIfShown()
             self.showMidasAdvancedMenu(from: sender, provider: provider)
             return
@@ -272,7 +284,7 @@ extension StatusItemController {
         if self.midasAirCoordinator == nil {
             self.midasAirCoordinator = MidasAirCoordinator(controller: self)
         }
-        if NSApp.currentEvent?.modifierFlags.contains(.option) == true {
+        if !self.settings.midasMenuPrivacy, NSApp.currentEvent?.modifierFlags.contains(.option) == true {
             self.midasAirCoordinator?.showUsage(provider: provider)
             return
         }

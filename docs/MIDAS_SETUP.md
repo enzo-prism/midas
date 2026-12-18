@@ -30,13 +30,42 @@ estimate ring and its daily bars. Hover over the slice to read the amount and
 percentage. For stronger borders and solid navigation controls, open **System Settings →
 Accessibility → Display** and turn on **Increase contrast**.
 
+## Using the menu bar
+
+- **Orbit** shows the all-provider estimate and one provider’s remaining
+  capacity. The ring belongs to the account under **Pinned in menu bar**.
+  Choose **Change** to pin an account or follow the current one. A pin never
+  changes the signed-in account. A dashed ring means capacity is unavailable.
+- The segmented gold meter repeats that allowance. The thin strip under the
+  estimate instead breaks down each provider’s share of estimated value.
+  Click **Coverage** or **Partial history** for details.
+- Open **Limits** (⌘2), choose a sort order and inspect an account’s exact
+  window. Use ↑ and ↓ followed by Return. ⌘[ goes back. The provider’s
+  weekly or monthly allowance remains separate from a selected session.
+- The pushpin keeps this panel open until dismissal. Escape or a second click
+  closes it. Use ⌘R to refresh. Hover the item for details. Option-click opens
+  Usage and right-click opens provider actions.
+- **…** offers Settings (⌘,), provider actions, updates and full provider
+  meters. **Hide amounts and account names** masks the item and panel, including
+  their accessible descriptions, until Reveal or quit. While masked, secondary
+  clicks return to the panel. Separate windows and notifications stay unchanged.
+  The existing **Hide spend in the menu bar** option still masks the item alone.
+- **Settings → Display** has a menu shortcut recorder, a monitored account
+  picker for multi-account providers and actual-size style examples. **Crown**
+  is icon-only. **Focus** shows a provider’s reading. **Ledger** shows an
+  estimate and a change for comparable current-month USD data. **Constellation**
+  can show up to three providers in selection order. **More styles** keeps
+  Minimal, Compact, Live and Legacy available.
+- A last-known balance may have changed. Retry the affected provider or use
+  Refresh. When a reset passes, wait for a fresh reading to confirm capacity.
+
 ## Reading the overview
 
 Click **Midas** beside the crown in the menu bar panel to open **Overview** (⌘1).
 In the full window, use **Limits** (⌘2), **Monthly history** (⌘3), **Value** (⌘4)
 or **History & alerts** (⌘5).
 
-Click the small ring in the panel to open Overview. Point to a provider or click
+Click the estimated value or share strip in the panel to open Overview. Point to a provider or click
 its name under the daily chart to pin it. Point to a day to see its value. Click
 to pin the day independently. Arrow keys move the crown, Return pins the selected
 date and Escape clears both pins. Press ⌘[ from provider detail to return to its card.
@@ -186,7 +215,7 @@ deduplication, privacy, recovery, and verification details.
 ## Choose the menu-bar account
 
 Open **More actions → Menu-bar provider**, then choose a provider and an account.
-The selection is remembered separately for each provider. **Current account** follows the
+The selection is remembered separately for each provider. **Follow current account** follows the
 provider's active account. Account choices include both the nickname and identity; Hide personal
 information replaces those labels with account numbers.
 
@@ -332,7 +361,7 @@ permission is required. A session threshold checks one session’s recorded cost
 on this Mac. It uses the available Codex and Claude caches at most every five minutes on
 refresh and skips project lookup. Each alert type fires at most once a day.
 
-In **Settings → Display**, Minimal shows the amount, Compact adds a change when the current
+In **Settings → Display → More styles**, Minimal shows the amount, Compact adds a change when the current
 month has comparable USD coverage, and Live adds up to two provider readings.
 
 ### Retention, export, and restore

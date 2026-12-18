@@ -151,7 +151,7 @@ enum MidasPanelLayout {
     static func height(providerCount: Int, availableHeight: CGFloat, showsDetail: Bool = false) -> CGFloat {
         let preferred = showsDetail ? self.maximumHeight : min(
             self.maximumHeight,
-            190 + CGFloat(max(0, providerCount)) * 120)
+            providerCount > 0 ? 332 + CGFloat(min(3, providerCount)) * 74 : 276)
         return min(max(276, preferred), max(200, availableHeight - 48))
     }
 }

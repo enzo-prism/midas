@@ -53,6 +53,7 @@ struct SettingsDefaultsState {
     var openAIWebBatterySaverEnabled: Bool
     var providerStorageFootprintsEnabled: Bool
     var jetbrainsIDEBasePath: String
+    var midasConstellation: [UsageProvider] = []
     var midasMenuBarMode: MidasMenuBarMode
     var midasMenuBarFocusProvider: UsageProvider
     var midasMenuBarAccountIDs: [String: String]

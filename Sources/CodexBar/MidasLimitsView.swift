@@ -150,7 +150,7 @@ struct MidasLimitsView: View {
     }
 }
 
-private struct MidasLimitRow: View {
+struct MidasLimitRow: View {
     let entry: MidasLimits.Entry
     let now: Date
     let compact: Bool
@@ -202,11 +202,12 @@ private struct MidasLimitRow: View {
             .padding(.vertical, self.compact ? 9 : 12)
             .contentShape(Rectangle())
         }
-        .buttonStyle(MidasRowStyle(inset: 6, radius: 7))
+        .buttonStyle(MidasRowStyle(inset: 6, radius: 7, brackets: self.compact))
         .environment(\.midasSeries, self.entry.id.provider)
         .help(self.help)
-        .accessibilityElement(children: .ignore)
+        .accessibilityElement(children: .combine)
         .accessibilityLabel(self.help)
+        .accessibilityAddTraits(.isButton)
         .accessibilityHint("Show provider details")
     }
 

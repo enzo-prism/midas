@@ -30,6 +30,8 @@ struct MidasActions {
     let openUsage: (UsageProvider?) -> Void
     let legacyMenu: () -> Void
     let quit: () -> Void
+    var keepOpen: (Bool) -> Void = { _ in }
+    var retryProvider: ((UsageProvider) -> Void)?
     var openOverview: () -> Void = {}
     var openLimits: () -> Void = {}
     var checkForUpdates: () -> Void = {}

@@ -76,8 +76,8 @@ struct MidasFeedback: ViewModifier {
                         ink.opacity(self.interaction.strength * (self.contrast == .increased ? 6 : 1.2)),
                         lineWidth: self.contrast == .increased ? 1.5 : 0.75))
                     .overlay {
-                        if self.style.brackets, self.interaction == .pressed {
-                            MidasCorners().stroke(ink, lineWidth: 1.5)
+                        if self.style.brackets, self.interaction != .idle {
+                            MidasCorners().stroke(MidasTheme.gold, lineWidth: 1.5)
                         }
                     }
                     .padding(.horizontal, -self.style.inset)

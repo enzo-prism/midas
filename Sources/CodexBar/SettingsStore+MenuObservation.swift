@@ -74,6 +74,8 @@ extension SettingsStore {
         _ = self.midasMenuBarFocusProvider
         _ = self.midasMenuBarAccountIDs
         _ = self.midasMenuBarHideSpend
+        _ = self.midasPanelPrivacy
+        _ = self.midasConstellation
         _ = self.mergeIcons
         _ = self.switcherShowsIcons
         _ = self.mergedOverviewSelectedProviders

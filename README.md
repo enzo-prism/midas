@@ -11,7 +11,7 @@
 
 [Download Midas for Apple Silicon](https://github.com/enzo-prism/midas/releases/latest) · [Setup guide](docs/MIDAS_SETUP.md) · [Release history](docs/MIDAS_RELEASE.md)
 
-## Midas 0.59.0 — Explore daily usage
+## Midas 0.60.0 — A closer look at the menu bar
 
 Open **Overview** (⌘1) and point to a provider to follow its color from the sidebar
 to the daily bars and remaining limits. Click a provider name below the chart and a
@@ -27,7 +27,11 @@ Open **Next reset** to see the account and limit behind a countdown.
 
 ### The menu bar panel
 
-The compact panel keeps its quiet meters and the apps’ own artwork.
+The ring tracks the pinned account’s remaining capacity. The gold strip shows
+each provider’s share of the estimate. Choose **Change** to monitor another
+account. Click **Next reset** or a row in **Limits** to see that exact window.
+Use the pushpin to keep the panel open or **…** to hide amounts and account names.
+[Explore menu bar styles and shortcuts](docs/MIDAS_SETUP.md#using-the-menu-bar).
 These examples use fictional accounts. See the [appearance checks](docs/MIDAS_AIR.md#checking-provider-icons)
 for instructions on checking every provider.
 
