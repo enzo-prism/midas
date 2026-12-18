@@ -564,20 +564,9 @@ struct MidasPresentationTests {
         _ = NSApplication.shared
         let content = view.frame(width: 328).fixedSize(horizontal: false, vertical: true)
             .environment(\.colorScheme, scheme)
-        let hosting = NSHostingView(rootView: content)
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 328, height: 200),
-            styleMask: .borderless,
-            backing: .buffered,
-            defer: false)
-        window.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
-        window.contentView = hosting
-        defer { window.contentView = nil }
-        hosting.frame = NSRect(x: 0, y: 0, width: 328, height: 200)
-        hosting.layoutSubtreeIfNeeded()
-        RunLoop.main.run(until: Date().addingTimeInterval(0.02))
-        hosting.layoutSubtreeIfNeeded()
-        return hosting.fittingSize
+        // An attached window requests a Metal drawable on headless Intel runners. Only measure layout here.
+        return NSHostingController(rootView: content)
+            .sizeThatFits(in: CGSize(width: 328, height: CGFloat.greatestFiniteMagnitude))
     }
 
     private func previewSnapshot(
