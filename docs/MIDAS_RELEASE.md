@@ -4,6 +4,38 @@ Midas releases belong exclusively to [enzo-prism/midas](https://github.com/enzo-
 The inherited `.mac-release.env`, `Scripts/release.sh`, and `Scripts/sign-and-notarize.sh` target
 upstream CodexBar and must not be used unchanged to publish this fork.
 
+## 0.59.0 — Pixel crown and daily usage
+
+[0.59.0, build 157](https://github.com/enzo-prism/midas/releases/tag/v0.59.0-midas.1)
+ships from `4b77a7b1`. Overview links the selected provider across the daily
+chart, reset countdown and quota cards. The share ring remains available.
+The panel uses provider artwork alongside neutral meters. Reduce Motion keeps
+selection and refill feedback visible without travel.
+
+Verified day and provider pinning, keyboard and accessibility date adjustments,
+token mode, detail and return, reset navigation, coverage and Escape in a native
+window with synthetic accounts. Generated 112 native renders and checked the
+53 provider marks at 1× and 2×. A full VoiceOver walkthrough remains unverified.
+
+Strict lint reported zero violations in 1,351 files. All 122 Python tests and
+107 focused Swift checks passed. Two timing-sensitive menu checks failed under
+load and passed on rerun. The full serial run with usage sync integration passed
+52 XCTest cases and Swift Testing reported 4,777 and 29 tests. Only the opt-in
+live account check was skipped.
+
+Apple accepted submission `b74d7909-278a-4aa3-a7b7-3ca9c7b04f45`. The arm64 app
+and dSYM share UUID `631EF252-ECF6-333C-AF9C-19EA59828CEA`. Verified Developer ID,
+hardened runtime, stapled ticket, Gatekeeper, both signed Sparkle feeds and the
+archive signature against the previous release’s public key. All five draft
+and public assets matched the originals. App ZIP SHA-256
+`a38235a6b8445fe0ee66f704b867f7e1c82ea80ccdb78c83b78b46ce90c38274`.
+
+The public download launched from Applications. The history and usage sync
+databases passed integrity checks before and after installation. Site commit
+`93e42be` reached production. Both download links resolved to the verified ZIP.
+All 66 browser checks passed locally and again on the production site with
+analytics collection intercepted.
+
 ## 0.58.2 — Brighter charts
 
 [0.58.2, build 156](https://github.com/enzo-prism/midas/releases/tag/v0.58.2-midas.1)
