@@ -161,6 +161,12 @@ struct MidasTrendChart: View {
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
+        .overlay(alignment: .top) {
+            if self.hover == bar.id {
+                MidasPixelCrown(animated: false, gold: true)
+                    .offset(y: -16).allowsHitTesting(false)
+            }
+        }
         .buttonStyle(MidasRowStyle(radius: 6))
         .accessibilityLabel("\(title), \(label)")
         .accessibilityValue(parts)

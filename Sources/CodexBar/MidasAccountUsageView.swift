@@ -18,7 +18,9 @@ struct MidasAccountUsageView: View {
                             .foregroundStyle(MidasTheme.secondaryText)
                     }
                     ForEach(metrics) { metric in
-                        MidasAccountQuotaBar(metric: metric)
+                        MidasAccountQuotaBar(
+                            metric: metric,
+                            reading: MidasMeterReading(metric, item: account.presentation, accountID: account.id))
                     }
                     if account.presentation.error != nil || account.presentation.isStale {
                         Text(metrics.isEmpty ? "Needs attention" : "Last known usage")
@@ -120,6 +122,13 @@ enum MidasAccountQuotaLayout {
             "Not returned by the provider · retrying"
         } else if let date = metric.resetsAt, date <= now {
             "Reset pending update"
+        } else if let date = metric.resetsAt, let reset,
+                  let range = reset.range(
+                      of: #"^Resets in [0-9]+[dhm]( [0-9]+[hm])?(?= · |$)"#,
+                      options: .regularExpression)
+        {
+            // Refresh only the relative part. Absolute times and provider notes keep their original wording.
+            "Resets " + UsageFormatter.resetCountdownDescription(from: date, now: now) + reset[range.upperBound...]
         } else {
             reset.flatMap { $0.isEmpty ? nil : $0 } ?? "Reset unavailable"
         }
@@ -321,43 +330,82 @@ extension StatusItemController {
     }
 }
 
+extension EnvironmentValues {
+    @Entry var midasOverviewTile = false
+}
+
 struct MidasAccountQuotaBar: View {
     static let iconSize: CGFloat = 13
 
     let metric: MidasQuotaMetric
     var label: String?
+    var reading: MidasMeterReading?
+    @Environment(\.midasOverviewTile) private var tile
 
     private var icon: NSImage? {
         self.metric.iconAssetName.flatMap { MidasProviderLogoLoader.templateImage(named: $0, size: Self.iconSize) }
     }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 5) {
-                if self.label == nil, let icon = self.icon {
-                    Image(nsImage: icon)
-                        .renderingMode(.template)
-                        .resizable()
-                        .frame(width: Self.iconSize, height: Self.iconSize)
-                        .foregroundStyle(MidasTheme.secondaryText)
-                        .accessibilityHidden(true)
-                }
-                Text(self.label ?? self.metric.title)
-                    .lineLimit(1).truncationMode(.middle)
-                Spacer(minLength: 8)
-                Text(self.metric.valueText).monospacedDigit()
-                    .foregroundStyle(self.metric.statusText == nil ? Color.primary : MidasTheme.secondaryText)
+    private var status: some View {
+        Text(self.metric.valueText)
+            .font(self.tile ? .system(size: 11, weight: .medium, design: .monospaced) : .callout)
+            .monospacedDigit()
+            .foregroundStyle(self.metric.statusText != nil ? MidasTheme.secondaryText :
+                self.metric.remainingPercent <= 10 && self.reading?.stale != true ? MidasTheme.warning : Color.primary)
+            .fixedSize()
+    }
+
+    private var name: some View {
+        HStack(spacing: 5) {
+            if self.label == nil, let icon = self.icon {
+                Image(nsImage: icon)
+                    .renderingMode(.template)
+                    .resizable()
+                    .frame(width: Self.iconSize, height: Self.iconSize)
+                    .foregroundStyle(MidasTheme.secondaryText)
+                    .accessibilityHidden(true)
             }
-            .font(.callout)
-            if self.metric.statusText == nil {
-                MidasRemainingBar(percent: self.metric.remainingPercent)
-                    .opacity(self.metric.isLastKnown ? 0.55 : 1)
-            }
-            Text(MidasAccountQuotaLayout.resetLine(self.metric, includesWindow: self.label != nil))
-                .font(.caption).foregroundStyle(MidasTheme.secondaryText)
-                .help(self.metric.helpText ?? "")
+            Text(self.label ?? self.metric.title).lineLimit(1).truncationMode(.middle)
         }
-        .help(self.metric.helpText ?? "")
+        .font(self.tile ? .system(size: 12) : .callout)
+    }
+
+    var body: some View {
+        TimelineView(.everyMinute) { _ in
+            self.content(at: Date())
+        }
+    }
+
+    private func content(at now: Date) -> some View {
+        let reset = MidasAccountQuotaLayout.resetLine(self.metric, includesWindow: self.label != nil, now: now)
+        let detail = Text(reset).font(.caption).foregroundStyle(MidasTheme.secondaryText)
+        return VStack(alignment: .leading, spacing: self.tile ? 5 : 6) {
+            ViewThatFits(in: .horizontal) {
+                if self.tile, self.metric.statusText == nil {
+                    VStack(spacing: 5) {
+                        HStack(spacing: 7) {
+                            self.name.fixedSize()
+                            Spacer(minLength: 1)
+                            self.status
+                            detail.fixedSize()
+                        }
+                        MidasRemainingBar(percent: self.metric.remainingPercent, reading: self.reading)
+                    }
+                }
+                VStack(alignment: .leading, spacing: self.tile ? 5 : 6) {
+                    HStack(spacing: 5) {
+                        self.name
+                        Spacer(minLength: 4)
+                        self.status
+                    }
+                    if self.metric.statusText == nil {
+                        MidasRemainingBar(percent: self.metric.remainingPercent, reading: self.reading)
+                    }
+                    detail
+                }
+            }
+        }
+        .help(self.metric.helpText ?? reset)
     }
 }
 
@@ -391,16 +439,21 @@ struct MidasAccountOverviewBars: View {
     let accounts: [MidasAccountPresentation]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 11) {
             ForEach(self.accounts) { account in
                 VStack(alignment: .leading, spacing: 10) {
                     let metrics = MidasAccountQuotaLayout.overviewMetrics(account.presentation)
                     let name = account.displayName ?? account.presentation.account
                     if let first = metrics.first {
-                        MidasAccountQuotaBar(metric: first, label: name)
+                        MidasAccountQuotaBar(
+                            metric: first,
+                            label: name,
+                            reading: MidasMeterReading(first, item: account.presentation, accountID: account.id))
                             .help(account.presentation.account)
                         ForEach(metrics.dropFirst()) { metric in
-                            MidasAccountQuotaBar(metric: metric)
+                            MidasAccountQuotaBar(
+                                metric: metric,
+                                reading: MidasMeterReading(metric, item: account.presentation, accountID: account.id))
                         }
                     } else {
                         HStack {

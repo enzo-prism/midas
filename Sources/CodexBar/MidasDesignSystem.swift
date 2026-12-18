@@ -8,6 +8,7 @@ enum MidasTheme {
     static let sidebar = MidasTheme.adaptive(light: 0xEFEFF0, dark: 0x141415)
     static let text = MidasTheme.adaptive(light: 0x111112, dark: 0xF6F6F7)
     static let secondaryText = MidasTheme.adaptive(light: 0x626266, dark: 0xB1B1B6)
+    static let gold = MidasTheme.adaptive(light: 0x8D5100, dark: 0xFFD16B)
     static let accent = MidasTheme.text
     static let warning = MidasTheme.adaptive(light: 0xAC302A, dark: 0xFF8980)
 
@@ -152,29 +153,5 @@ enum MidasPanelLayout {
             self.maximumHeight,
             190 + CGFloat(max(0, providerCount)) * 120)
         return min(max(276, preferred), max(200, availableHeight - 48))
-    }
-}
-
-struct MidasRemainingBar: View {
-    @Environment(\.midasFill) private var midasFill
-    @Environment(\.midasDetailed) private var midasDetailed
-    let percent: Double
-    /// Quota bars warn when nearly exhausted; activity bars stay accent at any level.
-    var warningWhenLow = true
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    var body: some View {
-        let fraction = self.percent.isFinite ? min(100, max(0, self.percent)) / 100 : 0
-        let ink = self.warningWhenLow && self.percent <= 10 ? MidasTheme.warning : self.midasFill
-        Capsule()
-            .fill(MidasTheme.text.opacity(self.contrast == .increased ? 0.26 : 0.105))
-            .overlay(alignment: .leading) {
-                GeometryReader { geometry in
-                    Capsule().fill(ink)
-                        .frame(width: geometry.size.width * fraction)
-                }
-            }
-            .frame(height: self.contrast == .increased ? 6 : self.midasDetailed ? 5 : 4)
-            .accessibilityHidden(true)
     }
 }

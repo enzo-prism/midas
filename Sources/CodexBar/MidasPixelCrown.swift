@@ -6,12 +6,13 @@ struct MidasPixelCrown: View {
     @Environment(\.midasInteraction) private var interaction
     @State private var pass = 0
     var animated = true
+    var gold = false
 
     var body: some View {
         if self.animated, !self.reduceMotion {
-            Reflection(progress: 0)
+            Reflection(progress: 0, gold: self.gold)
                 .keyframeAnimator(initialValue: 0.0, trigger: self.pass) { _, progress in
-                    Reflection(progress: progress)
+                    Reflection(progress: progress, gold: self.gold)
                 } keyframes: { _ in
                     MoveKeyframe(0)
                     LinearKeyframe(1, duration: 0.84)
@@ -21,7 +22,7 @@ struct MidasPixelCrown: View {
                     if old == .idle, new == .hovered { self.pass += 1 }
                 }
         } else {
-            Reflection(progress: 0)
+            Reflection(progress: 0, gold: self.gold)
         }
     }
 
@@ -85,6 +86,7 @@ struct MidasPixelCrown: View {
 
     struct Reflection: View {
         let progress: Double
+        var gold = false
         @Environment(\.colorScheme) private var scheme
 
         var body: some View {
@@ -92,11 +94,13 @@ struct MidasPixelCrown: View {
                 for (row, cells) in MidasPixelCrown.pixels.enumerated() {
                     for (column, cell) in cells.enumerated() where cell == "1" {
                         let square = Path(CGRect(x: column * 2, y: row * 2 + 2, width: 2, height: 2))
-                        context.fill(square, with: .color(MidasTheme.accent))
+                        context.fill(square, with: .color(self.gold ? MidasTheme.gold : MidasTheme.accent))
                         let light = MidasPixelCrown.reflection(
                             column: column, row: row, progress: self.progress, scheme: self.scheme)
                         if light > 0 {
-                            context.fill(square, with: .color(MidasTheme.background.opacity(light * 0.67)))
+                            context.fill(
+                                square,
+                                with: .color((self.gold ? Color.white : MidasTheme.background).opacity(light * 0.67)))
                         }
                     }
                 }

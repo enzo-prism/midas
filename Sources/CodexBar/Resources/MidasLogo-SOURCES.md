@@ -26,3 +26,13 @@ Provider marks remain the property of their respective owners. Brand references:
 Other providers reuse the existing bundled monochrome provider marks as adaptive template images.
 
 Codex compatibility adjustment: the original compact elliptical-arc path syntax triggers a CoreSVG parsing error and truncates the lower outline. Both Codex variants retain the original design, with arcs converted to equivalent absolute cubic Bezier curves (fontTools svgLib, six decimal places) and numeric 24-point dimensions. Full square geometry and centered alpha bounds are regression-tested in AppKit.
+
+Updated 2026-12-17
+
+The provider views use original app artwork when available, bundled locally for offline use. The status item still uses a separate monochrome mark for system tinting. The app does not inspect installed applications.
+
+- Codex uses the light and dark color PNGs shipped with ChatGPT for Mac 26.1212.42035 in `Contents/Resources/icon-codex-*.png`. The separate OpenAI entry uses the ChatGPT icon from `electron.icns`. [OpenAI desktop app and Codex icon](https://help.openai.com/en/articles/20001276-moving-to-the-new-chatgpt-desktop-app)
+- Claude Desktop 19.9903.1 supplied `electron.icns`. Antigravity 2.40.1 supplied `icon.icns`. Both use the 256-pixel rendition.
+- Grok Bot 1.12.1 has the same 256-pixel artwork as the existing Grok Bot asset.
+- Muse 18.1 supplied its 256-pixel `AppIcon.icns` rendition and the separate `MuseWelcomeLogo` glyph from the app's asset catalog. Muse usage continues to use the existing Meta provider ID.
+- [Gemini artwork from SVGL](https://svgl.app/library/gemini.svg) was rendered at its original 296 × 298 size with resvg 2.6.2 to preserve the SVG filters. The SVG alpha mask uses an equivalent presentation attribute for resvg. No renderer dependency is required at runtime.

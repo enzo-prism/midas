@@ -2,7 +2,7 @@ import AppKit
 import CodexBarCore
 import SwiftUI
 
-/// Use line marks in the data views. The two-tone Grok Bot icon needs its original pixels.
+/// Keep the original app pixels separate from the series color used by the charts.
 @MainActor
 struct MidasProviderLogo: View {
     @Environment(\.midasDetailed) private var midasDetailed
@@ -12,25 +12,34 @@ struct MidasProviderLogo: View {
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
+        let smallIcon = self.size <= 18
+        // At sidebar size the Antigravity gradient disappears on light backgrounds.
+        // Its standalone A mark has the same silhouette without the white tile.
+        let useMark = self.provider == .antigravity && smallIcon
+        let hasArtwork = !useMark && MidasProviderLogoLoader.appIconName(
+            for: self.provider, dark: self.colorScheme == .dark) != nil
         Group {
             if let image = MidasProviderLogoLoader.image(
                 for: self.provider,
                 size: self.size,
-                dark: self.colorScheme == .dark)
+                dark: self.colorScheme == .dark,
+                role: useMark ? .mark : .panel)
             {
                 // An automatic mode can draw an SVG's literal white or black fill in a popover.
                 // Keep the mask independent of the tint so it follows a live appearance change.
                 Image(nsImage: image)
-                    .renderingMode(self.provider == .cursor ? .original : .template)
+                    .renderingMode(hasArtwork ? .original : .template)
+                    .interpolation(.high)
                     .resizable()
                     .scaledToFit()
                     .overlay {
-                        if self.provider == .cursor {
-                            // The app artwork is inset 25 pixels on its 256-pixel canvas.
+                        if hasArtwork, self.provider != .gemini {
+                            // macOS app artwork includes its own system inset.
                             RoundedRectangle(cornerRadius: self.size * 0.18, style: .continuous)
                                 .strokeBorder(
-                                    MidasTheme.text.opacity(self.contrast == .increased ? 0.58 : 0.24),
-                                    lineWidth: self.contrast == .increased ? 1 : 0.65)
+                                    MidasTheme.text
+                                        .opacity(self.contrast == .increased ? 0.68 : smallIcon ? 0.46 : 0.24),
+                                    lineWidth: self.contrast == .increased || smallIcon ? 1 : 0.65)
                                 .padding(self.size * 25 / 256)
                                 .allowsHitTesting(false)
                         }
@@ -51,7 +60,7 @@ struct MidasProviderLogo: View {
 @MainActor
 enum MidasProviderLogoLoader {
     enum Role: Hashable {
-        case panel, menuBar
+        case mark, panel, menuBar
     }
 
     struct CacheKey: Hashable {
@@ -70,21 +79,38 @@ enum MidasProviderLogoLoader {
         case .cursor: "MidasLogo-grok-bot"
         case .claude: "MidasLogo-claude-ai-icon"
         case .gemini: "MidasLogo-gemini"
-        case .meta: "MidasLogo-meta"
+        case .meta: "MidasLogo-muse-mark"
         case .localInference: "MidasLogo-nvidia_\(dark ? "dark" : "light")"
         default: nil
         }
     }
 
-    static func image(for provider: UsageProvider, size: CGFloat, dark: Bool, role: Role = .panel) -> NSImage? {
+    static func appIconName(for provider: UsageProvider, dark: Bool) -> String? {
+        switch provider {
+        case .codex: dark ? "MidasApp-codex-dark-color" : "MidasApp-codex-light"
+        case .claude: "MidasApp-claude"
+        case .cursor: "MidasLogo-grok-bot"
+        case .meta: "MidasApp-muse"
+        case .gemini: "MidasApp-gemini"
+        case .openai: "MidasApp-chatgpt"
+        case .antigravity: "MidasApp-antigravity"
+        default: nil
+        }
+    }
+
+    static func image(for provider: UsageProvider, size: CGFloat, dark: Bool, role: Role = .mark) -> NSImage? {
         let key = CacheKey(provider: provider, role: role, size: size, dark: dark)
         if let cached = self.cache[key] {
             return cached.copy() as? NSImage
         }
-        let bundledName = role == .panel ? self.resourceName(for: provider, dark: dark) : nil
-        let name = bundledName ?? ProviderDescriptorRegistry.descriptor(for: provider).branding.iconResourceName
+        let mark = self.resourceName(for: provider, dark: dark)
+        let standard = ProviderDescriptorRegistry.descriptor(for: provider).branding.iconResourceName
+        let artwork = role == .panel ? self.appIconName(for: provider, dark: dark) : nil
+        // A flattened app tile loses its glyph when tinted by the system menu bar.
+        let template = provider == .codex || provider == .meta ? mark ?? standard : standard
+        let name = role == .menuBar ? template : artwork ?? mark ?? standard
         guard let image = self.render(resourceName: name, size: size) else { return nil }
-        image.isTemplate = bundledName == nil
+        image.isTemplate = role == .menuBar || (artwork == nil && mark == nil)
         self.cache[key] = image
         return image.copy() as? NSImage
     }
@@ -108,12 +134,23 @@ enum MidasProviderLogoLoader {
             {
                 return resourceBundle
             }
-            return Bundle.main.bundleURL.pathExtension == "app" ? Bundle.main : Bundle.module
+            if Bundle.main.bundleURL.pathExtension == "app", !UsageStore.isRunningTestsProcess() {
+                return Bundle.main
+            }
+            return Bundle.module
         }()
-        // The app icon already has macOS artwork insets. Keep its original black and white in both appearances.
+        // Load bundled artwork without querying installed apps or making network requests.
         if let url = bundle.url(forResource: name, withExtension: "png") {
             guard let image = NSImage(contentsOf: url) else { return nil }
-            image.size = NSSize(width: size, height: size)
+            let canvas = NSSize(width: size, height: size)
+            if name == "MidasLogo-muse-mark" {
+                let destination = self.contentRect(sourceSize: image.size, canvasSize: size)
+                return NSImage(size: canvas, flipped: false) { _ in
+                    image.draw(in: destination)
+                    return true
+                }
+            }
+            image.size = canvas
             return image
         }
         guard let url = bundle.url(forResource: name, withExtension: "svg"),
@@ -171,16 +208,17 @@ struct MidasProviderTile: View {
     var body: some View {
         // Perplexity already has a 10% margin on each side. Avoid shrinking its fine strokes twice.
         let scale: CGFloat = switch self.provider {
-        case .cursor: 1
+        case .cursor, .codex, .claude, .meta, .antigravity, .openai: 1.12
+        case .gemini: 0.79
         case .perplexity: self.midasDetailed ? 0.90 : 1
-        case .openai, .azureopenai, .minimax, .manus, .augment, .bedrock, .abacus:
+        case .azureopenai, .minimax, .manus, .augment, .bedrock, .abacus:
             self.midasDetailed ? 0.84 : 1
         default: self.midasDetailed ? 0.72 : 0.95
         }
         MidasProviderLogo(provider: self.provider, size: self.size * scale)
             .frame(width: self.size, height: self.size)
             .background {
-                if self.midasDetailed {
+                if self.midasDetailed, MidasProviderLogoLoader.appIconName(for: self.provider, dark: false) == nil {
                     let tint = MidasChartStyle.fill(self.provider)
                     let shape = RoundedRectangle(cornerRadius: self.size * 0.31, style: .continuous)
                     shape.fill(tint.opacity(0.10)).overlay(shape.strokeBorder(tint.opacity(0.21)))

@@ -16,6 +16,10 @@ struct MidasUsageWindowView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @FocusState private var sidebarFocus: Destination?
+    @State var crownFocus = MidasCrownFocus()
+    @State private var returnCard: UsageProvider?
+    @State private var crownPass = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsCosts = false
     @State private var periods: [UsageProvider: MidasCostPresentation.Period] = [:]
     @State private var monthlyShowsCosts = true
@@ -68,70 +72,116 @@ struct MidasUsageWindowView: View {
             .rawValue
     }
 
+    private var daily: MidasCrownSeries? {
+        guard let report = self.store.analytics.report else { return nil }
+        return MidasCrownSeries(report: report, period: MidasSpendPeriod(
+            selection: self.settings.midasSpendPeriodSelection))
+    }
+
     var body: some View {
-        NavigationSplitView {
-            self.sidebar
+        let series = self.daily
+        return NavigationSplitView {
+            self.sidebar(series)
                 .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 260)
         } detail: {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    if let provider = self.navigation.provider, self.providers.contains(provider) {
-                        self.providerContent(provider)
-                            .environment(\.midasSeries, provider)
-                    } else if self.navigation.section == .limits {
-                        MidasLimitsView(
-                            limits: MidasLimits(
-                                providers: self.providers,
-                                presentation: self.presentation,
-                                accounts: self.actions.accountPresentations,
-                                hidePersonalInfo: self.settings.hidePersonalInfo),
-                            compact: false,
-                            refresh: self.actions.refresh,
-                            inspect: { self.selection.wrappedValue = .provider($0) })
-                    } else if self.navigation.section == .data {
-                        MidasHistorySettings(store: self.store)
-                    } else if self.navigation.section == .value {
-                        if let report = self.store.analytics.report {
-                            MidasValueView(report: report, store: self.store)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        if let provider = self.navigation.provider, self.providers.contains(provider) {
+                            self.providerContent(provider)
+                                .environment(\.midasSeries, provider)
+                        } else if self.navigation.section == .limits {
+                            MidasLimitsView(
+                                limits: MidasLimits(
+                                    providers: self.providers,
+                                    presentation: self.presentation,
+                                    accounts: self.actions.accountPresentations,
+                                    hidePersonalInfo: self.settings.hidePersonalInfo),
+                                compact: false,
+                                refresh: self.actions.refresh,
+                                inspect: { self.selection.wrappedValue = .provider($0) })
+                        } else if self.navigation.section == .data {
+                            MidasHistorySettings(store: self.store)
+                        } else if self.navigation.section == .value {
+                            if let report = self.store.analytics.report {
+                                MidasValueView(report: report, store: self.store)
+                            } else {
+                                Text(self.store.analytics.issue ?? "Loading recorded usage…")
+                            }
+                        } else if self.navigation.showsHistory {
+                            self.history
                         } else {
-                            Text(self.store.analytics.issue ?? "Loading recorded usage…")
+                            self.overview(series)
                         }
-                    } else if self.navigation.showsHistory {
-                        self.history
-                    } else {
-                        self.overview
+                    }
+                    .padding(.horizontal, 22).padding(.vertical, 16)
+                    .frame(maxWidth: 914, alignment: .leading)
+                    .frame(maxWidth: .infinity)
+                }
+                .id(self.selection.wrappedValue)
+                .animation(self.reduceMotion ? nil : .easeOut(duration: 0.16), value: self.selection.wrappedValue)
+                .transition(self.reduceMotion ? .identity : .opacity)
+                .onAppear {
+                    if self.selection.wrappedValue == .overview, let card = self.returnCard {
+                        proxy.scrollTo(card)
+                        self.returnCard = nil
                     }
                 }
-                .padding(24)
-                .frame(maxWidth: 880, alignment: .leading)
-                .frame(maxWidth: .infinity)
             }
-            .id(self.selection.wrappedValue)
             .background(MidasTheme.background)
             .navigationTitle(self.navigationTitle)
             .toolbar {
+                if case let .provider(provider) = self.selection.wrappedValue {
+                    ToolbarItem(placement: .navigation) {
+                        Button {
+                            self.returnCard = provider
+                            self.selection.wrappedValue = .overview
+                        } label: {
+                            Label("Back to overview", systemImage: "chevron.left")
+                        }
+                        .keyboardShortcut("[", modifiers: .command)
+                        .help("Back to overview (⌘[)")
+                    }
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Button(action: self.actions.refresh) {
                         Label("Refresh usage", systemImage: "arrow.clockwise")
+                            .symbolEffect(
+                                .pulse,
+                                options: .nonRepeating,
+                                value: self.store.isRefreshing && !self.reduceMotion)
                     }
                     .help("Refresh usage").keyboardShortcut("r", modifiers: .command)
                 }
             }
         }
         .navigationSplitViewStyle(.balanced)
+        .onChange(of: self.selection.wrappedValue) { self.crownFocus.leave() }
+        .onKeyPress(.escape) {
+            guard self.selection.wrappedValue == .overview,
+                  self.crownFocus.pinned != nil || self.crownFocus.pinnedDay != nil else { return .ignored }
+            self.crownFocus.clear()
+            return .handled
+        }
+        .environment(\.midasCrownFocus, self.crownFocus)
+        .onChange(of: self.store.analytics.scopes) { self.crownFocus.clear() }
+        .onChange(of: self.settings.midasSpendPeriodSelection) { self.crownFocus.pinnedDay = nil }
+        .onChange(of: self.providers) { _, providers in
+            if let pin = self.crownFocus.pinned, !providers.contains(pin) { self.crownFocus.clear() }
+        }
         .environment(\.midasDetailed, true)
         .tint(MidasTheme.accent)
         .onAppear { self.store.analytics.update(store: self.store, force: true) }
         .frame(minWidth: 760, minHeight: 520)
     }
 
-    private var sidebar: some View {
+    private func sidebar(_ series: MidasCrownSeries?) -> some View {
         let providers = self.providers
         let selected = self.selection.wrappedValue
         return VStack(alignment: .leading, spacing: 0) {
             Button { self.selection.wrappedValue = .overview } label: {
                 HStack(spacing: 9) {
-                    MidasPixelCrown()
+                    MidasPixelCrown(gold: true)
                         .scaleEffect(1.25).frame(width: 24, height: 24)
                     Text("Midas").font(.system(size: 19, weight: .semibold)).tracking(-0.6)
                 }
@@ -139,6 +189,9 @@ struct MidasUsageWindowView: View {
                 .padding(.vertical, 4)
             }
             .buttonStyle(MidasRowStyle(inset: 7, compact: true))
+            .onHover { inside in
+                if inside, !self.reduceMotion { self.crownPass += 1 }
+            }
             .accessibilityLabel("Open Midas overview").help("Open overview (⌘1)")
             .padding(.horizontal, 19).padding(.vertical, 14)
             ScrollView {
@@ -159,11 +212,17 @@ struct MidasUsageWindowView: View {
                             .foregroundStyle(MidasTheme.secondaryText)
                             .padding(.leading, 10).padding(.bottom, 4)
                         ForEach(providers, id: \.self) { provider in
-                            self.destination(.provider(provider), selected, Self.providerName(provider), nil)
+                            self.destination(
+                                .provider(provider),
+                                selected,
+                                Self.providerName(provider),
+                                nil,
+                                series: series)
                         }
                     }
                 }
                 .padding(.horizontal, 10)
+                MidasCastle(pass: self.crownPass).padding(.top, 10)
             }
             Divider()
             Button(action: self.actions.settings) {
@@ -186,13 +245,17 @@ struct MidasUsageWindowView: View {
     }
 
     private func destination(
-        _ item: Destination, _ selection: Destination?, _ title: String, _ symbol: String?) -> some View
+        _ item: Destination,
+        _ selection: Destination?,
+        _ title: String,
+        _ symbol: String?,
+        series: MidasCrownSeries? = nil) -> some View
     {
         let active = item == selection
         let tint: Color = if case let .provider(provider) = item {
             MidasChartStyle.color(provider)
         } else {
-            MidasChartStyle.activity
+            MidasTheme.gold
         }
         return Button {
             self.selection.wrappedValue = item
@@ -208,15 +271,19 @@ struct MidasUsageWindowView: View {
                 Text(title).font(.system(size: 13, weight: active ? .semibold : .regular))
                     .lineLimit(1).truncationMode(.tail)
                 Spacer(minLength: 0)
+                if case let .provider(provider) = item, let daily = series {
+                    MidasSidebarSpark(series: daily, provider: provider)
+                }
             }
-            .padding(.horizontal, 12).frame(height: 35)
+            .padding(.horizontal, 10).frame(height: 35)
             .foregroundStyle(active ? MidasTheme.text : MidasTheme.secondaryText)
             .background(
                 active ? tint.opacity(self.contrast == .increased ? 0.22 : 0.14) : .clear,
-                in: Capsule())
+                in: RoundedRectangle(cornerRadius: 9))
             .contentShape(Rectangle())
         }
-        .buttonStyle(MidasRowStyle(radius: 18))
+        .buttonStyle(MidasRowStyle(radius: 9))
+        .modifier(SidebarHighlight(item: item))
         .focused(self.$sidebarFocus, equals: item)
         .onKeyPress(keys: [.upArrow, .downArrow]) { press in
             let destinations: [Destination] = [.overview, .limits, .history, .value, .data]
@@ -230,6 +297,18 @@ struct MidasUsageWindowView: View {
         }
         .accessibilityAddTraits(active ? .isSelected : [])
         .help(title)
+    }
+
+    private struct SidebarHighlight: ViewModifier {
+        let item: Destination
+
+        func body(content: Content) -> some View {
+            if case let .provider(provider) = self.item {
+                content.midasHighlight(provider, source: .sidebar)
+            } else {
+                content
+            }
+        }
     }
 
     private var history: some View {
@@ -285,20 +364,27 @@ struct MidasUsageWindowView: View {
         .disabled(self.store.isRefreshing)
     }
 
-    private var overview: some View {
+    private func overview(_ series: MidasCrownSeries?) -> some View {
         let providers = self.providers
         let totalProviders = self.store.midasProvidersForTotalDisplay()
         let items = Dictionary(uniqueKeysWithValues: Set(providers + totalProviders).map {
             ($0, self.presentation($0))
         })
-        return VStack(alignment: .leading, spacing: 16) {
+        let accounts = Dictionary(uniqueKeysWithValues: providers.map { ($0, self.actions.accountPresentations($0)) })
+        let limits = MidasLimits(
+            providers: providers,
+            presentation: { items[$0] ?? self.presentation($0) },
+            accounts: { accounts[$0] ?? [] },
+            hidePersonalInfo: self.settings.hidePersonalInfo)
+        return VStack(alignment: .leading, spacing: 12) {
             MidasTotalSpendView(
                 presentations: totalProviders.compactMap { items[$0] },
                 tokenTotal: self.store.midasRecordedTokenTotal(providers: totalProviders),
                 periodLabel: MidasSpendPeriod(selection: self.settings.midasSpendPeriodSelection)
                     .label(reportingTimeZone: self.store.midasDisplayTimeZone),
-                periodControl: AnyView(MidasSpendPeriodControl(settings: self.settings, store: self.store)))
-                .padding(.horizontal, 5).padding(.vertical, 4)
+                periodControl: AnyView(MidasSpendPeriodControl(settings: self.settings, store: self.store)),
+                daily: series)
+                .padding(.horizontal, 3)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if providers.isEmpty {
                 ContentUnavailableView {
@@ -310,14 +396,19 @@ struct MidasUsageWindowView: View {
                 }
             } else {
                 if let report = self.store.analytics.report, !report.rows.isEmpty {
-                    MidasPulse(report: report, hideSpend: false) { self.navigation.showUsage(nil) }.midasCard()
+                    MidasPulse(report: report, hideSpend: false) { self.navigation.showUsage(nil) }
+                        .padding(.horizontal, 13).padding(.vertical, 9).midasSurface()
                 }
-                HStack {
+                if !limits.entries.isEmpty {
+                    MidasNextReset(limits: limits) { self.navigation.showLimits() }
+                }
+                HStack(spacing: 8) {
+                    Text(">_").font(.system(.body, design: .monospaced).bold()).foregroundStyle(MidasTheme.gold)
+                        .accessibilityHidden(true)
                     Text("Providers").font(.system(size: 17, weight: .semibold)).tracking(-0.4)
-                    Text(providers.count.formatted()).font(.callout.weight(.medium))
+                    Text("[\(providers.count)]").font(.system(.caption, design: .monospaced))
                         .foregroundStyle(MidasTheme.secondaryText).monospacedDigit()
-                        .padding(.horizontal, 7).padding(.vertical, 2)
-                        .background(MidasTheme.text.opacity(0.065), in: Capsule())
+
                     Spacer()
                     MidasNavigationGlass {
                         Button { self.navigation.showUsage(nil) } label: {
@@ -327,10 +418,12 @@ struct MidasUsageWindowView: View {
                         }.buttonStyle(MidasRowStyle(radius: 15, compact: true))
                     }
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 16)], alignment: .leading, spacing: 16) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 225), spacing: 12)], alignment: .leading, spacing: 12) {
                     ForEach(providers.compactMap { items[$0] }, id: \.provider) { item in
-                        self.overviewCard(item)
+                        self.overviewCard(item, accounts: accounts[item.provider] ?? [])
+                            .midasHighlight(item.provider, source: .card)
                             .environment(\.midasSeries, item.provider)
+                            .id(item.provider)
                     }
                 }
             }
@@ -342,7 +435,7 @@ struct MidasUsageWindowView: View {
     }
 
     @ViewBuilder
-    private func overviewCard(_ item: MidasProviderPresentation) -> some View {
+    private func overviewCard(_ item: MidasProviderPresentation, accounts: [MidasAccountPresentation]) -> some View {
         if let spark = item.dgxSpark {
             Button { self.navigation.provider = item.provider } label: {
                 MidasDGXSparkCard(model: spark, isRefreshing: item.isRefreshing, showsNavigation: true)
@@ -350,17 +443,20 @@ struct MidasUsageWindowView: View {
             .buttonStyle(MidasRowStyle(radius: 18))
             .accessibilityHint("Show DGX Spark token breakdown and API pricing basis")
         } else {
-            self.cloudOverviewCard(item)
+            self.cloudOverviewCard(item, accounts: accounts)
         }
     }
 
-    private func cloudOverviewCard(_ item: MidasProviderPresentation) -> some View {
+    private func cloudOverviewCard(
+        _ item: MidasProviderPresentation,
+        accounts: [MidasAccountPresentation]) -> some View
+    {
         Button {
             self.navigation.provider = item.provider
         } label: {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 13) {
                 HStack(spacing: 8) {
-                    MidasProviderTile(provider: item.provider, size: 32)
+                    MidasProviderTile(provider: item.provider, size: 26)
                         .fixedSize().accessibilityHidden(true)
                     Text(item.name).font(.system(size: 15, weight: .semibold))
                         .lineLimit(2).multilineTextAlignment(.leading)
@@ -368,12 +464,13 @@ struct MidasUsageWindowView: View {
                     Text(item.spend.flatMap {
                         $0.isDisplayable ? MidasOverviewMoney.format($0.amount, currency: $0.currency) : nil
                     } ?? "—")
-                        .font(.system(size: 20, weight: .medium)).tracking(-0.5).monospacedDigit()
+                        .font(.system(size: 15, weight: .medium, design: .monospaced)).tracking(-0.4).monospacedDigit()
                         .lineLimit(1).minimumScaleFactor(0.65)
                         .accessibilityLabel(item.spend?.accessibilityTitle ?? "Estimated inference spend")
                         .accessibilityValue(item.spend?.value ?? "Unavailable")
                 }
-                MidasOverviewMetrics(item: item, accounts: self.actions.accountPresentations(item.provider))
+                MidasOverviewMetrics(item: item, accounts: accounts)
+                    .environment(\.midasOverviewTile, true)
                 if item.spend?.isBilled == true {
                     Text("Billed · not in estimate total")
                         .font(.caption).foregroundStyle(MidasTheme.secondaryText)
@@ -382,7 +479,7 @@ struct MidasUsageWindowView: View {
                         .font(.caption).foregroundStyle(MidasTheme.secondaryText)
                 }
             }
-            .padding(18)
+            .padding(14)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .midasSurface(providerTint: true)
             .contentShape(RoundedRectangle(cornerRadius: 12))

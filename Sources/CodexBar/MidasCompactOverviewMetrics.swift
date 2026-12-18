@@ -84,7 +84,7 @@ struct MidasCompactOverviewMetrics: View {
                             .font(.system(size: 11, weight: .medium))
                             .lineLimit(1).truncationMode(.middle)
                             .help(account.presentation.account)
-                        self.metrics(account.presentation)
+                        self.metrics(account.presentation, accountID: account.id)
                         if account.presentation.resetCreditsText != nil {
                             MidasBankedResetsRow(presentation: account.presentation)
                                 .font(.system(size: 11))
@@ -109,10 +109,12 @@ struct MidasCompactOverviewMetrics: View {
                 let metrics = MidasAccountQuotaLayout.overviewMetrics(usage)
                 if metrics.count > 1 {
                     LazyVGrid(columns: self.columns, alignment: .leading, spacing: 8) {
-                        ForEach(metrics) { metric in MidasCompactQuotaMetric(metric: metric) }
+                        ForEach(metrics) { metric in MidasCompactQuotaMetric(
+                            metric: metric,
+                            reading: MidasMeterReading(metric, item: usage, accountID: account?.id)) }
                     }
                 } else {
-                    self.metrics(usage)
+                    self.metrics(usage, accountID: account?.id)
                 }
                 if usage.resetCreditsText != nil {
                     MidasBankedResetsRow(presentation: usage)
@@ -125,10 +127,12 @@ struct MidasCompactOverviewMetrics: View {
         }
     }
 
-    @ViewBuilder private func metrics(_ item: MidasProviderPresentation) -> some View {
+    @ViewBuilder private func metrics(_ item: MidasProviderPresentation, accountID: String?) -> some View {
         let metrics = MidasAccountQuotaLayout.overviewMetrics(item)
         if !metrics.isEmpty {
-            ForEach(metrics) { metric in MidasCompactQuotaMetric(metric: metric) }
+            ForEach(metrics) { metric in MidasCompactQuotaMetric(
+                metric: metric,
+                reading: MidasMeterReading(metric, item: item, accountID: accountID)) }
         } else if !item.activityMetrics.isEmpty {
             LazyVGrid(columns: self.columns, alignment: .leading, spacing: 8) {
                 ForEach(item.activityMetrics) { metric in MidasCompactActivityMetric(metric: metric) }
@@ -173,6 +177,7 @@ struct MidasCompactActivityMetric: View {
 
 struct MidasCompactQuotaMetric: View {
     let metric: MidasQuotaMetric
+    var reading: MidasMeterReading?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -187,8 +192,7 @@ struct MidasCompactQuotaMetric: View {
                     .lineLimit(1).fixedSize()
             }
             if self.metric.statusText == nil {
-                MidasRemainingBar(percent: self.metric.remainingPercent)
-                    .opacity(self.metric.isLastKnown ? 0.55 : 1)
+                MidasRemainingBar(percent: self.metric.remainingPercent, reading: self.reading)
             }
             Text(MidasAccountQuotaLayout.resetLine(self.metric, includesWindow: false))
                 .font(.system(size: 11)).foregroundStyle(MidasTheme.secondaryText)

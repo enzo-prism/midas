@@ -19,6 +19,28 @@ struct MidasProviderLogoTests {
         #expect(MidasProviderLogoLoader.resourceName(for: .localInference, dark: true) == "MidasLogo-nvidia_dark")
     }
 
+    @Test func appIconsKeepTheirOriginalArtworkAndSeparateMenuBarTemplates() throws {
+        let names: [UsageProvider: String] = [
+            .codex: "MidasApp-codex-light", .claude: "MidasApp-claude", .cursor: "MidasLogo-grok-bot",
+            .meta: "MidasApp-muse", .openai: "MidasApp-chatgpt", .gemini: "MidasApp-gemini",
+            .antigravity: "MidasApp-antigravity",
+        ]
+        for (provider, name) in names {
+            for dark in [false, true] {
+                let expected = dark && provider == .codex ? "MidasApp-codex-dark-color" : name
+                #expect(MidasProviderLogoLoader.appIconName(for: provider, dark: dark) == expected)
+                let icon = try #require(MidasProviderLogoLoader.image(
+                    for: provider, size: 26, dark: dark, role: .panel))
+                let template = try #require(MidasProviderLogoLoader.image(
+                    for: provider, size: 26, dark: dark, role: .menuBar))
+                #expect(!icon.isTemplate)
+                #expect(template.isTemplate)
+                #expect(icon.size == NSSize(width: 26, height: 26))
+                #expect(icon.tiffRepresentation != template.tiffRepresentation)
+            }
+        }
+    }
+
     @Test
     func cachedImagesAreNotSharedMutableInstances() throws {
         let first = try #require(MidasProviderLogoLoader.image(for: .codex, size: 28, dark: false))

@@ -6,6 +6,8 @@ struct MidasTotalSpendView: View {
     var periodLabel: String?
     var periodControl: AnyView?
     var compact = false
+    var daily: MidasCrownSeries?
+    @Environment(\.midasCrownFocus) private var focus
     var openCoverage: (() -> Void)?
     var openOverview: (() -> Void)?
     @State private var showsCoverage = false
@@ -19,7 +21,15 @@ struct MidasTotalSpendView: View {
         let total = self.total
         VStack(alignment: .leading, spacing: self.compact ? 5 : 10) {
             if self.compact { self.caption(total) }
-            if let currency = total.totals.first, total.shares.count > 1 {
+            if !self.compact, let daily, let focus, !focus.showsRing || total.shares.count < 2 {
+                HStack(alignment: .center, spacing: 14) {
+                    self.headline(total)
+                        .frame(minWidth: 232, idealWidth: 245, maxWidth: 265, alignment: .leading)
+                    MidasCrownChart(series: daily, focus: focus, order: total.shares.map(\.provider))
+                        .frame(minWidth: 174, maxWidth: .infinity)
+                }
+                MidasProviderKey(series: daily, total: total, focus: focus)
+            } else if let currency = total.totals.first, total.shares.count > 1 {
                 if self.compact {
                     self.summary(total, currency: currency.currency)
                 } else {
@@ -65,8 +75,12 @@ struct MidasTotalSpendView: View {
     private func caption(_ total: MidasTotalSpend) -> some View {
         HStack {
             Text("Estimated API value")
-                .font(self.compact ? .system(size: 11, weight: .medium) : .callout)
+                .font(self.compact ? .system(size: 11, weight: .medium) : .system(
+                    size: 11,
+                    weight: .medium,
+                    design: .monospaced))
                 .foregroundStyle(MidasTheme.secondaryText)
+                .fixedSize(horizontal: true, vertical: false)
                 .help("Estimated AI token value at public API rates for the selected period.")
             if !self.presentations.isEmpty {
                 let partial = total.hasIncompleteCoverage && !total.totals.isEmpty
@@ -86,7 +100,17 @@ struct MidasTotalSpendView: View {
                 .help(self.showsCoverage ? "Hide details" : "Show estimate details")
             }
             Spacer(minLength: 0)
-            if self.compact { self.period }
+            if self.compact {
+                self.period
+            } else if self.daily != nil, let focus, total.shares.count > 1 {
+                Button { focus.showsRing.toggle() } label: {
+                    Image(systemName: focus.showsRing ? "chart.bar.fill" : "chart.pie")
+                        .frame(width: 25, height: 23)
+                }
+                .buttonStyle(MidasRowStyle(radius: 6, compact: true))
+                .help(focus.showsRing ? "Show daily history" : "Show provider share ring")
+                .accessibilityLabel(focus.showsRing ? "Show daily history" : "Show provider share ring")
+            }
         }
     }
 

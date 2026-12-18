@@ -11,6 +11,30 @@
 
 [Download Midas for Apple Silicon](https://github.com/enzo-prism/midas/releases/latest) · [Setup guide](docs/MIDAS_SETUP.md) · [Release history](docs/MIDAS_RELEASE.md)
 
+## Midas 0.59.0 — Explore daily usage
+
+Open **Overview** (⌘1) and point to a provider to follow its color from the sidebar
+to the daily bars and remaining limits. Click a provider name below the chart and a
+day to pin both. Use the arrow keys to compare dates and Escape to clear the pins.
+Click a card to inspect an account, then press ⌘[ to return to that card.
+
+![Pinned Claude usage on a sample day in the native Mac window](docs/screenshots/midas-overview-dark.png)
+
+The headline shows the providers’ estimate. The daily chart uses recorded history,
+which may cover fewer days. Use the pie button to see the original share ring.
+Open **Next reset** to see the account and limit behind a countdown.
+[Learn how to read Overview](docs/MIDAS_SETUP.md#reading-the-overview).
+
+### The menu bar panel
+
+The compact panel keeps its quiet meters and the apps’ own artwork.
+These examples use fictional accounts. See the [appearance checks](docs/MIDAS_AIR.md#checking-provider-icons)
+for instructions on checking every provider.
+
+| Light mode | Dark mode |
+| --- | --- |
+| <img src="docs/screenshots/midas-panel-light.png" width="360" alt="Light panel with Codex, Claude and Grok Bot app icons"> | <img src="docs/screenshots/midas-panel-dark.png" width="360" alt="Dark panel with the same example accounts and Codex’s dark icon"> |
+
 ## Midas 0.58.2 — Brighter charts
 
 Open **Monthly history** (⌘3) and choose **Quarter** to compare provider usage.
@@ -19,16 +43,7 @@ the period you’re reading. Wider windows also show a bar for each provider’s
 
 ## Midas 0.58.1 — Adaptive provider icons
 
-Provider icons follow your Mac’s appearance, even when you switch modes with the panel open.
-The panel stays monochrome. In **Overview**, each provider keeps the same color across the
-ring, charts and cards. Grok Bot keeps its two-tone icon in both modes.
-
-| Light mode | Dark mode |
-| --- | --- |
-| <img src="docs/screenshots/midas-panel-light.png" width="360" alt="Light Midas panel with dark Codex and Claude icons and the two-tone Grok Bot icon"> | <img src="docs/screenshots/midas-panel-dark.png" width="360" alt="Dark Midas panel with light Codex and Claude icons and the two-tone Grok Bot icon"> |
-
-Both panels show the same sample accounts and usage. See the [appearance checks](docs/MIDAS_AIR.md#checking-provider-icons)
-for instructions on testing all 53 providers.
+Provider marks adjust to the active appearance when switching modes with the panel open.
 
 ## Midas and CodexBar
 
@@ -57,7 +72,7 @@ on first launch, without touching an upstream CodexBar install on the same Mac. 
 
 Follow each provider from the estimate ring to its card, limits and history.
 Click a slice to pin its value. Hover over a day in the provider chart for an
-exact reading. The menu bar panel stays monochrome.
+exact reading. The panel keeps a neutral scale for its meters.
 
 ## Midas 0.57.1 — Crown and controls
 

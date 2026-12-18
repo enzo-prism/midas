@@ -94,7 +94,7 @@ private struct MidasCloudProviderDetail: View {
                 }
                 self.hero
                 ForEach(self.presentation.metrics) { metric in
-                    MidasAccountQuotaBar(metric: metric)
+                    MidasAccountQuotaBar(metric: metric, reading: MidasMeterReading(metric, item: self.presentation))
                 }
                 ForEach(self.activityRows) { metric in
                     MidasActivityBar(metric: metric)
@@ -254,7 +254,9 @@ private struct MidasCloudProviderDetail: View {
                             .foregroundStyle(metric.isExhausted ? MidasTheme.warning : MidasTheme.text)
                             .minimumScaleFactor(0.65).lineLimit(1)
                     }
-                    MidasRemainingBar(percent: metric.remainingPercent)
+                    MidasRemainingBar(
+                        percent: metric.remainingPercent,
+                        reading: MidasMeterReading(metric, item: self.presentation))
                     Text(MidasAccountQuotaLayout.resetLine(metric, includesWindow: false))
                         .font(.caption).foregroundStyle(MidasTheme.secondaryText)
                     if let help = metric.helpText {

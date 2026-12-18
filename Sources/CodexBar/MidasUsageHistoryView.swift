@@ -168,6 +168,11 @@ struct MidasDailyChart: View {
                     RuleMark(x: .value("Day", selection, unit: .day))
                         .foregroundStyle(MidasTheme.text.opacity(0.6))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        .annotation(position: .overlay, alignment: .top) {
+                            MidasPixelCrown(animated: false, gold: true)
+                                .padding(2).background(MidasTheme.background, in: RoundedRectangle(cornerRadius: 4))
+                                .allowsHitTesting(false)
+                        }
                         .accessibilityHidden(true)
                 }
             }

@@ -8,12 +8,18 @@ struct MidasEstimateMix: View {
     var compact = false
     @Environment(\.midasDetailed) private var detailed
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiate
+    @Environment(\.midasCrownFocus) private var focus
     @State private var expanded = false
     @State private var hovered: UsageProvider?
     @State private var pinned: UsageProvider?
 
+    private var selection: UsageProvider? {
+        if let focus { return focus.selected }
+        return self.hovered ?? self.pinned
+    }
+
     private var focused: MidasTotalSpend.Share? {
-        self.shares.first { $0.provider == (self.hovered ?? self.pinned) } ?? self.shares.first
+        self.shares.first { $0.provider == self.selection } ?? self.shares.first
     }
 
     var body: some View {
@@ -45,6 +51,13 @@ struct MidasEstimateMix: View {
                     }
                 }
                 .frame(width: self.detailed ? 186 : 152)
+            }
+            .onChange(of: self.hovered) { old, new in
+                if let old { self.focus?.point(.ring, old, inside: false) }
+                if let new { self.focus?.point(.ring, new, inside: true) }
+            }
+            .onDisappear {
+                if let hovered { self.focus?.point(.ring, hovered, inside: false) }
             }
         }
     }
@@ -79,7 +92,7 @@ struct MidasEstimateMix: View {
     }
 
     private func toggle(_ provider: UsageProvider) {
-        self.pinned = self.pinned == provider ? nil : provider
+        if let focus { focus.toggle(provider) } else { self.pinned = self.pinned == provider ? nil : provider }
     }
 
     private var more: some View {
@@ -133,7 +146,7 @@ struct MidasEstimateMix: View {
                         clockwise: false)
                     let tint = self.color(share.provider)
                     let active = share.provider == focused?.provider
-                    let muted = !active && (self.hovered != nil || self.pinned != nil)
+                    let muted = !active && self.selection != nil
                     context.stroke(
                         arc,
                         with: .color(tint.opacity(muted ? 0.52 : 1)),
@@ -173,7 +186,7 @@ struct MidasEstimateMix: View {
                     }
                 Text(share.name).lineLimit(1)
                 Spacer(minLength: 0)
-                if self.pinned == share.provider {
+                if (self.focus?.pinned ?? self.pinned) == share.provider {
                     Image(systemName: "pin.fill").font(.system(size: 9)).accessibilityHidden(true)
                 }
                 Text(self.percent(share.fraction)).monospacedDigit().fixedSize()
@@ -189,8 +202,10 @@ struct MidasEstimateMix: View {
             if inside { self.hovered = share.provider } else if self.hovered == share.provider { self.hovered = nil }
         }
         .accessibilityLabel(self.description(share))
-        .accessibilityAddTraits(self.pinned == share.provider ? .isSelected : [])
-        .help(self.description(share) + (self.pinned == share.provider ? " · Click to unpin" : " · Click to pin"))
+        .accessibilityAddTraits((self.focus?.pinned ?? self.pinned) == share.provider ? .isSelected : [])
+        .help(self
+            .description(share) +
+            ((self.focus?.pinned ?? self.pinned) == share.provider ? " · Click to unpin" : " · Click to pin"))
     }
 
     private func percent(_ fraction: Double) -> String {

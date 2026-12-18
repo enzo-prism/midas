@@ -5,7 +5,7 @@ existing status-item controller. It keeps the provider engine, account coordinat
 settings, and legacy menu-bar icon preferences intact. macOS 14 remains the minimum target.
 
 See the [release history](MIDAS_RELEASE.md) for signed builds and verification results.
-The [light and dark panel previews](../README.md#midas-0581--adaptive-provider-icons)
+The [light and dark panel previews](../README.md#the-menu-bar-panel)
 use synthetic data.
 
 ## Current onboarding and account coverage
@@ -50,7 +50,9 @@ blended pricing, and `MidasCalibrationExchange` shares optional derived samples.
   Other providers show one headline limit plus any tighter window.
 - **Usage window:** a native `NavigationSplitView` with a scrollable sidebar. Press ⌘1 through ⌘5
   for Overview, Limits, Monthly history, Value and History & alerts. Overview groups the estimate,
-  provider breakdown and seven days of activity above the provider cards.
+  daily history, provider breakdown, seven days of activity and the next reset above the cards.
+  The daily chart reads the archive. The headline and ring remain tied to comparable provider
+  estimates. An empty period falls back to the ring when a share breakdown exists.
   Usage and Costs views retain period controls,
   daily history, provider-specific **Month by month** cost/token charts with 6/12-month controls,
   accessible monthly records, model breakdowns where available, and source-aware cost labels. Metered consumption,
@@ -62,6 +64,18 @@ blended pricing, and `MidasCalibrationExchange` shares optional derived samples.
 - **Branding:** the pixel crown and Midas name form a single **Open Midas overview** button
   in the panel and Usage sidebar. The crown glints on entry and hover. Reduce Motion
   keeps it still. About credits CodexBar and its MIT-licensed foundation.
+
+## Exploring the daily chart
+
+Hover links the sidebar sparkline, legend, reset and card. A provider pin survives
+a temporary hover. Day pins are independent and stay with the selected reporting period.
+The left and right arrow keys inspect days. Return or Space toggles a pin, and Escape clears
+the selection. ⌘[ returns to the provider card. See the [setup guide](MIDAS_SETUP.md#reading-the-overview).
+
+Only fresh readings for the same provider, account and window can trigger a refill.
+The two readings must span a reset, with a later reset time and more capacity.
+Elapsed time alone leaves the balance pending. The sidebar star responds to a crown hover.
+Reduce Motion keeps static brackets, a day marker and text without the sweep or sparkle.
 
 ## Native appearance and accessibility
 
@@ -242,14 +256,13 @@ AppKit/SF Symbols and `iconutil`. It does not overwrite upstream `Icon.icns`. Pa
 
 [Provider artwork](../Sources/CodexBar/Resources/MidasLogo-SOURCES.md) ships with the app.
 `MidasProviderLogoLoader` caches by provider, role, size and appearance and returns copies.
-The status item uses a separate template role. In the compact panel, Setup and Settings,
-`MidasProviderLogo` explicitly renders single-color marks as templates with `MidasTheme.text`.
-Automatic rendering can preserve a white SVG fill on a light surface or black ink in dark mode.
-
-The Usage window enables `midasDetailed`. Its marks use the same provider colors as the
-charts. Perplexity’s SVG already includes a margin, so its tile gives the linework more space.
-Grok Bot retains the internal `cursor` identifier. Its panel and window icon uses the original
-two-tone PNG with an adaptive outline. The separate Grok provider keeps its own mark.
+The status item uses a separate template role. App icons retain their original pixels in
+the panel and window. Codex has light and dark versions, separate from the OpenAI entry.
+Muse uses the existing Meta provider key. Grok Bot retains the internal `cursor` identifier.
+Grok remains separate. Antigravity uses its standalone silhouette at small sizes.
+Gemini uses the multicolor star. The app bundles every resource and makes no network
+request to display a provider icon. Other single-color marks take the text color in the
+panel and the provider color in the detailed window.
 
 SVG dimensions are normalized from their viewBox and rendered with proportional padding. Codex
 artwork uses equivalent absolute cubic paths because CoreSVG truncated the original compact arc
@@ -266,7 +279,7 @@ packages keep `MidasUpdatesDisabled` and an empty feed. Use the
 The full window uses the same provider swatch in Overview, Limits and Monthly history.
 Use `midasFill` for data marks and `midasInk` for labels. A swatch also provides the
 second color for stacked bars. Increase Contrast and Differentiate Without Color use
-solid ink for these bars. The compact panel keeps its monochrome scale.
+solid ink for these bars. Compact meters keep a neutral scale.
 
 In Monthly history, selecting a period highlights the axis label and keeps the other
 bars saturated. Wide breakdowns include proportional bars. The percentages remain
@@ -279,7 +292,7 @@ From the repository root on a Mac, generate previews with synthetic data.
 ```sh
 preview_dir=$(mktemp -d)
 SWIFT_TESTING=1 SWIFT_TESTING_ENABLED=1 MIDAS_PREVIEW_OUTPUT="$preview_dir" \
-  swift test --no-parallel --filter 'Midas(ProviderIconContrast|DataColor|ProviderLogo|Presentation)Tests'
+  swift test --no-parallel --filter 'Midas(ProviderIconContrast|DataColor|ProviderLogo|Presentation|CrownMotion)Tests'
 open "$preview_dir"
 ```
 

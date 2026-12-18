@@ -20,9 +20,10 @@ remain collapsed until needed. Privacy mode hides account identities in setup.
 
 ## Appearance and provider icons
 
-Midas follows your Mac’s light or dark appearance automatically. The compact panel,
-Setup and Settings use monochrome icons. Grok Bot keeps its black and white artwork
-with a subtle outline. [Compare the two appearances](../README.md#midas-0581--adaptive-provider-icons).
+Midas follows your Mac’s light or dark appearance. Codex has distinct light and dark
+icons. Claude and Grok Bot use the same artwork as their Mac apps. Look for Muse’s
+blue M on the **Meta** entry. The small system status item uses a monochrome mark.
+[Compare both appearances](../README.md#the-menu-bar-panel).
 
 In the full window, match the color beside a provider’s name to its slice of the
 estimate ring and its daily bars. Hover over the slice to read the amount and
@@ -35,13 +36,21 @@ Click **Midas** beside the crown in the menu bar panel to open **Overview** (⌘
 In the full window, use **Limits** (⌘2), **Monthly history** (⌘3), **Value** (⌘4)
 or **History & alerts** (⌘5).
 
-Click the small ring in the panel to open Overview. In the full window, click a slice
-or provider name to pin its share. Click again to release it. Choose **more** to see the full list.
-In a narrow window, click the small ring to open the key.
+Click the small ring in the panel to open Overview. Point to a provider or click
+its name under the daily chart to pin it. Point to a day to see its value. Click
+to pin the day independently. Arrow keys move the crown, Return pins the selected
+date and Escape clears both pins. Press ⌘[ from provider detail to return to its card.
 
-The seven bars show daily recorded tokens by provider, ending today. A dash means
-there is no token count and a short line at the baseline means zero. In provider
-history, hover over a day for its exact reading. A dot marks recorded zero.
+The daily chart follows the selected reporting period. Use the dollar or number
+button to switch between estimated US dollars and tokens when both are available.
+A gap means no record. A dash at the baseline means zero. The chart reads saved
+history and may differ from the headline estimate. No chart appears for an empty
+period. The seven smaller bars show recent recorded token activity.
+
+Use the pie button beside the estimate to switch to the provider share ring.
+Click a slice or a provider name to pin its share. Click again to release it.
+Choose **more** to see the full list. In a narrow window, click the ring to open
+the key. When daily history is unavailable, the ring still appears if shares exist.
 
 The breakdown appears when at least two providers have positive estimates and included
 estimates share a period and currency. Billed amounts and credit balances stay separate.
@@ -49,7 +58,10 @@ Click the information icon beside **Estimated API value** to see what contribute
 
 ## Checking the next reset
 
-Choose **Limits** in the menu bar panel. Sort by **Next reset**, **Least left**, or **Most left**.
+Open **Next reset** from Overview or choose **Limits** in the menu bar panel.
+A passed deadline shows a pending update until the provider confirms a new reading.
+A short refill marks a confirmed increase for that specific account and window.
+Sort by **Next reset**, **Least left**, or **Most left**.
 Each row belongs to one account and one limit. A session can reset while a weekly limit still
 applies. Select a row for provider details. This never changes the account used by your tools.
 

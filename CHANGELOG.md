@@ -1,5 +1,16 @@
 # Changelog
 
+## Midas 0.59.0 — December 17, 2026
+
+- Follow a provider across the sidebar, daily chart, next reset and quota cards.
+  Pin a day with the pixel crown and compare recorded estimates or tokens.
+- Keep a selection while inspecting a provider. Press ⌘[ to return to its card.
+  The original share ring and coverage details remain available.
+- See the next account reset on Overview. Segmented meters refill only after a
+  fresh reading confirms new capacity. Reduce Motion keeps the feedback still.
+- Recognize Codex, Claude, Grok Bot, Muse and other apps by their own artwork.
+  Hover over the gold crown to send a shooting star across the sidebar castle.
+
 ## Midas 0.58.2 — December 14, 2026
 
 - Brighter provider colors carry through charts, legends, limits and history.

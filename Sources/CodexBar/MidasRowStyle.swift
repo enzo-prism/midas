@@ -31,6 +31,7 @@ struct MidasRowStyle: ButtonStyle {
     var radius: CGFloat = 10
     var compact = false
     var inverted = false
+    var brackets = false
 
     func makeBody(configuration: Configuration) -> some View {
         Highlight(configuration: configuration, style: self)
@@ -74,6 +75,11 @@ struct MidasFeedback: ViewModifier {
                     .overlay(shape.strokeBorder(
                         ink.opacity(self.interaction.strength * (self.contrast == .increased ? 6 : 1.2)),
                         lineWidth: self.contrast == .increased ? 1.5 : 0.75))
+                    .overlay {
+                        if self.style.brackets, self.interaction == .pressed {
+                            MidasCorners().stroke(ink, lineWidth: 1.5)
+                        }
+                    }
                     .padding(.horizontal, -self.style.inset)
                     .allowsHitTesting(false)
                     .animation(animation, value: self.interaction)

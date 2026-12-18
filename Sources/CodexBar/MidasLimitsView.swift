@@ -181,8 +181,10 @@ private struct MidasLimitRow: View {
                     Text(self.remaining).font(.system(size: 12, weight: .medium))
                         .foregroundStyle(!self.outdated && self.entry.metric.remainingPercent <= 10
                             ? MidasTheme.warning : MidasTheme.text)
-                    MidasRemainingBar(percent: self.entry.metric.remainingPercent, warningWhenLow: !self.outdated)
-                        .opacity(self.outdated ? 0.5 : 1)
+                    MidasRemainingBar(
+                        percent: self.entry.metric.remainingPercent,
+                        warningWhenLow: !self.outdated,
+                        reading: MidasMeterReading(self.entry, outdated: self.outdated))
                 }.frame(width: self.compact ? 68 : 84)
                 if !self.compact {
                     Text(self.entry.budget(self.now) ?? "—").font(.callout)
@@ -195,8 +197,7 @@ private struct MidasLimitRow: View {
                     }
                 }.lineLimit(1).minimumScaleFactor(0.78)
                     .frame(width: self.compact ? 85 : 115, alignment: .trailing)
-                Image(systemName: "chevron.right").font(.caption2.weight(.semibold))
-                    .foregroundStyle(.tertiary).frame(width: 10)
+                MidasRowChevron().frame(width: 10)
             }
             .padding(.vertical, self.compact ? 9 : 12)
             .contentShape(Rectangle())

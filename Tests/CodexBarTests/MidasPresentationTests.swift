@@ -391,6 +391,7 @@ struct MidasPresentationTests {
             try (provider, self.previewPresentation(provider, state: .healthy))
         })
         let accounts = try self.previewAccounts(state: .healthy)
+        store.analytics.report = self.previewReport(providers)
         let usageNavigation = MidasNavigationState()
         let usageActions = MidasActions(
             refresh: {},
@@ -436,6 +437,12 @@ struct MidasPresentationTests {
             },
             legacyMenu: {},
             quit: {},
+            openOverview: {
+                usageNavigation.provider = nil
+                usageNavigation.section = .analytics
+                usageNavigation.showsHistory = false
+                presentWindow()
+            },
             openLimits: {
                 usageNavigation.showLimits()
                 presentWindow()
@@ -473,6 +480,7 @@ struct MidasPresentationTests {
         window.makeKeyAndOrderFront(nil)
         application.finishLaunching()
         application.activate(ignoringOtherApps: true)
+        if ProcessInfo.processInfo.environment["MIDAS_PREVIEW_OVERVIEW"] == "1" { presentWindow() }
         print("MIDAS_INTERACTIVE_PREVIEW_READY: Midas Design Preview")
         let deadline = Date().addingTimeInterval(min(seconds, 300))
         let timer = Timer(timeInterval: 0.1, repeats: true) { _ in
@@ -639,15 +647,25 @@ struct MidasPresentationTests {
         defer { self.configurePreviewProviders(restore, settings: settings) }
         let report = self.previewReport(providers)
         store.analytics.report = report
+        let focus = MidasCrownFocus()
         let wide = MidasUsageWindowView(
             store: store,
             settings: settings,
             navigation: MidasNavigationState(),
             presentation: { models[$0]! },
-            actions: actions)
+            actions: actions,
+            crownFocus: focus)
         try self.export(
             wide,
             name: "usage-overview-wide",
+            appearance: appearance,
+            output: output,
+            size: NSSize(width: 1140, height: 920))
+        focus.toggle(.claude)
+        focus.pinnedDay = report.today.addingTimeInterval(-5 * 86400)
+        try self.export(
+            wide,
+            name: "usage-pinned",
             appearance: appearance,
             output: output,
             size: NSSize(width: 1140, height: 920))

@@ -14,9 +14,9 @@ remaining allowance when available. Grok Bot uses its total monthly allowance. S
 model-specific limits and individual Grok Bot pools never drive Orbit or its low-capacity warning. If no
 usable allowance is reported, the ring stays unknown rather than substituting another quota.
 Provider errors and service incidents remain visible. Meta’s observed usage windows do not
-drive the Orbit ring. The status item uses a small template mark. The compact panel uses
-adaptive monochrome artwork, while the full window uses provider colors. Grok Bot keeps its
-two-tone app icon in both views. See [provider icon checks](MIDAS_AIR.md#checking-provider-icons).
+drive the Orbit ring. The status item uses a small template mark. The panel and full window use original app icons for Codex, Claude, Grok Bot, Muse,
+OpenAI and Antigravity, with a separate small Antigravity mark. Neutral panel meters
+keep attention on low capacity. See [provider icon checks](MIDAS_AIR.md#checking-provider-icons).
 
 Ledger, Focus, and Constellation remain available, with Legacy
 preserving prior icon settings. The native renderer measures the 13-point reading at its displayed font size

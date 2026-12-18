@@ -64,6 +64,24 @@ struct MidasAccountQuotaLayoutTests {
         #expect(MidasAccountQuotaLayout.resetLine(metric, includesWindow: false) == "Reset unavailable")
     }
 
+    @Test func accountCountdownMatchesLimitsAndPreservesProviderNotes() {
+        let now = Date(timeIntervalSince1970: 1000)
+        func detail(_ text: String) -> String {
+            let metric = MidasQuotaMetric(
+                id: "primary",
+                title: "Session",
+                remainingPercent: 6,
+                resetText: text,
+                helpText: nil,
+                resetsAt: now.addingTimeInterval(24 * 60))
+            return MidasAccountQuotaLayout.resetLine(metric, includesWindow: false, now: now)
+        }
+        #expect(detail("Resets in 25m") == "Resets in 24m")
+        #expect(detail("Resets in 2h 2m · 120 credits") == "Resets in 24m · 120 credits")
+        #expect(detail("Trial ends tomorrow") == "Trial ends tomorrow")
+        #expect(detail("Resets 8:30 PM") == "Resets 8:30 PM")
+    }
+
     @Test func expiredResetRetainsRecordedBalanceUntilFreshDataArrives() {
         let now = Date(timeIntervalSince1970: 1000)
         let metric = MidasQuotaMetric(

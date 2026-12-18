@@ -345,9 +345,7 @@ struct MidasPanelView: View {
                             ? item.spend?.accessibilityTitle ?? "Estimated inference spend"
                             : "API-equivalent value, last 30 days UTC")
                         .accessibilityValue(self.providerValue(item))
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 9, weight: .semibold)).foregroundStyle(.tertiary)
-                        .accessibilityHidden(true)
+                    MidasRowChevron()
                 }
                 MidasCompactOverviewMetrics(item: item, accounts: accounts)
                 if item.dgxSpark != nil {
@@ -364,7 +362,7 @@ struct MidasPanelView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(MidasRowStyle(inset: 7))
+        .buttonStyle(MidasRowStyle(inset: 7, brackets: true))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(item.name)
         .accessibilityValue(MidasCompactAccessibility.summary(item, accounts: accounts))
@@ -403,7 +401,9 @@ struct MidasOverviewMetrics: View {
                 }
             } else if !metrics.isEmpty {
                 ForEach(metrics) { selected in
-                    MidasAccountQuotaBar(metric: selected)
+                    MidasAccountQuotaBar(
+                        metric: selected,
+                        reading: MidasMeterReading(selected, item: usage, accountID: account?.id))
                 }
                 if usage.isStale || usage.error != nil {
                     Text("Stale").font(.caption).foregroundStyle(MidasTheme.warning)
