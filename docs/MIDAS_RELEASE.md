@@ -4,6 +4,42 @@ Midas releases belong exclusively to [enzo-prism/midas](https://github.com/enzo-
 The inherited `.mac-release.env`, `Scripts/release.sh`, and `Scripts/sign-and-notarize.sh` target
 upstream CodexBar and must not be used unchanged to publish this fork.
 
+## 0.60.0 — Pinned accounts in the menu bar
+
+[0.60.0, build 158](https://github.com/enzo-prism/midas/releases/tag/v0.60.0-midas.1)
+ships from `68ef45f1`. Orbit and the segmented meter follow the same account.
+The share strip explains estimated API value. Choose Change to pin an account
+without changing sign-in. Presentation mode covers the Midas item and panel.
+Separate windows, notifications and Legacy icons stay outside its scope.
+
+Verified account pinning, exact session navigation, keyboard return and
+selection, expanded provider meters, and masked accessibility output using
+synthetic accounts in a native window. Generated 154 native renders. Checked
+short screens, first run, light and dark appearance and presentation mode.
+Physical VoiceOver, multi-display behavior, live account probes and keeping
+the installed popover open across app changes remain unverified.
+
+Strict lint reported zero violations across 1,357 files. All 122 Python tests
+and 135 focused Swift checks passed. Both full serial runs with sync integration
+passed 52 XCTest cases each. Swift Testing reported 4,785 and 29 tests per run. Only
+the opt-in live Codex check was skipped. After the previous release’s hosted
+Intel runner hit a Metal assertion in a layout test, `1cd6a033` switched that
+test to offscreen measurement. All 13 presentation tests passed locally.
+The hosted Intel rerun was pending at publication.
+
+Apple accepted submission `4b418bf9-6312-410f-8ac1-8a305a38ee8f`. The arm64 app
+and dSYM share UUID `1306A0DA-E273-3B2B-ACF6-9AD0847700AC`. Verified Developer ID,
+hardened runtime, stapling, Gatekeeper, both signed update feeds and the ZIP
+signature against the previous installed public key. All five draft and public
+assets matched the originals. App ZIP SHA-256
+`65f56759ea99527dd63c219a93852e7acd01340eb3b6605da9e9464eb4ebf6e1`.
+
+The public ZIP launched from Applications. History and usage sync databases
+passed integrity checks before and after installation. Site commit `f01d73c`
+reached production. Both live download links returned the verified archive.
+All 66 browser checks passed locally and again on the live website with
+analytics collection intercepted.
+
 ## 0.59.0 — Pixel crown and daily usage
 
 [0.59.0, build 157](https://github.com/enzo-prism/midas/releases/tag/v0.59.0-midas.1)
