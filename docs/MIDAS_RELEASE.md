@@ -4,6 +4,34 @@ Midas releases belong exclusively to [enzo-prism/midas](https://github.com/enzo-
 The inherited `.mac-release.env`, `Scripts/release.sh`, and `Scripts/sign-and-notarize.sh` target
 upstream CodexBar and must not be used unchanged to publish this fork.
 
+## 0.61.0 — Higgsfield workspace credits
+
+[0.61.0, build 159](https://github.com/enzo-prism/midas/releases/tag/v0.61.0-midas.1)
+ships from `f5ed341d`. Enable Higgsfield in Settings → Providers to see
+the plan and remaining credits for the workspace selected in the official CLI.
+Focus mode shows a compact count. The expanded balance preserves
+fractional credits. Account status supplies no allowance or reset time.
+
+Strict lint found no violations in 1,361 files. The 122 Python checks and
+52 XCTest cases passed. Swift Testing reported 4,791 and 29 tests in the
+serial run with usage sync integration. The opt-in live Codex check was
+skipped. Verified light and dark fixtures and compared the installed
+helper’s account identity, plan and balance with Higgsfield CLI 1.2.5.
+The check submitted no generation. Hosted CI was in progress at publication.
+
+Apple accepted submission `1b035753-e078-467c-8863-fd0cbd894db8`. The arm64 app
+and dSYM share UUID `B190EA83-C8D7-3E84-8419-B24C9B738E2F`. Verified Developer ID,
+hardened runtime, stapling, Gatekeeper, both signed feeds and the archive
+signature against the previous installed public key. All five downloaded draft
+and public files matched the originals. App ZIP SHA-256
+`f2920732b968e64184e4e16b404f8270f22471e8bd0f1007c19fde0afd185287`.
+
+The verified public app launched from Applications. History and usage sync
+databases passed integrity checks before and after installation. Site commit
+`2aaa6c9` reached production. Both live download buttons returned the verified
+archive. All 70 browser checks passed locally and in production with analytics
+intercepted.
+
 ## 0.60.0 — Pinned accounts in the menu bar
 
 [0.60.0, build 158](https://github.com/enzo-prism/midas/releases/tag/v0.60.0-midas.1)
