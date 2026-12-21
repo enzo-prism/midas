@@ -58,6 +58,7 @@ extension MidasChartStyle {
         colors[.meta] = Swatch(0x00648F, 0x0097D3, 0x0084CF, 0x40DBFF, 0x08B6FA)
         colors[.elevenlabs] = Swatch(0x8F5400, 0xD27300, 0xC86600, 0xFFD448, 0xFFB629)
         colors[.suno] = Swatch(0xAE1460, 0xF2398B, 0xDB2075, 0xFF83BC, 0xFF509F)
+        colors[.higgsfield] = Swatch(0x475B00, 0x829600, 0x668200, 0xD1ED4B, 0xB0D32F)
         colors[.grok] = Swatch(0x384799, 0x5866E8, 0x4750CA, 0xA8A5FF, 0x797AFF)
         return colors
     }()

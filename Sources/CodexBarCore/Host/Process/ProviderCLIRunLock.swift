@@ -16,6 +16,7 @@ import Foundation
 public struct ProviderCLIRunLock: Sendable {
     public static let elevenLabs = ProviderCLIRunLock(name: "elevenlabs-cli")
     public static let suno = ProviderCLIRunLock(name: "suno-cli")
+    public static let higgsfield = ProviderCLIRunLock(name: "higgsfield-cli")
 
     /// How long a run waits for another holder before giving up.
     public static let defaultWaitTimeout: TimeInterval = 90

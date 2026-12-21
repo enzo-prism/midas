@@ -37,8 +37,15 @@ private struct MidasCloudProviderDetail: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             self.identity
-            self.spendHeadline
-            self.usageSection
+            if self.presentation.provider == .higgsfield {
+                MidasCreditBalanceView(item: self.presentation)
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .midasSurface()
+            } else {
+                self.spendHeadline
+                self.usageSection
+            }
             if let error = self.usagePresentation.error {
                 VStack(alignment: .leading, spacing: 8) {
                     Label("Connection needs attention", systemImage: "exclamationmark.triangle")
@@ -58,7 +65,7 @@ private struct MidasCloudProviderDetail: View {
                 Label("Usage may be outdated", systemImage: "clock.badge.exclamationmark")
                     .font(.caption).foregroundStyle(MidasTheme.warning)
             }
-            self.estimateDetails
+            if self.presentation.provider != .higgsfield { self.estimateDetails }
             if let cloud = self.presentation.cloudUsage {
                 DisclosureGroup("Token history") {
                     MidasCloudUsageView(summary: cloud, showsAccounts: true)
@@ -66,7 +73,7 @@ private struct MidasCloudProviderDetail: View {
                 }
             }
             self.sourceDetails
-            if self.showsOpenUsage {
+            if self.showsOpenUsage, self.presentation.provider != .higgsfield {
                 Button {
                     self.actions.openUsage(self.presentation.provider)
                 } label: {
@@ -275,5 +282,27 @@ private struct MidasCloudProviderDetail: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct MidasCreditBalanceView: View {
+    let item: MidasProviderPresentation
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(self.item.creditBalance ?? "Credit balance unavailable")
+                .font(.title2.weight(.semibold)).monospacedDigit()
+                .minimumScaleFactor(0.65).lineLimit(1)
+            if let plan = self.item.plan, !plan.isEmpty {
+                Text(plan).font(.callout)
+            }
+            if self.item.error != nil || self.item.isStale {
+                Text(self.item.creditBalance == nil ? "Needs attention" : "Last known balance")
+                    .foregroundStyle(MidasTheme.warning)
+            } else {
+                Text(self.item.freshness).font(.caption).foregroundStyle(MidasTheme.secondaryText)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }

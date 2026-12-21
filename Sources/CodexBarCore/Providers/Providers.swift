@@ -56,6 +56,7 @@ public enum UsageProvider: String, CaseIterable, Sendable, Codable {
     case meta
     case localInference
     case suno
+    case higgsfield
 }
 
 // swiftformat:enable sortDeclarations
@@ -110,6 +111,7 @@ public enum IconStyle: String, Sendable, CaseIterable {
     case deepgram
     case meta
     case suno
+    case higgsfield
     case combined
 }
 

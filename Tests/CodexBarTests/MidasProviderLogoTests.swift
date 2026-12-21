@@ -24,6 +24,7 @@ struct MidasProviderLogoTests {
             .codex: "MidasApp-codex-light", .claude: "MidasApp-claude", .cursor: "MidasLogo-grok-bot",
             .meta: "MidasApp-muse", .openai: "MidasApp-chatgpt", .gemini: "MidasApp-gemini",
             .antigravity: "MidasApp-antigravity",
+            .higgsfield: "MidasApp-higgsfield",
         ]
         for (provider, name) in names {
             for dark in [false, true] {

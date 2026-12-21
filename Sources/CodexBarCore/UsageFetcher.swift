@@ -133,6 +133,7 @@ public struct UsageSnapshot: Codable, Sendable {
     public let claudeAdminAPIUsage: ClaudeAdminAPIUsageSnapshot?
     public let mistralUsage: MistralUsageSnapshot?
     public let deepgramUsage: DeepgramUsageSnapshot?
+    public let higgsfieldCredits: Double?
     public let cursorRequests: CursorRequestUsage?
     /// Recorded Muse activity for Meta's Claude-style bars; Meta only, nil elsewhere.
     public let metaActivity: MetaActivitySnapshot?
@@ -164,6 +165,7 @@ public struct UsageSnapshot: Codable, Sendable {
         case claudeAdminAPIUsage
         case mistralUsage
         case deepgramUsage
+        case higgsfieldCredits
         case metaActivity
         case metaUsage
         case codexResetCredits
@@ -193,6 +195,7 @@ public struct UsageSnapshot: Codable, Sendable {
         claudeAdminAPIUsage: ClaudeAdminAPIUsageSnapshot? = nil,
         mistralUsage: MistralUsageSnapshot? = nil,
         deepgramUsage: DeepgramUsageSnapshot? = nil,
+        higgsfieldCredits: Double? = nil,
         cursorRequests: CursorRequestUsage? = nil,
         metaActivity: MetaActivitySnapshot? = nil,
         metaUsage: MetaSubscriptionUsage? = nil,
@@ -218,6 +221,7 @@ public struct UsageSnapshot: Codable, Sendable {
         self.claudeAdminAPIUsage = claudeAdminAPIUsage
         self.mistralUsage = mistralUsage
         self.deepgramUsage = deepgramUsage
+        self.higgsfieldCredits = higgsfieldCredits
         self.cursorRequests = cursorRequests
         self.metaActivity = metaActivity
         self.metaUsage = metaUsage
@@ -252,6 +256,7 @@ public struct UsageSnapshot: Codable, Sendable {
             forKey: .claudeAdminAPIUsage)
         self.mistralUsage = try container.decodeIfPresent(MistralUsageSnapshot.self, forKey: .mistralUsage)
         self.deepgramUsage = try container.decodeIfPresent(DeepgramUsageSnapshot.self, forKey: .deepgramUsage)
+        self.higgsfieldCredits = try container.decodeIfPresent(Double.self, forKey: .higgsfieldCredits)
         self.cursorRequests = nil // Not persisted, fetched fresh each time
         self.metaActivity = try container.decodeIfPresent(MetaActivitySnapshot.self, forKey: .metaActivity)
         self.metaUsage = try container.decodeIfPresent(MetaSubscriptionUsage.self, forKey: .metaUsage)
@@ -296,6 +301,7 @@ public struct UsageSnapshot: Codable, Sendable {
         try container.encodeIfPresent(self.claudeAdminAPIUsage, forKey: .claudeAdminAPIUsage)
         try container.encodeIfPresent(self.mistralUsage, forKey: .mistralUsage)
         try container.encodeIfPresent(self.deepgramUsage, forKey: .deepgramUsage)
+        try container.encodeIfPresent(self.higgsfieldCredits, forKey: .higgsfieldCredits)
         try container.encodeIfPresent(self.metaActivity, forKey: .metaActivity)
         try container.encodeIfPresent(self.metaUsage, forKey: .metaUsage)
         try container.encodeIfPresent(self.codexResetCredits, forKey: .codexResetCredits)
@@ -405,6 +411,7 @@ public struct UsageSnapshot: Codable, Sendable {
             claudeAdminAPIUsage: self.claudeAdminAPIUsage,
             mistralUsage: self.mistralUsage,
             deepgramUsage: self.deepgramUsage,
+            higgsfieldCredits: self.higgsfieldCredits,
             cursorRequests: self.cursorRequests,
             metaActivity: self.metaActivity,
             metaUsage: self.metaUsage,
@@ -438,6 +445,7 @@ public struct UsageSnapshot: Codable, Sendable {
             claudeAdminAPIUsage: self.claudeAdminAPIUsage,
             mistralUsage: self.mistralUsage,
             deepgramUsage: self.deepgramUsage,
+            higgsfieldCredits: self.higgsfieldCredits,
             cursorRequests: self.cursorRequests,
             metaActivity: self.metaActivity,
             metaUsage: self.metaUsage,
@@ -467,6 +475,7 @@ public struct UsageSnapshot: Codable, Sendable {
             claudeAdminAPIUsage: self.claudeAdminAPIUsage,
             mistralUsage: self.mistralUsage,
             deepgramUsage: self.deepgramUsage,
+            higgsfieldCredits: self.higgsfieldCredits,
             cursorRequests: self.cursorRequests,
             metaActivity: self.metaActivity,
             metaUsage: self.metaUsage,
@@ -512,6 +521,7 @@ public struct UsageSnapshot: Codable, Sendable {
             claudeAdminAPIUsage: self.claudeAdminAPIUsage,
             mistralUsage: self.mistralUsage,
             deepgramUsage: self.deepgramUsage,
+            higgsfieldCredits: self.higgsfieldCredits,
             cursorRequests: self.cursorRequests,
             metaActivity: self.metaActivity,
             metaUsage: self.metaUsage,

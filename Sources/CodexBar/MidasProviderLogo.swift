@@ -33,7 +33,7 @@ struct MidasProviderLogo: View {
                     .resizable()
                     .scaledToFit()
                     .overlay {
-                        if hasArtwork, self.provider != .gemini {
+                        if hasArtwork, self.provider != .gemini, self.provider != .higgsfield {
                             // macOS app artwork includes its own system inset.
                             RoundedRectangle(cornerRadius: self.size * 0.18, style: .continuous)
                                 .strokeBorder(
@@ -94,6 +94,7 @@ enum MidasProviderLogoLoader {
         case .gemini: "MidasApp-gemini"
         case .openai: "MidasApp-chatgpt"
         case .antigravity: "MidasApp-antigravity"
+        case .higgsfield: "MidasApp-higgsfield"
         default: nil
         }
     }

@@ -118,7 +118,7 @@ struct MidasMenuBarPresentation: Equatable {
                     .sign(strategy: .always(includingZero: false)))
             } else if mode == .live {
                 let readings = displayed.compactMap { item -> String? in
-                    let value = Self.reading(item)
+                    let value = Self.reading(item, hideSpend: hideSpend)
                     return value == "—" ? nil : Self.initial(item.provider) + value
                 }.prefix(2)
                 self.title = ([base] + readings).joined(separator: " · ")
@@ -136,11 +136,11 @@ struct MidasMenuBarPresentation: Equatable {
             }
         case .focus:
             self.focusMark = focusProvider
-            let reading = displayed.first.map(Self.reading) ?? "—"
+            let reading = displayed.first.map { Self.reading($0, hideSpend: hideSpend) } ?? "—"
             self.title = "\(Self.initial(focusProvider)) \(reading)"
         case .constellation:
             self.title = displayed.isEmpty ? "—" : displayed.map { item in
-                "\(Self.initial(item.provider)) \(Self.reading(item))"
+                "\(Self.initial(item.provider)) \(Self.reading(item, hideSpend: hideSpend))"
             }.joined(separator: "  ")
         case .crown:
             self.crownOnly = true
@@ -214,7 +214,8 @@ struct MidasMenuBarPresentation: Equatable {
         return quota
     }
 
-    private static func reading(_ item: MidasProviderPresentation) -> String {
+    private static func reading(_ item: MidasProviderPresentation, hideSpend: Bool) -> String {
+        if let balance = item.compactCreditBalance { return hideSpend ? "••••" : balance }
         if let spark = item.dgxSpark {
             return spark.tokens.map(UsageFormatter.tokenCountString) ?? "—"
         }
@@ -259,6 +260,8 @@ struct MidasMenuBarPresentation: Equatable {
                 text += reset <= now ? "; update pending" :
                     "; resets " + reset.formatted(date: .abbreviated, time: .shortened)
             } else if let reset = quota.resetText { text += "; \(reset)" }
+        } else if item.provider == .higgsfield {
+            text += hideSpend ? "balance hidden" : item.creditBalance ?? "credit balance unavailable"
         } else {
             if weeklyOnly {
                 text += item.provider == .cursor ? "monthly quota unavailable" : "weekly quota unavailable"
@@ -291,6 +294,7 @@ struct MidasMenuBarPresentation: Equatable {
         case .codex: "C"
         case .cursor: "GB"
         case .gemini: "G"
+        case .higgsfield: "HF"
         case .meta: "M"
         default: String((ProviderDefaults.metadata[provider]?.displayName ?? provider.rawValue).prefix(2))
         }

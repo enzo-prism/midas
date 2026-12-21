@@ -104,6 +104,7 @@ public enum ProviderDescriptorRegistry {
         .llmproxy: LLMProxyProviderDescriptor.descriptor,
         .deepgram: DeepgramProviderDescriptor.descriptor,
         .suno: SunoProviderDescriptor.descriptor,
+        .higgsfield: HiggsfieldProviderDescriptor.descriptor,
         .meta: MetaProviderDescriptor.descriptor,
         .localInference: LocalInferenceProviderDescriptor.descriptor,
     ]

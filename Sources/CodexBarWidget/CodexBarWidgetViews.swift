@@ -296,6 +296,7 @@ private struct ProviderSwitchChip: View {
         case .openrouter: "OpenRouter"
         case .elevenlabs: "ElevenLabs"
         case .suno: "Suno"
+        case .higgsfield: "Higgsfield"
         case .warp: "Warp"
         case .windsurf: "Windsurf"
         case .perplexity: "Pplx"
@@ -716,6 +717,8 @@ enum WidgetColors {
             Color(red: 235 / 255, green: 235 / 255, blue: 230 / 255)
         case .suno:
             Color(red: 235 / 255, green: 235 / 255, blue: 230 / 255)
+        case .higgsfield:
+            Color(red: 210 / 255, green: 251 / 255, blue: 12 / 255)
         case .warp:
             Color(red: 147 / 255, green: 139 / 255, blue: 180 / 255)
         case .windsurf:

@@ -5,7 +5,9 @@ import SwiftUI
 enum MidasCompactAccessibility {
     static func summary(_ item: MidasProviderPresentation, accounts: [MidasAccountPresentation] = []) -> String {
         var parts: [String] = []
-        if let spark = item.dgxSpark {
+        if item.provider == .higgsfield {
+            parts.append(item.creditBalance ?? "Credit balance unavailable")
+        } else if let spark = item.dgxSpark {
             let value = spark.amount.map { MidasOverviewMoney.format($0, currency: "USD") } ?? "Unavailable"
             parts.append("API-equivalent value, last 30 days UTC: \(value), not a bill")
         } else if let spend = item.spend, spend.isDisplayable {
@@ -44,14 +46,13 @@ enum MidasCompactAccessibility {
         if metrics.isEmpty, !item.activityMetrics.isEmpty {
             parts = item.activityMetrics.map { "\($0.title): \($0.valueText), \($0.detailText)" }
             parts.append("Estimated left versus busiest recorded day or week; no reported plan limit")
-        } else if metrics.isEmpty {
+        } else if metrics.isEmpty, item.provider != .higgsfield {
             parts.append("Limit unavailable")
         }
         if let resets = item.resetCreditsText { parts.append("\(item.resetCreditsLabel): \(resets)") }
         if item.isStale || item.error != nil {
-            parts
-                .append(metrics.isEmpty && item.activityMetrics
-                    .isEmpty ? "Connection needs attention" : "Last known usage")
+            let missing = metrics.isEmpty && item.activityMetrics.isEmpty && item.creditBalance == nil
+            parts.append(missing ? "Connection needs attention" : "Last known usage")
         }
         return parts
     }

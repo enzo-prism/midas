@@ -13,7 +13,7 @@ struct MidasRecordedTokenTotalTests {
         #expect(mini == laptop)
         #expect(!mini.contains(.openai))
         #expect(MidasRecordedTokenTotal
-            .providersForTotal(local: [.openai], shared: shared, combined: false) == [.openai])
+            .providersForTotal(local: [.openai, .higgsfield], shared: shared, combined: false) == [.openai])
     }
 
     @Test func sumsUnpricedTokensAndCountsEachProviderOnce() {

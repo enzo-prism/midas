@@ -16,6 +16,13 @@ struct MidasProviderAuditRenderTests {
                 primary: self.window(15, minutes: 300),
                 secondary: self.window(28, minutes: 10080),
                 updatedAt: now)),
+            ("higgsfield-balance", .higgsfield, UsageSnapshot(
+                primary: nil,
+                secondary: nil,
+                higgsfieldCredits: 1234.5,
+                updatedAt: now,
+                identity: ProviderIdentitySnapshot(
+                    providerID: .higgsfield, accountEmail: nil, accountOrganization: nil, loginMethod: "creator"))),
             ("meta-local-activity", .meta, self.metaSnapshot(now: now)),
             ("cursor-pools-and-mix", .cursor, self.cursorPools(now: now)),
             ("cursor-request-count", .cursor, self.cursorRequests(now: now)),

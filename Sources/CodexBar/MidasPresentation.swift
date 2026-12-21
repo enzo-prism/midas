@@ -287,6 +287,7 @@ struct MidasProviderPresentation {
     let notes: [String]
     let financialSummary: String?
     let financialLabel: String?
+    var compactCreditBalance: String?
     var activitySummary: String?
     var cloudUsage: MidasCloudUsagePresentation?
     var spend: MidasSpendPresentation?
@@ -296,6 +297,10 @@ struct MidasProviderPresentation {
     let isRefreshing: Bool
     let isStale: Bool
     let updatedAt: Date?
+
+    var creditBalance: String? {
+        self.provider == .higgsfield ? self.financialSummary : nil
+    }
 
     var summary: String {
         if let hero { return "\(hero.valueText) · \(hero.title)" }
@@ -403,7 +408,8 @@ struct MidasProviderPresentation {
         // A provider's setup hint is not a measured balance or usage summary.
         let creditsText = card?.creditsText == ProviderDefaults.metadata[provider]?.creditsHint
             ? nil : card?.creditsText
-        let financialSummary = card?.providerCost?.spendLine ?? creditsText
+        let financialSummary = provider == .higgsfield
+            ? snapshot?.higgsfieldBalanceText : card?.providerCost?.spendLine ?? creditsText
         let resetCredits = card?.metrics.first { $0.id == "codex-reset-credits" }
         let scopedResets = provider == .codex ? snapshot?.codexResetCredits : nil
         let claudeExtras = provider == .claude ? snapshot?.claudeUsageExtras : nil
@@ -449,6 +455,10 @@ struct MidasProviderPresentation {
             isRefreshing: isRefreshing,
             isStale: isStale,
             updatedAt: snapshot?.updatedAt)
+        if provider == .higgsfield, financialSummary != nil, let balance = snapshot?.higgsfieldCredits {
+            let amount = balance.formatted(.number.notation(.compactName).precision(.significantDigits(1...4)))
+            result.compactCreditBalance = "\(amount) cr"
+        }
         if provider == .meta, snapshot?.metaUsage == nil {
             // Real plan windows (snapshot.metaUsage) render as quota metrics above;
             // recorded-activity bars are only the fallback when none was observed.

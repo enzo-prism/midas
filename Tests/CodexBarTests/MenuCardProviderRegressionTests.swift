@@ -89,6 +89,50 @@ struct MenuCardProviderRegressionTests {
 
 struct CreditCountMenuCardTests {
     @Test
+    func higgsfieldShowsBalanceWithoutQuotaOrSpend() throws {
+        let now = Date()
+        let snapshot = UsageSnapshot(
+            primary: nil,
+            secondary: nil,
+            higgsfieldCredits: 1234.5,
+            updatedAt: now,
+            identity: ProviderIdentitySnapshot(
+                providerID: .higgsfield, accountEmail: nil, accountOrganization: nil, loginMethod: "creator"))
+        let card = try Self.model(provider: .higgsfield, snapshot: snapshot, now: now)
+        #expect(card.creditsText == snapshot.higgsfieldBalanceText)
+        #expect(card.metrics.isEmpty)
+        #expect(card.creditsRemaining == nil)
+        #expect(card.placeholder == nil)
+        let item = MidasProviderPresentation.make(
+            provider: .higgsfield,
+            card: card,
+            snapshot: snapshot,
+            tokenSnapshot: nil,
+            isRefreshing: false,
+            isStale: false)
+        let balance = try #require(item.creditBalance)
+        #expect(balance.contains("credits left"))
+        #expect(item.summary == balance)
+        #expect(item.hero == nil)
+        #expect(item.orbitQuota == nil)
+        #expect(item.spend == nil)
+        #expect(MidasCompactAccessibility.summary(item) == balance)
+        for hidden in [false, true] {
+            let focused = MidasMenuBarPresentation(
+                mode: .focus,
+                presentations: [item],
+                focusProvider: .higgsfield,
+                refreshingProviders: [],
+                hideSpend: hidden,
+                now: now)
+            #expect(focused.title.contains(" cr") == !hidden)
+            #expect(focused.tooltip.contains(balance) == !hidden)
+            #expect(focused.title.contains("%") == false)
+        }
+        #expect(try Self.model(provider: .suno, snapshot: snapshot, now: now).creditsText == nil)
+    }
+
+    @Test
     func `suno progress color stays visible in light menus`() {
         #expect(UsageMenuCardView.Model.progressColor(for: .suno) == Color(nsColor: .labelColor))
     }

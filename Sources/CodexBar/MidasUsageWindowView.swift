@@ -461,22 +461,29 @@ struct MidasUsageWindowView: View {
                     Text(item.name).font(.system(size: 15, weight: .semibold))
                         .lineLimit(2).multilineTextAlignment(.leading)
                     Spacer(minLength: 6)
-                    Text(item.spend.flatMap {
-                        $0.isDisplayable ? MidasOverviewMoney.format($0.amount, currency: $0.currency) : nil
-                    } ?? "—")
-                        .font(.system(size: 15, weight: .medium, design: .monospaced)).tracking(-0.4).monospacedDigit()
-                        .lineLimit(1).minimumScaleFactor(0.65)
-                        .accessibilityLabel(item.spend?.accessibilityTitle ?? "Estimated inference spend")
-                        .accessibilityValue(item.spend?.value ?? "Unavailable")
+                    if item.provider != .higgsfield {
+                        Text(item.spend.flatMap {
+                            $0.isDisplayable ? MidasOverviewMoney.format($0.amount, currency: $0.currency) : nil
+                        } ?? "—")
+                            .font(.system(size: 15, weight: .medium, design: .monospaced)).tracking(-0.4)
+                            .monospacedDigit()
+                            .lineLimit(1).minimumScaleFactor(0.65)
+                            .accessibilityLabel(item.spend?.accessibilityTitle ?? "Estimated inference spend")
+                            .accessibilityValue(item.spend?.value ?? "Unavailable")
+                    }
                 }
-                MidasOverviewMetrics(item: item, accounts: accounts)
-                    .environment(\.midasOverviewTile, true)
-                if item.spend?.isBilled == true {
-                    Text("Billed · not in estimate total")
-                        .font(.caption).foregroundStyle(MidasTheme.secondaryText)
-                } else if item.spend?.isEstimate != true {
-                    Text(item.spendUnavailableReason ?? "Estimate unavailable")
-                        .font(.caption).foregroundStyle(MidasTheme.secondaryText)
+                if item.provider == .higgsfield {
+                    MidasCreditBalanceView(item: item)
+                } else {
+                    MidasOverviewMetrics(item: item, accounts: accounts)
+                        .environment(\.midasOverviewTile, true)
+                    if item.spend?.isBilled == true {
+                        Text("Billed · not in estimate total")
+                            .font(.caption).foregroundStyle(MidasTheme.secondaryText)
+                    } else if item.spend?.isEstimate != true {
+                        Text(item.spendUnavailableReason ?? "Estimate unavailable")
+                            .font(.caption).foregroundStyle(MidasTheme.secondaryText)
+                    }
                 }
             }
             .padding(14)
@@ -486,10 +493,22 @@ struct MidasUsageWindowView: View {
         }
         .buttonStyle(MidasRowStyle(radius: 18))
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Show provider usage and costs")
+        .accessibilityHint(item.provider == .higgsfield ? "Show credit balance" : "Show provider usage and costs")
     }
 
+    @ViewBuilder
     private func providerContent(_ provider: UsageProvider) -> some View {
+        if provider == .higgsfield {
+            MidasProviderDetailView(
+                presentation: self.presentation(provider),
+                actions: self.actions,
+                showsOpenUsage: false)
+        } else {
+            self.providerHistory(provider)
+        }
+    }
+
+    private func providerHistory(_ provider: UsageProvider) -> some View {
         let snapshot = self.costSnapshot(provider)
         let timeZone = self.store.spendReportingTimeZone(for: provider, snapshot: snapshot)
         var calendar = Calendar(identifier: .gregorian)

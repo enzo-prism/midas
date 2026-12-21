@@ -304,6 +304,29 @@ public enum BinaryLocator {
         ]
     }
 
+    /// Only resolve the full name. The short name hf is also used by Hugging Face.
+    public static func resolveHiggsfieldBinary(
+        env: [String: String] = ProcessInfo.processInfo.environment,
+        loginPATH: [String]? = LoginShellPathCache.shared.current,
+        home: String = NSHomeDirectory()) -> String?
+    {
+        self.resolveBinary(
+            name: "higgsfield",
+            overrideKey: "HIGGSFIELD_CLI_PATH",
+            env: env,
+            loginPATH: loginPATH,
+            commandV: self.noShellCommandV,
+            aliasResolver: self.noShellAlias,
+            wellKnownPaths: [
+                "\(home)/.local/bin/higgsfield",
+                "\(home)/.npm-global/bin/higgsfield",
+                "/opt/homebrew/bin/higgsfield",
+                "/usr/local/bin/higgsfield",
+            ],
+            fileManager: .default,
+            home: home)
+    }
+
     /// The Suno CLI (`suno`, a native binary). Its session lives in its own Application Support
     /// folder; Midas only runs read-only commands with `--no-browser`.
     public static func resolveSunoBinary(

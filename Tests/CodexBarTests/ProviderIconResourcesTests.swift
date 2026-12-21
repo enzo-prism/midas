@@ -32,6 +32,7 @@ struct ProviderIconResourcesTests {
             "bedrock",
             "elevenlabs",
             "suno",
+            "higgsfield",
             "groq",
             "llmproxy",
             "deepgram",

@@ -111,11 +111,13 @@ extension MidasPanelView {
                         Text(reading.watched?.name ?? ProviderDefaults.metadata[favorite]?.displayName ?? favorite
                             .rawValue)
                             .fontWeight(.semibold).lineLimit(1).truncationMode(.middle)
-                        Text(reading.warning ?? (reading.watched == nil ? "Provider disabled" : "Quota unavailable"))
+                        let fallback = reading.watched == nil ? "Provider disabled" : "Quota unavailable"
+                        let balance = self.masked ? nil : reading.watched?.creditBalance
+                        Text(reading.warning ?? balance ?? fallback)
                             .font(.caption).foregroundStyle(MidasTheme.secondaryText)
                     }
                     Spacer()
-                    if reading.watched != nil {
+                    if reading.watched != nil, reading.watched?.creditBalance == nil || reading.warning != nil {
                         self.retryButton(favorite, busy: reading.watched?.isRefreshing == true)
                     }
                 }
@@ -157,7 +159,7 @@ extension MidasPanelView {
                     MidasRowChevron()
                 }
                 .frame(minHeight: 41)
-                if self.settings.midasExpandedMeters {
+                if self.settings.midasExpandedMeters, item.provider != .higgsfield {
                     MidasCompactOverviewMetrics(item: item, accounts: accounts).padding(.bottom, 10)
                 }
             }
@@ -181,6 +183,7 @@ extension MidasPanelView {
         }
         if accounts.count > 1 { return "\(accounts.count) accounts" }
         if let hero = item.hero { return "\(hero.title) · \(hero.valueText)" }
+        if item.provider == .higgsfield { return item.creditBalance ?? item.freshness }
         return item.activitySummary ?? item.spendUnavailableReason ?? item.freshness
     }
 

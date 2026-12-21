@@ -50,6 +50,7 @@ headers, source selection, provider ordering, and token accounts are stored in `
 | T3 Chat | Web tRPC customer-data endpoint via browser cookies (`web`). |
 | Warp | API token (config/env) → GraphQL request limits (`api`). |
 | ElevenLabs | API key from config/env → subscription usage API (`api`); auto falls back to the signed-in `elevenlabs` CLI (`cli`). |
+| [Higgsfield](higgsfield.md) | `higgsfield account status --json --no-color` from the signed-in CLI. |
 | Suno | `suno credits --json --no-browser --quiet` from the signed-in Suno CLI (`cli`). |
 | Windsurf | Web session bundle from browser localStorage (`web`) → local SQLite cache (`local`). |
 | Ollama | API key verifies Cloud API access (`api`); browser cookies expose Cloud quota windows (`web`). |
@@ -238,6 +239,10 @@ headers, source selection, provider ordering, and token accounts are stored in `
 - Override the API base URL with `ELEVENLABS_API_URL`.
 - Status: `https://status.elevenlabs.io` (link only, no auto-polling).
 - Details: `docs/elevenlabs.md`.
+
+## Higgsfield
+- Shows remaining credits and the plan reported by the signed-in Higgsfield CLI.
+- See [Higgsfield setup](higgsfield.md) for sign-in and workspace selection.
 
 ## Suno
 - Runs `suno credits --json --no-browser --quiet` with the Suno CLI's own login (`suno auth --login`).

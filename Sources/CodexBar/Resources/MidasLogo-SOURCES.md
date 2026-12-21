@@ -36,3 +36,9 @@ The provider views use original app artwork when available, bundled locally for 
 - Grok Bot 1.12.1 has the same 256-pixel artwork as the existing Grok Bot asset.
 - Muse 18.1 supplied its 256-pixel `AppIcon.icns` rendition and the separate `MuseWelcomeLogo` glyph from the app's asset catalog. Muse usage continues to use the existing Meta provider ID.
 - [Gemini artwork from SVGL](https://svgl.app/library/gemini.svg) was rendered at its original 296 × 298 size with resvg 2.6.2 to preserve the SVG filters. The SVG alpha mask uses an equivalent presentation attribute for resvg. No renderer dependency is required at runtime.
+
+Added 2026-12-21
+
+- [Higgsfield](https://higgsfield.ai/) supplied the [192 px site icon](https://higgsfield.ai/icon.png)
+  for `MidasApp-higgsfield.png`. The separate `ProviderIcon-higgsfield.svg` template uses the static
+  stroke from the header glyph, with padding for the menu bar.

@@ -1010,6 +1010,7 @@ extension UsageStore {
             claudeAdminAPIUsage: snapshot.claudeAdminAPIUsage,
             mistralUsage: snapshot.mistralUsage,
             deepgramUsage: snapshot.deepgramUsage,
+            higgsfieldCredits: snapshot.higgsfieldCredits,
             cursorRequests: snapshot.cursorRequests,
             codexResetCredits: snapshot.codexResetCredits,
             claudeUsageExtras: snapshot.claudeUsageExtras,

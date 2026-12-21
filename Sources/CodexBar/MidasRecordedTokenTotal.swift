@@ -13,7 +13,8 @@ struct MidasRecordedTokenTotal {
         local: [UsageProvider], shared: [UsageProvider], combined: Bool) -> [UsageProvider]
     {
         let source = combined ? shared.filter { UsageStore.midasSyncProviders.contains($0) } : local
-        return Set(source).sorted { $0.rawValue < $1.rawValue }
+        // A credit balance has no token or cost history and cannot leave a gap in either total.
+        return Set(source).subtracting([.higgsfield]).sorted { $0.rawValue < $1.rawValue }
     }
 
     init(

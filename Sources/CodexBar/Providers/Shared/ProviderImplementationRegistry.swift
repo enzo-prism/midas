@@ -46,6 +46,7 @@ enum ProviderImplementationRegistry {
         case .openrouter: OpenRouterProviderImplementation()
         case .elevenlabs: ElevenLabsProviderImplementation()
         case .suno: SunoProviderImplementation()
+        case .higgsfield: HiggsfieldProviderImplementation()
         case .warp: WarpProviderImplementation()
         case .windsurf: WindsurfProviderImplementation()
         case .perplexity: PerplexityProviderImplementation()

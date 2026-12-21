@@ -1,5 +1,9 @@
 # Changelog
 
+## Midas 0.61.0 — December 21, 2026
+
+- Enable Higgsfield in Settings → Providers to see your plan and remaining credits through the Higgsfield CLI.
+
 ## Midas 0.60.0 — December 18, 2026
 
 - Follow the pinned account from the menu bar into a gold segmented meter. See

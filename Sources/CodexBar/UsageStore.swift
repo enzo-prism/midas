@@ -1082,6 +1082,9 @@ extension UsageStore {
                 case .elevenlabs:
                     let cli = BinaryLocator.resolveElevenLabsBinary() ?? "missing"
                     return Self.apiKeyDebugLine(elevenLabsDebugContext) + "\nelevenlabs CLI=\(cli)"
+                case .higgsfield:
+                    let cli = BinaryLocator.resolveHiggsfieldBinary() ?? "missing"
+                    return "higgsfield CLI=\(cli) (runs `higgsfield account status --json --no-color`)"
                 case .suno:
                     let cli = BinaryLocator.resolveSunoBinary() ?? "missing"
                     return "suno CLI=\(cli) (runs `suno credits --json --no-browser --quiet`)"

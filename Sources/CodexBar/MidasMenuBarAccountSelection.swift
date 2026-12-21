@@ -47,6 +47,7 @@ enum MidasMenuBarAccountSelection {
             notes: quota?.notes ?? [],
             financialSummary: quota?.financialSummary,
             financialLabel: quota?.financialLabel,
+            compactCreditBalance: quota?.compactCreditBalance,
             activitySummary: providerPresentation.activitySummary,
             cloudUsage: providerPresentation.cloudUsage,
             spend: providerPresentation.spend,

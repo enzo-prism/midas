@@ -93,6 +93,10 @@ enum CLIRenderer {
         now: Date,
         lines: inout [String])
     {
+        if provider == .higgsfield, let balance = snapshot.higgsfieldBalanceText {
+            lines.append(self.labelValueLine("Balance", value: balance, useColor: context.useColor))
+            return
+        }
         if let primary = snapshot.primary {
             self.appendRateWindowLines(
                 provider: provider,
