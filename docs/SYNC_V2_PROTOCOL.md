@@ -31,7 +31,7 @@ Response:
 
     {uploadID,missingDigests:[sha256],committed:<bool>,receipt:<receipt if committed>}
 
-The hub enforces caller device/workspace, validates bounds and compares expectedRevision with the current head. A retry with the same uploadID and same specification is idempotent; a different specification conflicts. POST /v2/upload/page/{uploadID}/{digest} accepts exact raw page bytes, verifies SHA256 and page fields, then durably stores them. Response {stored:true,digest}. Upload stages expire after one hour if not committed; committed receipt retries remain available for 30 days.
+The hub enforces caller device/workspace, validates bounds and compares expectedRevision with the current head. A retry with the same uploadID and same specification is idempotent; a different specification conflicts. POST /v2/upload/page/{uploadID}/{digest} accepts exact raw page bytes, verifies SHA256 and page fields, then durably stores them. Response {stored:true,digest}. Upload stages expire after one hour if not committed; committed receipt retries remain available for 30 days. After a commit the hub keeps the specification digest and receipt, not the page list.
 
 POST /v2/upload/commit with {uploadID} atomically CAS-publishes the prepared pages and returns:
 

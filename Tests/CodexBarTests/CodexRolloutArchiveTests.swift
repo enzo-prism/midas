@@ -90,6 +90,46 @@ struct CodexRolloutArchiveTests {
     }
 
     @Test
+    func `an archive repeating a counted session is inflated once, not on every scan`() throws {
+        let env = try CostUsageTestEnvironment()
+        defer { env.cleanup() }
+        let day = try env.makeLocalNoon(year: 2026, month: 11, day: 3)
+        let folder = env.codexSessionsRoot.appendingPathComponent("2026/11/03", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let counted = try Self.writeArchive(in: folder, name: "rollout-2026-11-03-a.jsonl.zst")
+        let repeated = try Self.writeArchive(in: folder, name: "rollout-2026-11-03-b.jsonl.zst")
+        var options = CostUsageScanner.Options(
+            codexSessionsRoot: env.codexSessionsRoot,
+            cacheRoot: env.cacheRoot,
+            codexTraceDatabaseURL: env.root.appendingPathComponent("missing.sqlite"))
+        options.refreshMinIntervalSeconds = 0
+        func scan(after seconds: TimeInterval) -> Int? {
+            CostUsageScanner.loadDailyReport(
+                provider: .codex,
+                since: day.addingTimeInterval(-86400),
+                until: day.addingTimeInterval(86400),
+                now: day.addingTimeInterval(seconds),
+                options: options).summary?.totalTokens
+        }
+
+        #expect(scan(after: 0) == 2140)
+        let first = CostUsageCacheIO.load(provider: .codex, cacheRoot: env.cacheRoot)
+        #expect(first.files.count == 1)
+        #expect(first.codexDuplicateArchives?.values.map(\.sessionId) == ["zst-session-1"])
+
+        // An unchanged corpus leaves the saved cache alone, which reparsing the repeat never did.
+        let cacheURL = CostUsageCacheIO.cacheFileURL(provider: .codex, cacheRoot: env.cacheRoot)
+        let saved = try Data(contentsOf: cacheURL)
+        #expect(scan(after: 120) == 2140)
+        #expect(try Data(contentsOf: cacheURL) == saved)
+
+        // Once the counted copy is gone, the other one supplies the same usage.
+        try FileManager.default.removeItem(at: counted)
+        #expect(scan(after: 240) == 2140)
+        #expect(FileManager.default.fileExists(atPath: repeated.path))
+    }
+
+    @Test
     func `a rollout present in both forms is listed once, as the plain file`() throws {
         let directory = try Self.makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -122,10 +122,15 @@ public struct MidasUsageSyncValues: Codable, Sendable, Equatable {
               self.pricingRevision.map({ (0...2_147_483_647).contains($0) }) ?? true,
               self.model
                   .map({
-                      $0.utf8.count <= 160 && !$0.unicodeScalars
-                          .contains(where: CharacterSet.controlCharacters.contains) }) ??
+                      $0.utf8.count <= 160 && !Self.hasControlCharacters($0) }) ??
                   true
         else { throw MidasUsageSyncError.invalidRecord }
+    }
+
+    /// Public model names are printable ASCII. Only other text needs the slower Unicode lookup.
+    private static func hasControlCharacters(_ value: String) -> Bool {
+        if value.utf8.allSatisfy({ (0x20...0x7E).contains($0) }) { return false }
+        return value.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains)
     }
 
     func withPricingRevision(_ revision: Int) -> Self {

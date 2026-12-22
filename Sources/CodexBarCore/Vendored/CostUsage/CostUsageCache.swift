@@ -6,6 +6,7 @@ enum CostUsageCacheIO {
     private static let compatibleCodexProducerKeys: Set<String> = [
         "codex:cu:p3c27f997569eb3c5",
         "codex:cu:p6356b05b7bbb01b2",
+        "codex:cu:pf36f045812afb13d",
     ]
 
     private static func artifactVersion(for provider: UsageProvider) -> Int {
@@ -158,6 +159,9 @@ struct CostUsageCache: Codable {
     var codexPriorityMetadataKey: String?
     var codexPriorityTurnKeys: [String: String]?
     var codexPriorityTurnIDsByDay: [String: [String]]?
+    /// Compressed rollouts already found to repeat another file's session. Remembering them keeps an
+    /// unchanged archive from being inflated on every scan only to be dropped again.
+    var codexDuplicateArchives: [String: CodexDuplicateArchive]?
 
     /// filePath -> file usage
     var files: [String: CostUsageFileUsage] = [:]
@@ -167,6 +171,12 @@ struct CostUsageCache: Codable {
 
     /// rootPath -> mtime (for Claude roots)
     var roots: [String: Int64]?
+}
+
+struct CodexDuplicateArchive: Codable, Equatable {
+    let mtimeUnixMs: Int64
+    let size: Int64
+    let sessionId: String
 }
 
 struct CostUsageFileUsage: Codable {

@@ -2355,6 +2355,16 @@ enum CostUsageScanner {
             return
         }
 
+        if cached == nil, try Self.skipDuplicateCodexSession(
+            fileURL: fileURL,
+            metadata: metadata,
+            context: context,
+            cache: &cache,
+            state: &state)
+        {
+            return
+        }
+
         let input = CodexFileScanInput(fileURL: fileURL, metadata: metadata, cached: cached)
         if Self.keepCachedCodexFileIfFresh(input: input, context: context, cache: &cache, state: &state) {
             return
@@ -2363,6 +2373,48 @@ enum CostUsageScanner {
             return
         }
         try Self.rescanCodexFile(input: input, context: context, cache: &cache, state: &state)
+    }
+
+    /// `rescanCodexFile` drops a file whose session was already counted, but only after parsing all of it
+    /// (and, for a fork, its parent). Dropped files never enter the cache, so that repeated every scan.
+    /// The session id is in the first line: decide from there, and remember archives between scans.
+    private static func skipDuplicateCodexSession(
+        fileURL: URL,
+        metadata: CodexFileMetadata,
+        context: CodexFileScanContext,
+        cache: inout CostUsageCache,
+        state: inout CodexScanState) throws -> Bool
+    {
+        if let known = cache.codexDuplicateArchives?[metadata.path],
+           known.mtimeUnixMs == metadata.mtimeUnixMs, known.size == metadata.size,
+           state.seenSessionIds.contains(known.sessionId)
+        {
+            return true
+        }
+        guard !state.seenSessionIds.isEmpty,
+              let sessionId = try Self.parseCodexSessionIdentifier(
+                  fileURL: fileURL,
+                  checkCancellation: context.checkCancellation),
+              state.seenSessionIds.contains(sessionId)
+        else { return false }
+        // Reading the first line of a plain file is cheap; only archives are worth a cache write.
+        if CodexRolloutArchive.isArchive(fileURL) {
+            cache.codexDuplicateArchives = cache.codexDuplicateArchives ?? [:]
+            cache.codexDuplicateArchives?[metadata.path] = CodexDuplicateArchive(
+                mtimeUnixMs: metadata.mtimeUnixMs,
+                size: metadata.size,
+                sessionId: sessionId)
+            state.didMutateCache = true
+        }
+        return true
+    }
+
+    private static func pruneMissingDuplicateArchives(cache: inout CostUsageCache) -> Bool {
+        guard let archives = cache.codexDuplicateArchives else { return false }
+        let existing = archives.filter { FileManager.default.fileExists(atPath: $0.key) }
+        guard existing.count != archives.count else { return false }
+        cache.codexDuplicateArchives = existing
+        return true
     }
 
     private static func makeCodexRefreshPlan(
@@ -2672,7 +2724,8 @@ enum CostUsageScanner {
                 range: range,
                 filePathsInScan: filePathsInScan,
                 dropAllUnscannedFiles: shouldDropAllUnscannedFiles)
-            scanState.didMutateCache = scanState.didMutateCache || didPruneFiles
+            let didPruneArchives = Self.pruneMissingDuplicateArchives(cache: &cache)
+            scanState.didMutateCache = scanState.didMutateCache || didPruneFiles || didPruneArchives
 
             let shouldRetainWiderWindow = !options.forceRescan && !plan.pricingChanged && !plan
                 .priorityMetadataChanged && !plan.needsTurnIDCacheMigration

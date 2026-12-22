@@ -46,6 +46,15 @@ PAIRING_TTL = 300
 V2_REVISION_TTL = 24 * 60 * 60
 V2_RECEIPT_TTL = 30 * 24 * 60 * 60
 V2_STORAGE_BYTES = 8 * 1024 * 1024 * 1024
+V2_COMPACTED_UPLOADS = 500
+# SQLite reads through a row's whole BLOB to reach any column stored after it. Without these, totalling
+# page sizes for one new page read every stored page, and a manifest read every upload and snapshot.
+V2_INDEXES = {
+    "v2_pages_size": "v2_pages(byte_count)",
+    "v2_uploads_open": "v2_uploads(device_id,created) WHERE receipt IS NULL",
+    "v2_uploads_done": "v2_uploads(device_id,created) WHERE receipt IS NOT NULL",
+    "v2_devices_snapshot": "devices(id,digest) WHERE snapshot IS NOT NULL",
+}
 OPAQUE_ID = re.compile(r"[0-9a-f]{64}\Z")
 PUBLIC_MODEL = re.compile(
     r"(?:gpt-[0-9][a-z0-9.\-]*|o[1-9][a-z0-9.\-]*|claude-[a-z0-9.\-]+|"
@@ -492,7 +501,8 @@ class Store:
         require(type(token) is str and re.fullmatch(r"[A-Za-z0-9_-]{32,256}", token) is not None,
                 "unauthorized", 401)
         digest = token_digest(token)
-        device = connection.execute("SELECT * FROM devices WHERE token_hash=? AND revoked=0", (digest,)).fetchone()
+        device = connection.execute("SELECT id,name,token_hash FROM devices WHERE token_hash=? AND revoked=0",
+                                    (digest,)).fetchone()
         require(device is not None and hmac.compare_digest(device["token_hash"], digest), "unauthorized", 401)
         return device
 
@@ -537,9 +547,11 @@ class Store:
                 snapshot = canonical(publication)
                 require(len(snapshot) <= MAX_PUBLICATION_BYTES, "snapshot_limit", 413)
                 digest = hashlib.sha256(snapshot).hexdigest()
-                if device["snapshot"] is not None:
-                    require(publication["publishedAt"] >= device["published"], "stale_snapshot", 409)
-                    require(publication["publishedAt"] != device["published"] or digest == device["digest"],
+                stored = connection.execute("SELECT published,digest FROM devices WHERE id=? AND snapshot IS NOT NULL",
+                                            (device["id"],)).fetchone()
+                if stored is not None:
+                    require(publication["publishedAt"] >= stored["published"], "stale_snapshot", 409)
+                    require(publication["publishedAt"] != stored["published"] or digest == stored["digest"],
                             "snapshot_collision", 409)
                 connection.execute("UPDATE devices SET snapshot=?,published=?,digest=?,record_count=? WHERE id=?",
                                    (snapshot, publication["publishedAt"], digest,
@@ -575,6 +587,7 @@ class Store:
         with self._migration_lock:
             with self.connect() as connection:
                 if connection.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('v2_heads','v2_leases','v2_pages','v2_revisions','v2_legacy','v2_uploads','v2_receipts','v2_pairing')").fetchone()[0] == 8:
+                    self._ensure_indexes_in(connection)
                     return
                 backup_dir = private_directory(self.directory / "backups", create=True)
                 backup = backup_dir / ("pre-v2-" + str(int(time.time())) + "-" + secrets.token_hex(4) + ".sqlite3")
@@ -613,6 +626,15 @@ class Store:
                         status TEXT NOT NULL, enrollment BLOB
                     );
                 """)
+                self._ensure_indexes_in(connection)
+
+    @staticmethod
+    def _ensure_indexes_in(connection):
+        """Indexes hold only derived values, so adding them needs no backup and older hubs ignore them."""
+        present = {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='index'")}
+        for name, definition in V2_INDEXES.items():
+            if name not in present:
+                connection.execute(f"CREATE INDEX IF NOT EXISTS {name} ON {definition}")
 
     @staticmethod
     def _prune_v2_in(connection, force=False):
@@ -626,8 +648,11 @@ class Store:
                            "(SELECT 1 FROM v2_heads h WHERE h.device_id=v2_revisions.device_id AND h.revision=v2_revisions.revision) "
                            "AND NOT EXISTS (SELECT 1 FROM v2_leases l WHERE l.device_id=v2_revisions.device_id "
                            "AND l.revision=v2_revisions.revision)", (now - APPLE_EPOCH - V2_REVISION_TTL,))
-        connection.execute("DELETE FROM v2_uploads WHERE (receipt IS NULL AND created<?) OR (receipt IS NOT NULL AND created<?)",
-                           (now - V2_UPLOAD_TTL, now - V2_RECEIPT_TTL))
+        connection.execute("DELETE FROM v2_uploads WHERE receipt IS NULL AND created<?", (now - V2_UPLOAD_TTL,))
+        connection.execute("DELETE FROM v2_uploads WHERE receipt IS NOT NULL AND created<?", (now - V2_RECEIPT_TTL,))
+        # Uploads committed by older hubs still hold their page lists. Release them a few at a time.
+        connection.execute("UPDATE v2_uploads SET specification=X'' WHERE id IN (SELECT id FROM v2_uploads "
+                           "WHERE receipt IS NOT NULL AND length(specification)>0 LIMIT ?)", (V2_COMPACTED_UPLOADS,))
         referenced = set()
         for row in connection.execute("SELECT pages FROM v2_revisions"):
             referenced.update(item["digest"] for item in parse_json(row[0]))
@@ -809,6 +834,11 @@ class Store:
             require(upload["device_id"] == device["id"], "wrong_device", 403)
             require(upload["created"] + V2_UPLOAD_TTL >= time.time() or upload["receipt"] is not None,
                     "upload_expired", 409)
+            if upload["receipt"] is not None:
+                # A late retry. The commit required every page, and its page list is no longer kept.
+                require(connection.execute("SELECT 1 FROM v2_pages WHERE digest=?", (digest,)).fetchone() is not None,
+                        "unexpected_page")
+                return {"stored": True, "digest": digest}
             specification = parse_json(upload["specification"])
             expected = next((page for page in specification["pages"] if page["digest"] == digest), None)
             require(expected is not None, "unexpected_page")
@@ -868,7 +898,10 @@ class Store:
             revision, digest = self._set_revision_in(connection, publication, specification["pages"])
             receipt = {"deviceID": device["id"], "revision": revision, "digest": digest,
                        "acceptedAt": time.time() - APPLE_EPOCH, "publicationSucceeded": True}
-            connection.execute("UPDATE v2_uploads SET receipt=? WHERE id=?", (canonical(receipt), upload_id))
+            # Retries need only the digest and receipt. A page list per upload, kept for the receipt's
+            # 30 days, grew larger than most of the history it described.
+            connection.execute("UPDATE v2_uploads SET receipt=?,specification=X'' WHERE id=?",
+                               (canonical(receipt), upload_id))
             # A fresh, conservative derived v1 view keeps older collectors working independently
             # from canonical pages. Impossible legacy bounds never discard committed v2 history.
             connection.execute("INSERT OR REPLACE INTO metadata VALUES (?,?)", ("v2_legacy_stale:" + device["id"], "1"))

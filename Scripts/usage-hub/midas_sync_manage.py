@@ -505,6 +505,8 @@ def _upgrade(root: Path, source: Path, runtime: Path, plist_path: Path, *, resta
     with contextlib.closing(sqlite3.connect(staged_state / "hub.sqlite3")) as staged:
         if staged.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
             raise ManageError("migration_integrity_failed")
+    # The verified backup stays; this second full copy of the database was only for the check above.
+    shutil.rmtree(staged_state)
     digest = runtime_digest(runtime)
     runtimes = root / "runtimes"
     runtimes.mkdir(mode=0o700, exist_ok=True)
