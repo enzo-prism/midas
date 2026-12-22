@@ -1,5 +1,13 @@
 # Changelog
 
+## Midas 0.61.1 — December 21, 2026
+
+- Pick the provider and account in the menu bar with one click. Choose Change to
+  see every provider and account in one list with its remaining capacity.
+- Settings → Display uses one picker for both and shows the names you gave your
+  Claude accounts.
+- Picking an account keeps the Focus style instead of switching to Orbit.
+
 ## Midas 0.61.0 — December 21, 2026
 
 - Enable Higgsfield in Settings → Providers to see your plan and remaining credits through the Higgsfield CLI.

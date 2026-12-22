@@ -234,26 +234,15 @@ struct DisplayPane: View {
                     }
                     .font(.callout)
                 } else {
-                    Picker(
-                        self.settings.midasMenuBarMode == .orbit ? "Orbit provider" : "Focus provider",
-                        selection: self.$settings.midasMenuBarFocusProvider)
-                    {
-                        if !self.activeProvidersInOrder.contains(self.settings.midasMenuBarFocusProvider) {
-                            Text("\(self.providerDisplayName(self.settings.midasMenuBarFocusProvider)) (not enabled)")
-                                .tag(self.settings.midasMenuBarFocusProvider)
-                                .disabled(true)
-                        }
-                        ForEach(self.activeProvidersInOrder, id: \.self) { provider in
-                            HStack(spacing: 8) {
-                                MidasProviderLogo(provider: provider, size: 16)
-                                Text(self.providerDisplayName(provider))
-                            }
-                            .tag(provider)
-                        }
+                    MidasMenuBarChoicePicker(
+                        settings: self.settings,
+                        title: self.settings.midasMenuBarMode == .orbit ? "Show in Orbit" : "Show in Focus",
+                        providers: self.activeProvidersInOrder)
+                    { provider in
+                        guard self.store.enabledProvidersForBackgroundWork().contains(provider) else { return }
+                        Task { await self.store.refreshProvider(provider, coalesceIfRefreshing: true) }
                     }
-                    .pickerStyle(.menu)
                 }
-                MidasMenuAccountPicker(settings: self.settings, provider: self.settings.midasMenuBarFocusProvider)
             }
             if self.settings.midasMenuBarMode == .constellation {
                 MidasConstellationPicker(settings: self.settings, providers: self.activeProvidersInOrder)

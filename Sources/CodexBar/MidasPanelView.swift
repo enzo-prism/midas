@@ -2,7 +2,7 @@ import CodexBarCore
 import SwiftUI
 
 struct MidasPanelView: View {
-    enum InfoPage { case sync, coverage }
+    enum InfoPage { case sync, coverage, menuBar }
     let store: UsageStore
     let settings: SettingsStore
     @Bindable var navigation: MidasNavigationState
@@ -89,11 +89,15 @@ struct MidasPanelView: View {
         if let page = self.infoPage, !self.masked {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(page == .sync ? "Usage scope & sync" : "Estimate coverage").font(.headline)
-                    if page == .sync {
+                    switch page {
+                    case .sync:
+                        Text("Usage scope & sync").font(.headline)
                         MidasSyncStatusView(coordinator: self.store.midasUsageSync)
-                    } else {
+                    case .coverage:
+                        Text("Estimate coverage").font(.headline)
                         MidasSpendCoverageView(presentations: reading.estimates)
+                    case .menuBar:
+                        self.menuBarPage(reading)
                     }
                 }.padding(16)
             }
@@ -172,6 +176,10 @@ struct MidasPanelView: View {
         self.infoPage = nil
         self.target = nil
         self.navigation.showLimits()
+    }
+
+    func showMenuBarPage() {
+        self.infoPage = .menuBar
     }
 
     func back() {
@@ -347,17 +355,5 @@ enum MidasOverviewMoney {
             return "<" + 0.01.formatted(.currency(code: currency))
         }
         return amount.formatted(.currency(code: currency).precision(.fractionLength(2)))
-    }
-}
-
-/// Keep aliases useful while disambiguating accounts with their provider-owned identity.
-enum MidasMenuBarAccountLabel {
-    static func title(_ account: MidasAccountPresentation, hidePersonalInfo: Bool = false) -> String {
-        if hidePersonalInfo { return account.displayName ?? "Account" }
-        let identity = account.presentation.account.trimmingCharacters(in: .whitespacesAndNewlines)
-        let name = account.displayName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if name.isEmpty { return identity.isEmpty ? "Account" : identity }
-        if identity.isEmpty || name == identity { return name }
-        return "\(name) (\(identity))"
     }
 }

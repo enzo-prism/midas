@@ -769,13 +769,15 @@ struct MidasPresentationTests {
         return result
     }
 
-    @MainActor private func previewAccounts(state: PreviewState) throws -> [MidasAccountPresentation] {
+    @MainActor private func previewAccounts(
+        provider: UsageProvider = .codex, state: PreviewState) throws -> [MidasAccountPresentation]
+    {
         try [0, 1].map { index in
             try MidasAccountPresentation(
                 id: "synthetic-\(index)",
                 isPrimary: index == 0,
                 presentation: self.previewPresentation(
-                    .codex,
+                    provider,
                     state: state,
                     accountIndex: index,
                     includesSpend: false),
@@ -808,5 +810,61 @@ struct MidasPresentationTests {
         let filename = "midas-\(name)-\(appearance.name).png"
         try png.write(to: URL(fileURLWithPath: output).appendingPathComponent(filename), options: .withoutOverwriting)
         window.contentView = nil
+    }
+}
+
+extension MidasPresentationTests {
+    @Test @MainActor func exportMenuBarPickerWhenRequested() throws {
+        guard let output = ProcessInfo.processInfo.environment["MIDAS_PREVIEW_OUTPUT"] else { return }
+        try FileManager.default.createDirectory(atPath: output, withIntermediateDirectories: true)
+        let suite = "MidasPickerPreview-\(UUID().uuidString)"
+        let defaults = try #require(TestUserDefaults.suite(suite))
+        defer { defaults.removePersistentDomain(forName: TestUserDefaults.domain(suite)) }
+        let settings = self.previewSettings(defaults: defaults, suite: suite)
+        let providers: [UsageProvider] = [.codex, .claude, .cursor, .meta]
+        settings.mergedOverviewSelectedProviders = providers
+        self.configurePreviewProviders(providers, settings: settings)
+        settings.selectMidasMenuBar(.init(provider: .claude, accountID: "synthetic-1"))
+        let store = UsageStore(
+            fetcher: UsageFetcher(environment: [:]),
+            browserDetection: BrowserDetection(cacheTTL: 0),
+            settings: settings,
+            planUtilizationHistoryStore: testPlanUtilizationHistoryStore(suiteName: suite),
+            startupBehavior: .testing,
+            environmentBase: [:])
+        store._test_widgetSnapshotSaveOverride = { _ in }
+        let models = try Dictionary(uniqueKeysWithValues: providers.map { provider in
+            try (provider, self.previewPresentation(provider, state: .healthy))
+        })
+        let accounts = try Dictionary(uniqueKeysWithValues: [UsageProvider.codex, .claude].map { provider in
+            try (provider, self.previewAccounts(provider: provider, state: .healthy))
+        })
+        let actions = MidasActions(
+            refresh: {},
+            settings: {},
+            accounts: { _ in },
+            openUsage: { _ in },
+            legacyMenu: {},
+            quit: {},
+            accountPresentations: { accounts[$0] ?? [] },
+            menuBarAccountPresentations: { accounts[$0] ?? [] })
+        for appearance in PreviewAppearance.all {
+            for page in [MidasPanelView.InfoPage.menuBar, nil] {
+                try self.export(
+                    MidasPanelView(
+                        store: store,
+                        settings: settings,
+                        navigation: MidasNavigationState(),
+                        presentation: { models[$0]! },
+                        actions: actions,
+                        opaqueNavigation: appearance.accessible,
+                        infoPage: page),
+                    name: page == nil ? "menu-bar-picked" : "menu-bar-picker",
+                    appearance: appearance,
+                    output: output,
+                    size: NSSize(width: MidasPanelLayout.width, height: MidasPanelLayout.height(
+                        providerCount: providers.count, availableHeight: 900)))
+            }
+        }
     }
 }

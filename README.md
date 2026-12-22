@@ -11,10 +11,13 @@
 
 [Download Midas for Apple Silicon](https://github.com/enzo-prism/midas/releases/latest) · [Setup guide](docs/MIDAS_SETUP.md) · [Release history](docs/MIDAS_RELEASE.md)
 
-## Midas 0.61.0 — Higgsfield credits
+## Midas 0.61.1 — One-click menu bar accounts
 
-Enable **Settings → Providers → Higgsfield** to see your plan and remaining workspace credits.
-Focus mode puts the count in the menu bar. The balance stays separate from API spend and token totals.
+Choose **Change** in the Midas panel to see every provider and account in one list with its
+remaining capacity. One click shows that account in the menu bar. It never changes your sign-in.
+**Settings → Display** has the same choice in one picker.
+
+Version 0.61.0 added Higgsfield plan and workspace credits.
 [Connect the Higgsfield CLI](docs/higgsfield.md).
 
 ### A closer look at the menu bar
