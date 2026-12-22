@@ -88,7 +88,7 @@ extension MidasPanelView {
                 Toggle("Show all provider meters", isOn: Binding(
                     get: { self.settings.midasExpandedMeters },
                     set: { self.settings.midasExpandedMeters = $0 }))
-                Menu("Menu-bar provider") { self.providerChoices }
+                Button("Choose menu bar account…") { self.showMenuBarPage() }
                 Button("Provider actions & accounts…", action: self.actions.legacyMenu)
                 Button("Settings…", action: self.actions.settings).keyboardShortcut(",", modifiers: .command)
             }
@@ -100,73 +100,6 @@ extension MidasPanelView {
         }
         .menuStyle(.borderlessButton).menuIndicator(.hidden)
         .fixedSize().help("More actions").accessibilityLabel("More actions")
-    }
-
-    var providerChoices: some View {
-        ForEach(self.providers, id: \.self) { provider in self.menuBarProviderChoice(provider) }
-    }
-
-    @ViewBuilder
-    func menuBarProviderChoice(_ provider: UsageProvider) -> some View {
-        let name = ProviderDefaults.metadata[provider]?.displayName ?? provider.rawValue
-        let accounts = self.actions.menuBarAccountPresentations(provider)
-        let selectedID = self.settings.midasMenuBarAccountID(for: provider)
-        let isFocused = self.settings.midasMenuBarFocusProvider == provider
-        if accounts.count > 1 || selectedID != nil {
-            Menu {
-                Button {
-                    self.selectMenuBarAccount(nil, provider: provider)
-                } label: {
-                    if isFocused, selectedID == nil {
-                        Label("Follow current account", systemImage: "checkmark")
-                    } else {
-                        Text("Follow current account")
-                    }
-                }
-                Divider()
-                ForEach(accounts) { account in
-                    Button {
-                        self.selectMenuBarAccount(account.id, provider: provider)
-                    } label: {
-                        let title = MidasMenuBarAccountLabel.title(
-                            account,
-                            hidePersonalInfo: self.settings.hidePersonalInfo)
-                        if isFocused, selectedID == account.id {
-                            Label(title, systemImage: "checkmark")
-                        } else {
-                            Text(title)
-                        }
-                    }
-                }
-                if let selectedID, !accounts.contains(where: { $0.id == selectedID }) {
-                    Label("Selected account unavailable", systemImage: "exclamationmark.circle")
-                }
-            } label: {
-                if isFocused {
-                    Label(name, systemImage: "checkmark")
-                } else {
-                    Text(name)
-                }
-            }
-        } else {
-            Button {
-                self.selectMenuBarAccount(selectedID, provider: provider)
-            } label: {
-                if isFocused {
-                    Label(name, systemImage: "checkmark")
-                } else {
-                    Text(name)
-                }
-            }
-        }
-    }
-
-    func selectMenuBarAccount(_ accountID: String?, provider: UsageProvider) {
-        self.settings.setMidasMenuBarAccountID(accountID, for: provider)
-        self.settings.midasMenuBarFocusProvider = provider
-        if self.settings.midasMenuBarMode != .focus { self.settings.midasMenuBarMode = .orbit }
-        self.pinFlash = true
-        self.retry(provider)
     }
 
     @ViewBuilder var footer: some View {
@@ -247,12 +180,15 @@ extension MidasPanelView {
                     Text("\(quota.title) · \(quota.valueText)").foregroundStyle(MidasTheme.secondaryText)
                 }
                 Button {
-                    self.selectMenuBarAccount(entry.id.account, provider: provider)
+                    self.selectMenuBar(.init(provider: provider, accountID: entry.id.account))
                 } label: {
                     Label(
                         pinned ? "Pinned in menu bar" : "Pin \(quota.title.lowercased()) to menu bar",
                         systemImage: pinned ? "checkmark" : "pin")
                 }.disabled(pinned).buttonStyle(.bordered)
+                if pinned {
+                    Button("Choose another account…") { self.showMenuBarPage() }.buttonStyle(.link)
+                }
             }
         }
     }

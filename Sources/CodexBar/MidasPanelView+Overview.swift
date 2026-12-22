@@ -85,10 +85,17 @@ extension MidasPanelView {
                     .tracking(0.35)
                 Spacer()
                 if !self.masked {
-                    Menu { self.providerChoices } label: { Text("Change") }
-                        .menuStyle(.borderlessButton).fixedSize()
-                        .font(.system(size: 12, weight: .medium))
-                        .help("Change the monitored account without switching sign-in")
+                    Button { self.showMenuBarPage() } label: {
+                        HStack(spacing: 3) {
+                            Text("Change")
+                            Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
+                        }.frame(minHeight: 23).contentShape(Rectangle())
+                    }
+                    .buttonStyle(MidasRowStyle(inset: 4, radius: 6))
+                    .font(.system(size: 12, weight: .medium, design: .default))
+                    .foregroundStyle(MidasTheme.text)
+                    .help("Choose the provider or account in the menu bar without switching sign-in")
+                    .accessibilityLabel("Change menu bar account")
                 }
             }.font(.system(size: 10, weight: .medium, design: .monospaced))
                 .foregroundStyle(MidasTheme.gold)

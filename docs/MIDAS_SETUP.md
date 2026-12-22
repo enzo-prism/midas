@@ -34,7 +34,8 @@ Accessibility → Display** and turn on **Increase contrast**.
 
 - **Orbit** shows the all-provider estimate and one provider’s remaining
   capacity. The ring belongs to the account under **Pinned in menu bar**.
-  Choose **Change** to pin an account or follow the current one. A pin never
+  Choose **Change** to list every provider and account with its remaining
+  capacity. One click pins an account or follows the current one. A pin never
   changes the signed-in account. A dashed ring means capacity is unavailable.
 - The segmented gold meter repeats that allowance. The thin strip under the
   estimate instead breaks down each provider’s share of estimated value.
@@ -50,8 +51,8 @@ Accessibility → Display** and turn on **Increase contrast**.
   their accessible descriptions, until Reveal or quit. While masked, secondary
   clicks return to the panel. Separate windows and notifications stay unchanged.
   The existing **Hide spend in the menu bar** option still masks the item alone.
-- **Settings → Display** has a menu shortcut recorder, a monitored account
-  picker for multi-account providers and actual-size style examples. **Crown**
+- **Settings → Display** has a menu shortcut recorder, one picker for
+  the provider and account in the menu bar and actual-size style examples. **Crown**
   is icon-only. **Focus** shows a provider’s reading. **Ledger** shows an
   estimate and a change for comparable current-month USD data. **Constellation**
   can show up to three providers in selection order. **More styles** keeps

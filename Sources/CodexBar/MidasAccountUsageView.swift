@@ -487,16 +487,8 @@ extension StatusItemController {
                   !self.settings.midasAccountLabel(for: provider, accountID: $0.id.uuidString).isEmpty
               })
         else { return [] }
-        var aliases = self.settings.midasAccountAliases
-        for account in accounts where account.externalIdentifier != nil && !account.label.contains("@") {
-            let key = provider.rawValue + ":" + account.id.uuidString
-            if aliases[key] == nil { aliases[key] = account.label }
-        }
-        let names = MidasAccountNames.resolve(
-            identities: accounts.map { ($0.id.uuidString, $0.externalIdentifier ?? $0.label) },
-            provider: provider,
-            aliases: aliases,
-            hidePersonalInfo: self.settings.hidePersonalInfo)
+        let names = self.settings.midasTokenAccountNames(
+            for: provider, hidePersonalInfo: self.settings.hidePersonalInfo)
         let snapshots = Dictionary(
             (self.store.accountSnapshots[provider] ?? []).map { ($0.id, $0) },
             uniquingKeysWith: { _, new in new })

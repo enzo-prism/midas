@@ -106,23 +106,9 @@ struct MidasMenuAccountPicker: View {
     @Bindable var settings: SettingsStore
     let provider: UsageProvider
 
-    private var accounts: [(id: String, identity: String)] {
-        if self.provider == .codex {
-            return self.settings.codexVisibleAccountProjection.visibleAccounts.map { ($0.id, $0.email) }
-        }
-        return self.settings.tokenAccounts(for: self.provider).map { (
-            $0.id.uuidString,
-            $0.externalIdentifier ?? $0.label) }
-    }
-
     var body: some View {
-        let accounts = self.accounts
+        let accounts = self.settings.midasMenuBarAccounts(for: self.provider)
         let selected = self.settings.midasMenuBarAccountID(for: self.provider)
-        let names = MidasAccountNames.resolve(
-            identities: accounts,
-            provider: self.provider,
-            aliases: self.settings.midasAccountAliases,
-            hidePersonalInfo: self.settings.hidePersonalInfo || self.settings.midasMenuPrivacy)
         if accounts.count > 1 || selected != nil {
             Picker(
                 (ProviderDefaults.metadata[self.provider]?.displayName ?? self.provider.rawValue) + " account",
@@ -135,7 +121,7 @@ struct MidasMenuAccountPicker: View {
                     Text("Pinned account unavailable").tag(Optional(selected)).disabled(true)
                 }
                 ForEach(accounts, id: \.id) { account in
-                    Text(names[account.id] ?? "Account").tag(Optional(account.id))
+                    Text(account.name).tag(Optional(account.id))
                 }
             }.pickerStyle(.menu)
             Text("Monitoring an account leaves your sign-in and combined estimate unchanged.")
