@@ -186,7 +186,7 @@ public struct MidasUsageSyncLedger: Sendable {
         _ previous: [MidasUsageSyncEvent], _ fresh: [MidasUsageSyncEvent]) -> [MidasUsageSyncEvent]
     {
         if let merged = MidasUsageSyncOrderedMerge.merge(
-            previous: previous, fresh: fresh, precedes: Self.eventPrecedes, prefers: Self.prefers) { return merged }
+            previous: previous, fresh: fresh, precedes: eventPrecedes, prefers: prefers) { return merged }
         var events: [EventKey: MidasUsageSyncEvent] = [:]
         for event in [previous, fresh].joined() {
             let key = EventKey(event)
@@ -200,7 +200,7 @@ public struct MidasUsageSyncLedger: Sendable {
         _ previous: [MidasUsageSyncAccountDay], _ fresh: [MidasUsageSyncAccountDay]) -> [MidasUsageSyncAccountDay]
     {
         if let merged = MidasUsageSyncOrderedMerge.merge(
-            previous: previous, fresh: fresh, precedes: Self.accountPrecedes, prefers: Self.prefers) { return merged }
+            previous: previous, fresh: fresh, precedes: accountPrecedes, prefers: prefers) { return merged }
         var accounts: [AccountKey: MidasUsageSyncAccountDay] = [:]
         for row in [previous, fresh].joined() {
             let key = AccountKey(row)

@@ -36,24 +36,24 @@ struct MidasUsageSyncEfficiencyTests {
 
     @Test
     func `page fingerprint covers every stored field`() {
-        let base = MidasUsageSyncValues(tokens: 10)
+        let base = MidasUsageSyncValues(tokens: 10, costUSD: nil)
         let variants: [MidasUsageSyncValues] = [
             base,
-            .init(tokens: nil),
-            .init(tokens: 11),
-            .init(tokens: 10, requests: 1),
+            .init(tokens: nil, costUSD: nil),
+            .init(tokens: 11, costUSD: nil),
+            .init(tokens: 10, requests: 1, costUSD: nil),
             .init(tokens: 10, costUSD: 1),
-            .init(tokens: 10, apiEquivalentCostUSD: 1),
-            .init(tokens: 10, tokenMix: .init(inputTokens: 1)),
-            .init(tokens: 10, tokenMix: .init(outputTokens: 1)),
-            .init(tokens: 10, tokenMix: .init(cacheReadTokens: 1)),
-            .init(tokens: 10, tokenMix: .init(cacheCreationTokens: 1)),
-            .init(tokens: 10, tokenMix: .init(reasoningTokens: 1)),
-            .init(tokens: 10, provenance: .vendorBilled),
-            .init(tokens: 10, model: "gpt-5"),
-            .init(tokens: 10, unpricedRequests: 1),
-            .init(tokens: 10, estimatedRequests: 1),
-            .init(tokens: 10, pricingRevision: 1),
+            .init(tokens: 10, costUSD: nil, apiEquivalentCostUSD: 1),
+            .init(tokens: 10, costUSD: nil, tokenMix: .init(inputTokens: 1)),
+            .init(tokens: 10, costUSD: nil, tokenMix: .init(outputTokens: 1)),
+            .init(tokens: 10, costUSD: nil, tokenMix: .init(cacheReadTokens: 1)),
+            .init(tokens: 10, costUSD: nil, tokenMix: .init(cacheCreationTokens: 1)),
+            .init(tokens: 10, costUSD: nil, tokenMix: .init(reasoningTokens: 1)),
+            .init(tokens: 10, costUSD: nil, provenance: .vendorBilled),
+            .init(tokens: 10, costUSD: nil, model: "gpt-5"),
+            .init(tokens: 10, costUSD: nil, unpricedRequests: 1),
+            .init(tokens: 10, costUSD: nil, estimatedRequests: 1),
+            .init(tokens: 10, costUSD: nil, pricingRevision: 1),
         ]
         var events = variants.map { self.event(1, values: $0) }
         events.append(self.event(2, values: base))
@@ -80,8 +80,8 @@ struct MidasUsageSyncEfficiencyTests {
             .appendingPathComponent("midas-efficiency-" + UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let store = try MidasUsageCanonicalStore(root: root)
-        let first = self.publication([self.event(1, values: .init(tokens: 10))])
-        let second = self.publication([self.event(2, values: .init(tokens: 20))])
+        let first = self.publication([self.event(1, values: .init(tokens: 10, costUSD: nil))])
+        let second = self.publication([self.event(2, values: .init(tokens: 20, costUSD: nil))])
         _ = try store.retain(previous: nil, fresh: first, now: self.now)
         #expect(try store.retain(previous: nil, fresh: second, now: self.now).events.count == 2)
 
@@ -101,8 +101,8 @@ struct MidasUsageSyncEfficiencyTests {
     @Test
     func `decoded history keeps one checkpoint per device within its limit`() {
         let cache = DecodedPublications(maximumRecords: 3)
-        let one = self.publication([self.event(1, values: .init(tokens: 1))])
-        let two = self.publication([1, 2].map { self.event($0, values: .init(tokens: 1)) })
+        let one = self.publication([self.event(1, values: .init(tokens: 1, costUSD: nil))])
+        let two = self.publication([1, 2].map { self.event($0, values: .init(tokens: 1, costUSD: nil)) })
         cache.put(one, scope: "a", key: "1")
         cache.put(one, scope: "a", key: "2")
         #expect(cache.get(scope: "a", key: "1") == nil)
@@ -137,7 +137,9 @@ struct MidasUsageSyncEfficiencyTests {
                     costUSD: Bool.random(using: &random) ? 1 : nil)
                 let observedAt = self.now.addingTimeInterval(-Double(Int.random(in: 0...2, using: &random)))
                 events.append(self.event(id, provider: provider, observedAt: observedAt, values: values))
-                accounts.append(self.account(id, provider: provider, observedAt: observedAt, values: values))
+                // Account days exist only for Cursor; offset the ids so they stay unique and ordered.
+                let scope = provider == .claude ? id : id + 12
+                accounts.append(self.account(scope, observedAt: observedAt, values: values))
             }
         }
         return self.publication(events, accounts)
@@ -173,13 +175,12 @@ struct MidasUsageSyncEfficiencyTests {
 
     private func account(
         _ id: Int,
-        provider: UsageProvider = .codex,
         observedAt: Date? = nil,
         values: MidasUsageSyncValues) -> MidasUsageSyncAccountDay
     {
         MidasUsageSyncAccountDay(
             accountScope: String(format: "%064d", id),
-            provider: provider,
+            provider: .cursor,
             day: MidasUsageSyncPublication.day(self.now),
             observedAt: observedAt ?? self.now,
             values: values)

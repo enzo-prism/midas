@@ -421,12 +421,12 @@ enum MidasUsageHubTransportV2 {
         for key in Set(eventGroups.keys).union(accountGroups.keys).sorted() {
             let events = (eventGroups[key] ?? []).sorted { $0.id < $1.id }
             let accounts = (accountGroups[key] ?? []).sorted { $0.accountScope < $1.accountScope }
-            try self.appendPages(
-                events, events: { $0 }, accounts: { _ in [] },
-                maximumBytes: maximumBytes, storage: storage, descriptors: &descriptors)
-            try self.appendPages(
-                accounts, events: { _ in [] }, accounts: { $0 },
-                maximumBytes: maximumBytes, storage: storage, descriptors: &descriptors)
+            try self.appendPages(events, maximumBytes: maximumBytes, storage: storage, descriptors: &descriptors) {
+                MidasUsageHubV2Page(schemaVersion: 1, events: $0, accountDays: [])
+            }
+            try self.appendPages(accounts, maximumBytes: maximumBytes, storage: storage, descriptors: &descriptors) {
+                MidasUsageHubV2Page(schemaVersion: 1, events: [], accountDays: $0)
+            }
         }
         guard descriptors.reduce(0, { $0 + $1.byteCount }) <= self.maximumPublicationBytes else {
             throw MidasUsageHubError.responseTooLarge
@@ -436,19 +436,17 @@ enum MidasUsageHubTransportV2 {
 
     private static func appendPages<Row>(
         _ rows: [Row],
-        events: ([Row]) -> [MidasUsageSyncEvent],
-        accounts: ([Row]) -> [MidasUsageSyncAccountDay],
         maximumBytes: Int,
         storage: MidasUsageHubV2Storage,
-        descriptors: inout [MidasUsageHubV2PageDescriptor]) throws
+        descriptors: inout [MidasUsageHubV2PageDescriptor],
+        page: ([Row]) -> MidasUsageHubV2Page) throws
     {
         var offset = 0
         while offset < rows.count {
             var count = min(512, rows.count - offset)
             while true {
-                let slice = Array(rows[offset..<(offset + count)])
                 if let descriptor = try self.storePage(
-                    MidasUsageHubV2Page(schemaVersion: 1, events: events(slice), accountDays: accounts(slice)),
+                    page(Array(rows[offset..<(offset + count)])),
                     maximumBytes: maximumBytes,
                     storage: storage)
                 {
