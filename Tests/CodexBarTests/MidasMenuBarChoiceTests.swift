@@ -78,7 +78,7 @@ struct MidasMenuBarChoiceTests {
         settings.hidePersonalInfo = true
         let hidden = settings.midasMenuBarAccounts(for: .claude)
         #expect(hidden.map(\.name) == ["Account 1", "Account 2"])
-        #expect(hidden.allSatisfy(\.identity.isEmpty))
+        #expect(hidden.map(\.identity) == ["", ""])
     }
 
     private func addClaudeAccounts(_ settings: SettingsStore) {
