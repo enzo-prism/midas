@@ -4,6 +4,35 @@ Midas releases belong exclusively to [enzo-prism/midas](https://github.com/enzo-
 The inherited `.mac-release.env`, `Scripts/release.sh`, and `Scripts/sign-and-notarize.sh` target
 upstream CodexBar and must not be used unchanged to publish this fork.
 
+## 0.61.1 — One-click menu bar accounts
+
+[0.61.1, build 160](https://github.com/enzo-prism/midas/releases/tag/v0.61.1-midas.1)
+ships from `1889e08d`. Choose Change to see every provider and account in one
+list and pick one with a click. Settings → Display uses a single picker for
+both. Picking an account keeps the Focus style and leaves sign-in unchanged.
+
+Strict lint found no violations in 1,362 files. The 52 XCTest cases passed.
+Swift Testing reported 4,796 and 29 tests in the serial run with usage sync
+integration. These ran on `82a2f443`, which differs from the release source
+only by a temporary preview workflow. Reviewed eight native renders of the
+picker and the pinned card in light, dark and accessible appearances using
+synthetic accounts. The picker was not clicked through in the installed app,
+and the Settings picker was not checked visually. Hosted Linux and Python jobs
+passed. The hosted macOS tests were still running when this was recorded.
+
+Apple accepted submission `98ed2823-f0c2-4bdc-8f48-a3a01517a49d`. The arm64 app
+and dSYM share UUID `205E6469-4B13-380D-A623-25D0DEAAEE9F`. Verified Developer ID,
+hardened runtime, stapling, Gatekeeper, both signed feeds and the archive
+signature against the previous installed public key. All five downloaded draft
+and public files matched the originals. App ZIP SHA-256
+`805f952d25066b7452237e35e75f66415f6f4e4df45542780e51f2db73e65aea`.
+
+The verified public app launched from Applications. History and usage sync
+databases were backed up and passed integrity checks before and after
+installation. Site commit `05ee129` reached production. Both live download
+buttons link to the verified archive. All 70 browser checks passed locally and
+in production.
+
 ## 0.61.0 — Higgsfield workspace credits
 
 [0.61.0, build 159](https://github.com/enzo-prism/midas/releases/tag/v0.61.0-midas.1)
