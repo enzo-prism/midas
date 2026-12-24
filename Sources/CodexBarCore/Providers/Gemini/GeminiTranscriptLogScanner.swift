@@ -24,6 +24,8 @@ public struct GeminiTranscriptSyncRecord: Sendable, Equatable {
 public enum GeminiTranscriptLogScanner: Sendable {
     static let maxFilesPerScan = 5000
     static let maxLineBytes = 16 * 1024 * 1024
+    /// Shared by the usage view and sync, which read the same transcripts on their own schedules.
+    static let parsedTranscripts = ParsedLogCache<GeminiTranscriptSyncRecord>()
 
     public static func defaultBrainRoot(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL {
         home
@@ -69,7 +71,9 @@ public enum GeminiTranscriptLogScanner: Sendable {
         steps.reserveCapacity(512)
         for fileURL in files {
             autoreleasepool {
-                self.appendSteps(from: fileURL, into: &steps)
+                // Without a cancellation check nothing here throws.
+                let records = (try? self.syncRecords(from: fileURL)) ?? []
+                steps.append(contentsOf: records.map(\.step))
             }
         }
         return self.buildTokenSnapshot(
@@ -89,29 +93,24 @@ public enum GeminiTranscriptLogScanner: Sendable {
         checkCancellation: @escaping @Sendable () throws -> Void = {}) throws -> [GeminiTranscriptSyncRecord]
     {
         let roots = brainRoots ?? self.defaultBrainRoots()
-        var files: [(conversationID: String, url: URL)] = []
+        var files: [URL] = []
         var seenPaths = Set<String>()
         for root in roots {
             try checkCancellation()
             for fileURL in self.listTranscriptFiles(root: root, since: since).sorted(by: { $0.path < $1.path }) {
                 let path = fileURL.standardizedFileURL.path
                 guard seenPaths.insert(path).inserted else { continue }
-                let conversationID = fileURL
-                    .deletingLastPathComponent()
-                    .deletingLastPathComponent()
-                    .deletingLastPathComponent()
-                    .lastPathComponent
-                files.append((conversationID: conversationID, url: fileURL))
+                files.append(fileURL)
                 if files.count >= self.maxFilesPerScan { break }
             }
             if files.count >= self.maxFilesPerScan { break }
         }
         var records: [GeminiTranscriptSyncRecord] = []
         records.reserveCapacity(512)
-        for item in files {
+        for fileURL in files {
             try checkCancellation()
-            autoreleasepool {
-                self.appendSyncRecords(from: item.url, conversationID: item.conversationID, into: &records)
+            try autoreleasepool {
+                try records.append(contentsOf: self.syncRecords(from: fileURL, checkCancellation: checkCancellation))
             }
         }
         return records
@@ -320,78 +319,42 @@ public enum GeminiTranscriptLogScanner: Sendable {
         return results
     }
 
-    private static func appendSteps(from fileURL: URL, into steps: inout [GeminiTranscriptStep]) {
-        guard let handle = try? FileHandle(forReadingFrom: fileURL) else { return }
-        defer { try? handle.close() }
-
-        let chunkSize = 64 * 1024
-        var buffer = Data()
-        var skippingOversizedLine = false
-        let newline = UInt8(ascii: "\n")
-
-        while true {
-            let chunk = (try? handle.read(upToCount: chunkSize)) ?? Data()
-            if chunk.isEmpty { break }
-            buffer.append(chunk)
-            while let nlIndex = buffer.firstIndex(of: newline) {
-                let lineData = buffer[..<nlIndex]
-                if !skippingOversizedLine, !lineData.isEmpty, lineData.count <= self.maxLineBytes,
-                   let step = Self.parseStep(from: Data(lineData))
-                {
-                    steps.append(step)
-                }
-                buffer.removeSubrange(...nlIndex)
-                skippingOversizedLine = false
-            }
-            if buffer.count > self.maxLineBytes {
-                buffer.removeAll(keepingCapacity: true)
-                skippingOversizedLine = true
-            }
-        }
-        if !skippingOversizedLine, !buffer.isEmpty, buffer.count <= self.maxLineBytes,
-           let step = Self.parseStep(from: buffer)
-        {
-            steps.append(step)
-        }
-    }
-
-    private static func appendSyncRecords(
+    /// Throws only when cancelled. A transcript that cannot be read to the end yields the records before
+    /// the failure, and is not remembered.
+    static func syncRecords(
         from fileURL: URL,
-        conversationID: String,
-        into records: inout [GeminiTranscriptSyncRecord])
+        cache: ParsedLogCache<GeminiTranscriptSyncRecord> = Self.parsedTranscripts,
+        checkCancellation: (() throws -> Void)? = nil) throws -> [GeminiTranscriptSyncRecord]
     {
-        guard let handle = try? FileHandle(forReadingFrom: fileURL) else { return }
-        defer { try? handle.close() }
-
-        let chunkSize = 64 * 1024
-        var buffer = Data()
-        var skippingOversizedLine = false
-        let newline = UInt8(ascii: "\n")
-
-        while true {
-            let chunk = (try? handle.read(upToCount: chunkSize)) ?? Data()
-            if chunk.isEmpty { break }
-            buffer.append(chunk)
-            while let nlIndex = buffer.firstIndex(of: newline) {
-                let lineData = buffer[..<nlIndex]
-                if !skippingOversizedLine, !lineData.isEmpty, lineData.count <= self.maxLineBytes,
-                   let record = Self.parseSyncRecord(from: Data(lineData), conversationID: conversationID)
-                {
-                    records.append(record)
-                }
-                buffer.removeSubrange(...nlIndex)
-                skippingOversizedLine = false
+        let conversationID = fileURL
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .lastPathComponent
+        var isComplete = false
+        return try cache.rows(for: fileURL, parse: {
+            var records: [GeminiTranscriptSyncRecord] = []
+            do {
+                try CostUsageJsonl.scan(
+                    fileURL: fileURL,
+                    maxLineBytes: self.maxLineBytes,
+                    prefixBytes: self.maxLineBytes,
+                    checkCancellation: checkCancellation,
+                    onLine: { line in
+                        // Most of a transcript is conversation text, which never needs a JSON parse.
+                        guard !line.wasTruncated, line.bytes.containsAscii("PLANNER_RESPONSE") else { return }
+                        autoreleasepool {
+                            if let record = self.parseSyncRecord(from: line.bytes, conversationID: conversationID) {
+                                records.append(record)
+                            }
+                        }
+                    })
+                isComplete = true
+            } catch {
+                try checkCancellation?()
             }
-            if buffer.count > self.maxLineBytes {
-                buffer.removeAll(keepingCapacity: true)
-                skippingOversizedLine = true
-            }
-        }
-        if !skippingOversizedLine, !buffer.isEmpty, buffer.count <= self.maxLineBytes,
-           let record = Self.parseSyncRecord(from: buffer, conversationID: conversationID)
-        {
-            records.append(record)
-        }
+            return records
+        }, keep: { isComplete ? $0 : nil })
     }
 
     private static func parseStep(from data: Data) -> GeminiTranscriptStep? {
@@ -415,7 +378,7 @@ public enum GeminiTranscriptLogScanner: Sendable {
             return nil
         }
         guard let createdAt = json["created_at"] as? String,
-              let timestamp = Self.parseISO8601(createdAt)
+              let timestamp = MidasTimestamp.date(fromISO8601: createdAt)
         else {
             return nil
         }
@@ -452,15 +415,5 @@ public enum GeminiTranscriptLogScanner: Sendable {
         if let intVal = value as? Int { return max(0, intVal) }
         if let numVal = value as? NSNumber { return max(0, numVal.intValue) }
         return 0
-    }
-
-    private static func parseISO8601(_ value: String) -> Date? {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = formatter.date(from: value) {
-            return date
-        }
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter.date(from: value)
     }
 }

@@ -39,7 +39,9 @@ plus 214 MB of 64-character id strings. Each fix keeps the published JSON unchan
   `MidasUsageSyncCompactStorageTests` guards the size of one event.
 - Codex subagents marked as repeats made each scan inflate and parse their parents.
   They are now sessions of their own (see `docs/codex.md`) and read once.
-- `MuseSessionLogCache` keeps parsed Muse usage per file until that file changes.
+- `ParsedLogCache` keeps parsed Muse and Gemini usage per file until that file changes. Gemini
+  transcripts were the largest remaining cost in a December 24 profile of 0.62.0: every sync and
+  usage refresh parsed all of them, including conversation text that holds no usage.
 - `MidasTimestamp` computes the common timestamp shape directly. Never create a
   date formatter per value; anything unusual still goes through a shared formatter.
 - The Antigravity check skips process lines that name neither `antigravity` nor `agy`
