@@ -332,29 +332,32 @@ public enum GeminiTranscriptLogScanner: Sendable {
             .deletingLastPathComponent()
             .lastPathComponent
         var isComplete = false
-        return try cache.rows(for: fileURL, parse: {
-            var records: [GeminiTranscriptSyncRecord] = []
-            do {
-                try CostUsageJsonl.scan(
-                    fileURL: fileURL,
-                    maxLineBytes: self.maxLineBytes,
-                    prefixBytes: self.maxLineBytes,
-                    checkCancellation: checkCancellation,
-                    onLine: { line in
-                        // Most of a transcript is conversation text, which never needs a JSON parse.
-                        guard !line.wasTruncated, line.bytes.containsAscii("PLANNER_RESPONSE") else { return }
-                        autoreleasepool {
-                            if let record = self.parseSyncRecord(from: line.bytes, conversationID: conversationID) {
-                                records.append(record)
+        return try cache.rows(
+            for: fileURL,
+            parse: {
+                var records: [GeminiTranscriptSyncRecord] = []
+                do {
+                    try CostUsageJsonl.scan(
+                        fileURL: fileURL,
+                        maxLineBytes: self.maxLineBytes,
+                        prefixBytes: self.maxLineBytes,
+                        checkCancellation: checkCancellation,
+                        onLine: { line in
+                            // Most of a transcript is conversation text, which never needs a JSON parse.
+                            guard !line.wasTruncated, line.bytes.containsAscii("PLANNER_RESPONSE") else { return }
+                            autoreleasepool {
+                                if let record = self.parseSyncRecord(from: line.bytes, conversationID: conversationID) {
+                                    records.append(record)
+                                }
                             }
-                        }
-                    })
-                isComplete = true
-            } catch {
-                try checkCancellation?()
-            }
-            return records
-        }, keep: { isComplete ? $0 : nil })
+                        })
+                    isComplete = true
+                } catch {
+                    try checkCancellation?()
+                }
+                return records
+            },
+            keep: { isComplete ? $0 : nil })
     }
 
     private static func parseStep(from data: Data) -> GeminiTranscriptStep? {

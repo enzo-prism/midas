@@ -156,10 +156,13 @@ struct MidasRepeatedWorkTests {
         func read(_ name: String, rows: Int) throws -> Int {
             let url = folder.appendingPathComponent(name)
             if !FileManager.default.fileExists(atPath: url.path) { try Data(name.utf8).write(to: url) }
-            return cache.rows(for: url, parse: {
-                parses += 1
-                return Array(repeating: 0, count: rows)
-            }, keep: { $0 }).count
+            return cache.rows(
+                for: url,
+                parse: {
+                    parses += 1
+                    return Array(repeating: 0, count: rows)
+                },
+                keep: { $0 }).count
         }
         #expect(try read("a", rows: 2) == 2)
         #expect(try read("a", rows: 2) == 2)
