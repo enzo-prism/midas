@@ -4,6 +4,36 @@ Midas releases belong exclusively to [enzo-prism/midas](https://github.com/enzo-
 The inherited `.mac-release.env`, `Scripts/release.sh`, and `Scripts/sign-and-notarize.sh` target
 upstream CodexBar and must not be used unchanged to publish this fork.
 
+## 0.62.0 — Codex subagents count
+
+[0.62.0, build 161](https://github.com/enzo-prism/midas/releases/tag/v0.62.0-midas.1)
+ships from `bd4169de`. Codex subagent sessions count toward tokens and estimates, so
+earlier days can rise. The first launch rebuilds the Codex cache once. Shared history
+events use less memory, and unchanged logs, timestamps and plan history are no longer
+processed again. The release also contains the background work fixes from
+[PR #25](https://github.com/enzo-prism/midas/pull/25).
+
+Strict lint found no violations in 1,370 files. The 125 Python checks (11 skipped) and
+52 XCTest cases passed. Swift Testing ran 4,800 app tests in six parallel groups and 29
+Linux-target tests. Two terminal tests failed in the parallel run and passed when rerun
+alone. Hosted Linux and Python jobs passed. The hosted macOS tests were still running at
+publication.
+
+Apple accepted submission `88a13099-8f3d-4647-87d5-7dcb4b4bbbf0`. The arm64 app
+and dSYM share UUID `024329B6-DAAC-333D-8FB3-BBB22A14139A`. Verified Developer ID,
+hardened runtime, stapling, Gatekeeper, both signed feeds and the archive
+signature against the previous installed public key. All five downloaded draft
+and public files matched the originals. App ZIP SHA-256
+`644783e741b28169bf423e7eba74567900c0f39551273d0f6c0ed9e5465258fc`.
+
+The draft archive was installed and launched from Applications before publication, after
+backing up the history database, usage sync files and previous app. It matches the public
+archive. All 172 local subagent sessions appeared in the usage sync scan cache, and the
+history database passed its integrity check. The managed usage hub was not upgraded, so the
+hub changes from PR #25 are not active yet. Site commit `1668622` reached production and its
+download links return the verified archive. All 71 browser checks passed locally. In
+production 70 passed and one scroll position check passed on rerun.
+
 ## 0.61.1 — One-click menu bar accounts
 
 [0.61.1, build 160](https://github.com/enzo-prism/midas/releases/tag/v0.61.1-midas.1)
