@@ -90,6 +90,53 @@ class V2Tests(unittest.TestCase):
         changed["expectedRevision"] = 2
         self.assert_hub_error(409, lambda: self.store.upload_start(self.one["credential"], changed))
 
+    def test_completed_upload_releases_its_page_list(self):
+        publication = self.publication()
+        receipt, specification, pages = self.commit(publication)
+        with self.store.connect() as connection:
+            row = connection.execute("SELECT specification,receipt FROM v2_uploads").fetchone()
+        self.assertEqual(row["specification"], b"")
+        self.assertEqual(hub.parse_json(row["receipt"]), receipt)
+        digest = specification["pages"][0]["digest"]
+        late = self.store.upload_page(self.one["credential"], specification["uploadID"], digest, pages[0])
+        self.assertEqual(late, {"stored": True, "digest": digest})
+        other = pages[0] + b" "
+        self.assert_hub_error(400, lambda: self.store.upload_page(
+            self.one["credential"], specification["uploadID"], hashlib.sha256(other).hexdigest(), other))
+
+    def test_prune_compacts_page_lists_kept_by_older_hubs(self):
+        receipt, specification, _ = self.commit(self.publication())
+        raw = hub.canonical(specification)
+        pending = str(uuid.uuid4()).upper()
+        with self.store.connect() as connection:
+            connection.execute("UPDATE v2_uploads SET specification=?", (raw,))
+            connection.execute("INSERT INTO v2_uploads VALUES (?,?,?,?,?,NULL)",
+                               (pending, self.one["deviceID"], raw, "0" * 64, time.time()))
+            self.store._prune_v2_in(connection, force=True)
+            kept = dict(connection.execute("SELECT id,specification FROM v2_uploads").fetchall())
+        self.assertEqual(kept, {specification["uploadID"]: b"", pending: raw})
+        self.assertEqual(self.store.upload_start(self.one["credential"], specification)["receipt"], receipt)
+
+    def test_recurring_lookups_never_read_through_stored_bodies(self):
+        self.commit(self.publication())
+        with self.store.connect() as connection:
+            for name in hub.V2_INDEXES:
+                connection.execute(f"DROP INDEX {name}")
+        self.store.ensure_v2()  # An existing database gains the indexes without another backup.
+        self.assertEqual(len(list((self.store.directory / "backups").glob("*.sqlite3"))), 1)
+        with self.store.connect() as connection:
+            for query, index in (
+                    ("SELECT COALESCE(SUM(byte_count),0) FROM v2_pages", "v2_pages_size"),
+                    ("SELECT 1 FROM v2_uploads WHERE device_id='a' AND receipt IS NOT NULL LIMIT 1", "v2_uploads_done"),
+                    ("SELECT COUNT(*) FROM v2_uploads WHERE device_id='a' AND receipt IS NULL AND created>1",
+                     "v2_uploads_open"),
+                    ("SELECT id,digest FROM devices WHERE snapshot IS NOT NULL ORDER BY id", "v2_devices_snapshot"),
+                    ("DELETE FROM v2_uploads WHERE receipt IS NULL AND created<1", "v2_uploads_open"),
+                    ("DELETE FROM v2_uploads WHERE receipt IS NOT NULL AND created<1", "v2_uploads_done"),
+                    ("SELECT specification FROM v2_uploads WHERE receipt IS NULL", "v2_uploads_open")):
+                plan = " ".join(row[3] for row in connection.execute("EXPLAIN QUERY PLAN " + query))
+                self.assertIn(index, plan, query)
+
     def test_stale_restore_and_partial_scan_preserve_head(self):
         publication = self.publication()
         self.commit(publication)

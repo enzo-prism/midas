@@ -166,28 +166,48 @@ public struct MidasUsageSyncLedger: Sendable {
         let validationDate = max(previous?.publishedAt ?? fresh.publishedAt, fresh.publishedAt)
         try fresh.validateCanonical(workspaceID: fresh.workspaceID, now: validationDate)
         if let previous { try previous.validateCanonical(workspaceID: fresh.workspaceID, now: validationDate) }
+        let events = Self.union(previous?.events ?? [], fresh.events)
+        let accounts = Self.union(previous?.accountDays ?? [], fresh.accountDays)
+        // Every row and header field came from a publication validated above; only the size can be new.
+        guard events.count <= MidasUsageSyncPublication.maximumCanonicalRecords,
+              accounts.count <= MidasUsageSyncPublication.maximumCanonicalRecords - events.count
+        else { throw MidasUsageSyncError.limitExceeded }
+        return MidasUsageSyncPublication(
+            workspaceID: fresh.workspaceID,
+            deviceID: fresh.deviceID,
+            deviceName: fresh.deviceName,
+            publishedAt: validationDate,
+            events: events,
+            accountDays: accounts,
+            excludedRecords: fresh.excludedRecords)
+    }
+
+    private static func union(
+        _ previous: [MidasUsageSyncEvent], _ fresh: [MidasUsageSyncEvent]) -> [MidasUsageSyncEvent]
+    {
+        if let merged = MidasUsageSyncOrderedMerge.merge(
+            previous: previous, fresh: fresh, precedes: eventPrecedes, prefers: prefers) { return merged }
         var events: [EventKey: MidasUsageSyncEvent] = [:]
-        for event in [previous?.events ?? [], fresh.events].joined() {
+        for event in [previous, fresh].joined() {
             let key = EventKey(event)
             if let old = events[key], !Self.prefers(event, over: old) { continue }
             events[key] = event
         }
+        return events.values.sorted(by: Self.eventPrecedes)
+    }
+
+    private static func union(
+        _ previous: [MidasUsageSyncAccountDay], _ fresh: [MidasUsageSyncAccountDay]) -> [MidasUsageSyncAccountDay]
+    {
+        if let merged = MidasUsageSyncOrderedMerge.merge(
+            previous: previous, fresh: fresh, precedes: accountPrecedes, prefers: prefers) { return merged }
         var accounts: [AccountKey: MidasUsageSyncAccountDay] = [:]
-        for row in (previous?.accountDays ?? []) + fresh.accountDays {
+        for row in [previous, fresh].joined() {
             let key = AccountKey(row)
             if let old = accounts[key], !Self.prefers(row, over: old) { continue }
             accounts[key] = row
         }
-        let result = MidasUsageSyncPublication(
-            workspaceID: fresh.workspaceID,
-            deviceID: fresh.deviceID,
-            deviceName: fresh.deviceName,
-            publishedAt: max(previous?.publishedAt ?? fresh.publishedAt, fresh.publishedAt),
-            events: events.values.sorted(by: Self.eventPrecedes),
-            accountDays: accounts.values.sorted(by: Self.accountPrecedes),
-            excludedRecords: fresh.excludedRecords)
-        try result.validateCanonical(workspaceID: fresh.workspaceID, now: result.publishedAt)
-        return result
+        return accounts.values.sorted(by: Self.accountPrecedes)
     }
 
     /// A legacy aggregate has unknown constituents. Keep all raw candidates in canonical storage,
@@ -287,27 +307,20 @@ public struct MidasUsageSyncLedger: Sendable {
         let maximumRecords = validation == .canonical ? MidasUsageSyncPublication.maximumCanonicalRecords : 250_000
         guard recordCount <= maximumRecords else { throw MidasUsageSyncError.limitExceeded }
         self.excludedRecords = Self.sumIntegers(self.publications.map(\.excludedRecords)) ?? Int.max
-        var events: [EventKey: MidasUsageSyncEvent] = [:]
-        var accounts: [AccountKey: MidasUsageSyncAccountDay] = [:]
+        var events: [MidasUsageSyncEvent] = []
+        var accounts: [MidasUsageSyncAccountDay] = []
         for publication in self.publications {
-            for event in validation == .canonical ? Self.canonicalDisplayEvents(publication) : publication.events {
-                let key = EventKey(event)
-                if let previous = events[key], !Self.prefers(event, over: previous) { continue }
-                events[key] = event
-            }
-            for row in publication.accountDays {
-                let key = AccountKey(row)
-                if let previous = accounts[key], !Self.prefers(row, over: previous) { continue }
-                accounts[key] = row
-            }
+            events = Self.union(
+                events, validation == .canonical ? Self.canonicalDisplayEvents(publication) : publication.events)
+            accounts = Self.union(accounts, publication.accountDays)
         }
         // Keep only compact day/model totals after selecting each event. The previous implementation
         // retained another full copy of every value, then made many mapped/grouped arrays per field.
         var values: [UsageProvider: [String: DayTotals]] = [:]
-        for event in events.values.sorted(by: Self.eventPrecedes) {
+        for event in events {
             values[event.provider, default: [:]][event.day, default: DayTotals()].add(event.values)
         }
-        for row in accounts.values.sorted(by: Self.accountPrecedes) {
+        for row in accounts {
             values[row.provider, default: [:]][row.day, default: DayTotals()].add(row.values)
         }
         var providerUpdatedAt: [UsageProvider: Date] = [:]
@@ -351,11 +364,11 @@ public struct MidasUsageSyncLedger: Sendable {
         }
     }
 
-    private static func eventPrecedes(_ lhs: MidasUsageSyncEvent, _ rhs: MidasUsageSyncEvent) -> Bool {
+    static func eventPrecedes(_ lhs: MidasUsageSyncEvent, _ rhs: MidasUsageSyncEvent) -> Bool {
         lhs.provider == rhs.provider ? lhs.id < rhs.id : lhs.provider.rawValue < rhs.provider.rawValue
     }
 
-    private static func accountPrecedes(_ lhs: MidasUsageSyncAccountDay, _ rhs: MidasUsageSyncAccountDay) -> Bool {
+    static func accountPrecedes(_ lhs: MidasUsageSyncAccountDay, _ rhs: MidasUsageSyncAccountDay) -> Bool {
         if lhs.provider != rhs.provider { return lhs.provider.rawValue < rhs.provider.rawValue }
         return lhs.accountScope == rhs.accountScope ? lhs.day < rhs.day : lhs.accountScope < rhs.accountScope
     }

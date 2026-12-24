@@ -779,6 +779,7 @@ extension MidasUsageSyncCoordinator {
         if publication == nil, result.publications == self.received, result.rejectedFiles == 0,
            result.unavailableFiles == 0, self.lastAppliedAt != nil
         {
+            self.received = result.publications
             self.lastCheckedAt = checkedAt
             self.hubSyncState = hubState ?? self.hubSyncState
             if let hubState, let connection = self.hubConnection {
@@ -860,8 +861,8 @@ extension MidasUsageSyncCoordinator {
         do {
             // The app's aggregate/cache checkpoint, not merely the transport's page
             // cache, must be durable before another device is told it was applied.
+            // This also saves the outbox.
             try await self.persistCache()
-            if !self.criticalOutboxNeedsRepair { try await self.persistOutbox() }
             try Task.checkCancellation()
             guard self.generation == generation, self.isEnabled else { throw CancellationError() }
         } catch {
@@ -1322,7 +1323,11 @@ extension MidasUsageSyncCoordinator {
         {
             var retained = Dictionary(uniqueKeysWithValues: previous.map { ($0.deviceID, $0) })
             for head in heads {
-                if retained[head.deviceID] == head { continue }
+                if retained[head.deviceID] == head {
+                    // Equal values, but only the received copy shares storage with the transport cache.
+                    retained[head.deviceID] = head
+                    continue
+                }
                 retained[head.deviceID] = try MidasUsageSyncLedger.retainingCanonicalHistory(
                     previous: retained[head.deviceID], fresh: head)
             }

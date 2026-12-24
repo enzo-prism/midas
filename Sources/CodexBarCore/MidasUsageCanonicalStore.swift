@@ -86,10 +86,9 @@ public struct MidasUsageCanonicalStore: Sendable {
         now: Date = Date()) throws -> MidasUsageSyncPublication
     {
         try self.locked {
-            let durable = try self.loadUnlocked(
+            let durable = try self.retainedHeadUnlocked(
                 workspaceID: fresh.workspaceID,
                 deviceID: fresh.deviceID,
-                revision: nil,
                 now: now)
             let imported: MidasUsageSyncPublication? = if let previous {
                 try MidasUsageSyncLedger.retainingCanonicalHistory(previous: durable, fresh: previous)
@@ -97,7 +96,8 @@ public struct MidasUsageCanonicalStore: Sendable {
                 durable
             }
             let retained = try MidasUsageSyncLedger.retainingCanonicalHistory(previous: imported, fresh: fresh)
-            try self.saveUnlocked(retained, now: now)
+            let revision = try self.saveUnlocked(retained, now: now)
+            MidasUsagePageMemo.shared.rememberHead(retained, revision: revision, path: self.root.path)
             return retained
         }
     }
@@ -139,6 +139,26 @@ public struct MidasUsageCanonicalStore: Sendable {
                 }
             }
         }
+    }
+
+    /// Recurring exports merge into the head this process just wrote. Reuse it while the head still names
+    /// that revision and every page file is the one already verified; otherwise read it all back.
+    private func retainedHeadUnlocked(
+        workspaceID: UUID,
+        deviceID: UUID,
+        now: Date) throws -> MidasUsageSyncPublication?
+    {
+        if let known = MidasUsagePageMemo.shared.head(path: self.root.path),
+           known.publication.workspaceID == workspaceID, known.publication.deviceID == deviceID,
+           let data = try Self.readOptional(self.headURL(workspaceID, deviceID), limit: 4096),
+           try JSONDecoder().decode(Head.self, from: data).revision == known.revision
+        {
+            let data = try Self.read(self.manifestURL(known.revision), limit: Self.maximumManifestBytes)
+            guard Self.digest(data) == known.revision else { throw MidasUsageSyncError.invalidRecord }
+            let manifest = try JSONDecoder().decode(Manifest.self, from: data)
+            if try manifest.pages.allSatisfy({ try Self.isVerified(self.pageURL($0)) }) { return known.publication }
+        }
+        return try self.loadUnlocked(workspaceID: workspaceID, deviceID: deviceID, revision: nil, now: now)
     }
 
     private func loadUnlocked(
@@ -227,11 +247,7 @@ public struct MidasUsageCanonicalStore: Sendable {
                     accountDays: start < accounts.count ? Array(accounts[start..<min(
                         start + Self.pageRows,
                         accounts.count)]) : [])
-                let data = try encoder.encode(page)
-                guard data.count <= Self.maximumPageBytes else { throw MidasUsageSyncError.limitExceeded }
-                let digest = Self.digest(data)
-                try Self.writeImmutable(data, to: self.pageURL(digest), limit: Self.maximumPageBytes)
-                pages.append(digest)
+                try pages.append(self.storePage(page, encoder: encoder))
             }
         }
         let manifest = Manifest(
@@ -253,6 +269,51 @@ public struct MidasUsageCanonicalStore: Sendable {
         let previous = old?.revision == revision ? old?.previous : old?.revision
         try Self.writeAtomic(encoder.encode(Head(revision: revision, previous: previous)), to: headURL)
         return revision
+    }
+
+    /// Encoding a page again only to find the same file dominated every sync. A page whose rows were
+    /// already encoded, and whose file is untouched since it was verified, needs neither step.
+    private func storePage(_ page: Page, encoder: JSONEncoder) throws -> String {
+        let content = MidasUsagePageFingerprint.digest(
+            format: "canonical-1", events: page.events, accountDays: page.accountDays)
+        if let known = MidasUsagePageMemo.shared.page(content), try Self.isVerified(self.pageURL(known.digest)) {
+            return known.digest
+        }
+        let data = try autoreleasepool { try encoder.encode(page) }
+        guard data.count <= Self.maximumPageBytes else { throw MidasUsageSyncError.limitExceeded }
+        let digest = Self.digest(data)
+        let url = self.pageURL(digest)
+        try Self.writeImmutable(data, to: url, limit: Self.maximumPageBytes)
+        if let identity = try Self.identity(url) {
+            MidasUsagePageMemo.shared.verify(path: url.path, identity: identity)
+            MidasUsagePageMemo.shared.remember(content, digest: digest, byteCount: data.count)
+        }
+        return digest
+    }
+
+    private static func isVerified(_ url: URL) throws -> Bool {
+        guard let identity = try self.identity(url) else { return false }
+        return MidasUsagePageMemo.shared.isVerified(path: url.path, identity: identity)
+    }
+
+    /// Changes whenever a file is replaced or edited in place, without reading it.
+    private static func identity(_ url: URL) throws -> String? {
+        var info = stat()
+        if lstat(url.path, &info) != 0 {
+            if errno == ENOENT { return nil }
+            throw MidasUsageSyncError.unsafeFile
+        }
+        guard info.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG), info.st_uid == geteuid(),
+              info.st_mode & 0o077 == 0 else { throw MidasUsageSyncError.unsafeFile }
+        #if canImport(Darwin)
+        let modified = info.st_mtimespec
+        let changed = info.st_ctimespec
+        #else
+        let modified = info.st_mtim
+        let changed = info.st_ctim
+        #endif
+        return "\(info.st_dev):\(info.st_ino):\(info.st_size):"
+            + "\(modified.tv_sec):\(modified.tv_nsec):\(changed.tv_sec):\(changed.tv_nsec)"
     }
 
     private func locked<T>(_ body: () throws -> T) throws -> T {

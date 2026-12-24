@@ -7,6 +7,28 @@ read_when:
 
 # Midas memory footprint
 
+## After 0.61.1: repeated background work
+
+A December 21 profile of 0.61.1 averaged a third of a CPU core over 82 minutes,
+with a 2.5 GB median footprint and 24 GB written. Three causes, and the rule each fix adds:
+
+- Compressed Codex sessions that repeat an already counted session were inflated
+  in full on every scan and then dropped. The session id is now read first, and
+  an unchanged repeat is remembered in the Codex cache. Totals are unchanged.
+- Sync re-encoded every page of saved history to discover that none had changed.
+  `MidasUsagePageMemo` keeps a digest of each page's rows and skips pages whose
+  file is untouched since this process verified it. A new stored field must be
+  added to `MidasUsagePageFingerprint`; a test counts the fields.
+- Decoded peer history was evicted by its own superseded revisions, then decoded
+  again. The cache now holds one checkpoint per device, up to one million records.
+
+These caches are capped and `MidasUsageMemoryCaches.removeAll()` drops them under
+memory pressure. History already in canonical order is merged in one pass; rows in
+any other order still take the identity path.
+
+On the hub, SQLite reads through a whole BLOB to reach a later column, so storing
+one new page read every stored page. Keep recurring lookups on `V2_INDEXES`.
+
 ## 0.47.1: shared-history allocation and scan persistence
 
 The October 17 profile of 0.47.0 found a physical footprint of 1.1–1.6 GB,

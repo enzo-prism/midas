@@ -137,6 +137,13 @@ enum MidasUsageHubTransportV2 {
                     try storage.saveIndex(index)
                     accepted = true
                     manifest = try await self.manifest(connection: connection, workspace: workspace)
+                    // The hub selected exactly these pages; decoding them back would only copy `retained`.
+                    if let head = manifest.devices.first(where: { $0.deviceID == connection.deviceID }),
+                       head.pages == prepared.pages, head.header == prepared.header,
+                       let key = try self.decodedKey(head, storage: storage)
+                    {
+                        DecodedPublications.shared.put(retained, scope: self.decodedScope(head, storage), key: key)
+                    }
                 }
             }
         }
@@ -321,10 +328,9 @@ enum MidasUsageHubTransportV2 {
         let workspace = context.workspace
         let now = context.now
         let storage = context.storage
-        let cacheKey = try storage.root.path + head.deviceID.uuidString + String(head.revision)
-            + head.digest + self.hash(self.encode(head.header))
-        if let identities = try self.pageIdentities(head, storage: storage),
-           let cached = DecodedPublications.shared.get(cacheKey + identities) { return cached }
+        let scope = self.decodedScope(head, storage)
+        if let key = try self.decodedKey(head, storage: storage),
+           let cached = DecodedPublications.shared.get(scope: scope, key: key) { return cached }
         var events: [MidasUsageSyncEvent] = []
         var accounts: [MidasUsageSyncAccountDay] = []
         for descriptor in head.pages {
@@ -347,21 +353,34 @@ enum MidasUsageHubTransportV2 {
                 downloaded += 1
                 data = fetched
             }
-            let page = try self.decode(MidasUsageHubV2Page.self, data!)
+            let page = try autoreleasepool { try self.decode(MidasUsageHubV2Page.self, data!) }
             guard page.schemaVersion == 1, page.events.count == descriptor.eventCount,
                   page.accountDays.count == descriptor.accountDayCount else { throw MidasUsageHubError.invalidResponse }
             events.append(contentsOf: page.events)
             accounts.append(contentsOf: page.accountDays)
         }
+        // Pages are grouped by day. Canonical order lets every later merge and comparison run in one pass.
+        events.sort(by: MidasUsageSyncLedger.eventPrecedes)
+        accounts.sort(by: MidasUsageSyncLedger.accountPrecedes)
         let result = head.header.publication(events: events, accountDays: accounts)
         try result.validateCanonical(workspaceID: workspace.id, now: now)
         guard result.deviceID != connection.deviceID || result.deviceName == connection.deviceName else {
             throw MidasUsageHubError.invalidResponse
         }
-        if let identities = try self.pageIdentities(head, storage: storage) {
-            DecodedPublications.shared.put(result, key: cacheKey + identities)
+        if let key = try self.decodedKey(head, storage: storage) {
+            DecodedPublications.shared.put(result, scope: scope, key: key)
         }
         return result
+    }
+
+    private static func decodedScope(_ head: MidasUsageHubV2Head, _ storage: MidasUsageHubV2Storage) -> String {
+        storage.root.path + ":" + head.deviceID.uuidString
+    }
+
+    /// Nil while any page of this head is missing locally.
+    private static func decodedKey(_ head: MidasUsageHubV2Head, storage: MidasUsageHubV2Storage) throws -> String? {
+        guard let identities = try self.pageIdentities(head, storage: storage) else { return nil }
+        return try String(head.revision) + head.digest + self.hash(self.encode(head.header)) + identities
     }
 
     private static func pageIdentities(_ head: MidasUsageHubV2Head, storage: MidasUsageHubV2Storage) throws -> String? {
@@ -402,41 +421,11 @@ enum MidasUsageHubTransportV2 {
         for key in Set(eventGroups.keys).union(accountGroups.keys).sorted() {
             let events = (eventGroups[key] ?? []).sorted { $0.id < $1.id }
             let accounts = (accountGroups[key] ?? []).sorted { $0.accountScope < $1.accountScope }
-            var offset = 0
-            while offset < events.count {
-                var count = min(512, events.count - offset)
-                while true {
-                    let page = MidasUsageHubV2Page(
-                        schemaVersion: 1,
-                        events: Array(events[offset..<(offset + count)]),
-                        accountDays: [])
-                    let data = try self.encode(page)
-                    if data.count <= maximumBytes {
-                        try self.store(data, events: count, accounts: 0, storage: storage, descriptors: &descriptors)
-                        break
-                    }
-                    guard count > 1 else { throw MidasUsageHubError.responseTooLarge }
-                    count /= 2
-                }
-                offset += count
+            try self.appendPages(events, maximumBytes: maximumBytes, storage: storage, descriptors: &descriptors) {
+                MidasUsageHubV2Page(schemaVersion: 1, events: $0, accountDays: [])
             }
-            offset = 0
-            while offset < accounts.count {
-                var count = min(512, accounts.count - offset)
-                while true {
-                    let page = MidasUsageHubV2Page(
-                        schemaVersion: 1,
-                        events: [],
-                        accountDays: Array(accounts[offset..<(offset + count)]))
-                    let data = try self.encode(page)
-                    if data.count <= maximumBytes {
-                        try self.store(data, events: 0, accounts: count, storage: storage, descriptors: &descriptors)
-                        break
-                    }
-                    guard count > 1 else { throw MidasUsageHubError.responseTooLarge }
-                    count /= 2
-                }
-                offset += count
+            try self.appendPages(accounts, maximumBytes: maximumBytes, storage: storage, descriptors: &descriptors) {
+                MidasUsageHubV2Page(schemaVersion: 1, events: [], accountDays: $0)
             }
         }
         guard descriptors.reduce(0, { $0 + $1.byteCount }) <= self.maximumPublicationBytes else {
@@ -445,25 +434,74 @@ enum MidasUsageHubTransportV2 {
         return (MidasUsageHubV2Header(publication), descriptors)
     }
 
-    private static func store(
-        _ data: Data,
-        events: Int,
-        accounts: Int,
+    private static func appendPages<Row>(
+        _ rows: [Row],
+        maximumBytes: Int,
         storage: MidasUsageHubV2Storage,
-        descriptors: inout [MidasUsageHubV2PageDescriptor]) throws
+        descriptors: inout [MidasUsageHubV2PageDescriptor],
+        page: ([Row]) -> MidasUsageHubV2Page) throws
     {
-        guard descriptors.reduce(0, { $0 + $1.byteCount }) <= self.maximumPublicationBytes - data.count else {
-            throw MidasUsageHubError.responseTooLarge
+        var offset = 0
+        while offset < rows.count {
+            var count = min(512, rows.count - offset)
+            while true {
+                if let descriptor = try self.storePage(
+                    page(Array(rows[offset..<(offset + count)])),
+                    maximumBytes: maximumBytes,
+                    storage: storage)
+                {
+                    guard descriptors.reduce(0, { $0 + $1.byteCount })
+                        <= self.maximumPublicationBytes - descriptor.byteCount
+                    else { throw MidasUsageHubError.responseTooLarge }
+                    descriptors.append(descriptor)
+                    break
+                }
+                guard count > 1 else { throw MidasUsageHubError.responseTooLarge }
+                count /= 2
+            }
+            offset += count
         }
+    }
+
+    /// Nil when the encoded page exceeds the hub's limit. Rows already encoded in this process, whose
+    /// stored file is untouched since, are neither encoded nor read again.
+    private static func storePage(
+        _ page: MidasUsageHubV2Page,
+        maximumBytes: Int,
+        storage: MidasUsageHubV2Storage) throws -> MidasUsageHubV2PageDescriptor?
+    {
+        let memo = MidasUsagePageMemo.shared
+        let content = MidasUsagePageFingerprint.digest(
+            format: "hub-2", events: page.events, accountDays: page.accountDays)
+        func descriptor(_ digest: String, _ byteCount: Int) -> MidasUsageHubV2PageDescriptor {
+            MidasUsageHubV2PageDescriptor(
+                digest: digest,
+                byteCount: byteCount,
+                eventCount: page.events.count,
+                accountDayCount: page.accountDays.count)
+        }
+        func path(_ digest: String) -> String {
+            storage.root.path + "/pages/" + digest
+        }
+        if let known = memo.page(content) {
+            guard known.byteCount <= maximumBytes else { return nil }
+            if let identity = try storage.pageIdentity(known.digest, byteCount: known.byteCount),
+               memo.isVerified(path: path(known.digest), identity: identity)
+            {
+                return descriptor(known.digest, known.byteCount)
+            }
+        }
+        let data = try autoreleasepool { try self.encode(page) }
         let digest = self.hash(data)
-        if try storage.page(digest, maximumBytes: self.maximumPageBytes) != data { try storage.savePage(
-            data,
-            digest: digest) }
-        descriptors.append(MidasUsageHubV2PageDescriptor(
-            digest: digest,
-            byteCount: data.count,
-            eventCount: events,
-            accountDayCount: accounts))
+        memo.remember(content, digest: digest, byteCount: data.count)
+        guard data.count <= maximumBytes else { return nil }
+        if try storage.page(digest, maximumBytes: self.maximumPageBytes) != data {
+            try storage.savePage(data, digest: digest)
+        }
+        if let identity = try storage.pageIdentity(digest, byteCount: data.count) {
+            memo.verify(path: path(digest), identity: identity)
+        }
+        return descriptor(digest, data.count)
     }
 
     private static func upload(
@@ -516,10 +554,16 @@ enum MidasUsageHubTransportV2 {
     }
 
     private static func semanticEqual(_ lhs: MidasUsageSyncPublication, _ rhs: MidasUsageSyncPublication) -> Bool {
-        lhs.deviceID == rhs.deviceID && lhs.deviceName == rhs.deviceName && lhs.excludedRecords == rhs.excludedRecords
-            && lhs.events.sorted { $0.provider.rawValue + $0.id < $1.provider.rawValue + $1.id }
-            == rhs.events.sorted { $0.provider.rawValue + $0.id < $1.provider.rawValue + $1.id }
-            && lhs.accountDays.map { AccountSemantic($0) }.sorted { $0.key < $1.key }
+        guard lhs.deviceID == rhs.deviceID, lhs.deviceName == rhs.deviceName,
+              lhs.excludedRecords == rhs.excludedRecords,
+              lhs.events.count == rhs.events.count, lhs.accountDays.count == rhs.accountDays.count
+        else { return false }
+        if lhs.events != rhs.events {
+            // Timsort is one pass over rows already in canonical order.
+            guard lhs.events.sorted(by: MidasUsageSyncLedger.eventPrecedes)
+                == rhs.events.sorted(by: MidasUsageSyncLedger.eventPrecedes) else { return false }
+        }
+        return lhs.accountDays.map { AccountSemantic($0) }.sorted { $0.key < $1.key }
             == rhs.accountDays.map { AccountSemantic($0) }.sorted { $0.key < $1.key }
     }
 
@@ -585,28 +629,50 @@ private final class TransportLocks: @unchecked Sendable {
     }
 }
 
-/// A bounded decoded checkpoint cache avoids reparsing immutable pages on every heartbeat.
-private final class DecodedPublications: @unchecked Sendable {
+/// A bounded decoded checkpoint cache avoids reparsing immutable pages on every heartbeat. Each device
+/// keeps only its newest checkpoint: superseded revisions used to fill the budget and evict every peer.
+final class DecodedPublications: @unchecked Sendable {
     static let shared = DecodedPublications()
-    private let lock = NSLock()
-    private var values: [String: MidasUsageSyncPublication] = [:]
-    private var records = 0
-    func get(_ key: String) -> MidasUsageSyncPublication? {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        return self.values[key]
+    private struct Entry {
+        let scope: String
+        let key: String
+        let publication: MidasUsageSyncPublication
+        let records: Int
     }
 
-    func put(_ publication: MidasUsageSyncPublication, key: String) {
-        let count = publication.events.count + publication.accountDays.count
-        guard count <= 250_000 else { return }
+    private let maximumRecords: Int
+    private let lock = NSLock()
+    /// Least recently used first; at most one entry per scope.
+    private var entries: [Entry] = []
+
+    init(maximumRecords: Int = 1_000_000) {
+        self.maximumRecords = maximumRecords
+    }
+
+    func get(scope: String, key: String) -> MidasUsageSyncPublication? {
         self.lock.lock()
         defer { self.lock.unlock() }
-        if self.records + count > 250_000 {
-            self.values.removeAll()
-            self.records = 0
+        guard let index = self.entries.firstIndex(where: { $0.scope == scope && $0.key == key }) else { return nil }
+        let entry = self.entries.remove(at: index)
+        self.entries.append(entry)
+        return entry.publication
+    }
+
+    func put(_ publication: MidasUsageSyncPublication, scope: String, key: String) {
+        let records = publication.events.count + publication.accountDays.count
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        self.entries.removeAll { $0.scope == scope }
+        guard records <= self.maximumRecords else { return }
+        self.entries.append(Entry(scope: scope, key: key, publication: publication, records: records))
+        while self.entries.reduce(0, { $0 + $1.records }) > self.maximumRecords {
+            self.entries.removeFirst()
         }
-        if self.values[key] == nil { self.records += count }
-        self.values[key] = publication
+    }
+
+    func removeAll() {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        self.entries.removeAll()
     }
 }

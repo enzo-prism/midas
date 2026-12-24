@@ -20,6 +20,7 @@ final class MemoryPressureMonitor {
             MainActor.assumeIsolated {
                 OpenAIDashboardFetcher.evictAllCachedWebViews()
             }
+            MidasUsageMemoryCaches.removeAll()
             MemoryPressureRelief.releaseFreeMallocPages()
         }
         source.activate()
