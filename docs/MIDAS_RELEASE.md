@@ -16,8 +16,7 @@ processed again. The release also contains the background work fixes from
 Strict lint found no violations in 1,370 files. The 125 Python checks (11 skipped) and
 52 XCTest cases passed. Swift Testing ran 4,800 app tests in six parallel groups and 29
 Linux-target tests. Two terminal tests failed in the parallel run and passed when rerun
-alone. Hosted Linux and Python jobs passed. The hosted macOS tests were still running at
-publication.
+alone. All four hosted jobs passed on `e1f4b8f7`, whose files match the release source.
 
 Apple accepted submission `88a13099-8f3d-4647-87d5-7dcb4b4bbbf0`. The arm64 app
 and dSYM share UUID `024329B6-DAAC-333D-8FB3-BBB22A14139A`. Verified Developer ID,
@@ -29,8 +28,10 @@ and public files matched the originals. App ZIP SHA-256
 The draft archive was installed and launched from Applications before publication, after
 backing up the history database, usage sync files and previous app. It matches the public
 archive. All 172 local subagent sessions appeared in the usage sync scan cache, and the
-history database passed its integrity check. The managed usage hub was not upgraded, so the
-hub changes from PR #25 are not active yet. Site commit `1668622` reached production and its
+history database passed its integrity check. The managed usage hub was
+upgraded after publication. The first attempt rolled back because building the new indexes
+took longer than the 45-second startup window; the second succeeded. No stored page was lost.
+Site commit `1668622` reached production and its
 download links return the verified archive. All 71 browser checks passed locally. In
 production 70 passed and one scroll position check passed on rerun.
 
