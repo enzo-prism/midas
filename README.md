@@ -11,11 +11,14 @@
 
 [Download Midas for Apple Silicon](https://github.com/enzo-prism/midas/releases/latest) · [Setup guide](docs/MIDAS_SETUP.md) · [Release history](docs/MIDAS_RELEASE.md)
 
-## Midas 0.61.1 — One-click menu bar accounts
+## Midas 0.62.0 — Codex subagents count
 
-Choose **Change** in the Midas panel to see every provider and account in one list with its
-remaining capacity. One click shows that account in the menu bar. It never changes your sign-in.
-**Settings → Display** has the same choice in one picker.
+Codex subagent sessions now count toward tokens and estimates, so earlier days can rise.
+Midas also uses less memory and processor time in the background. The first launch rebuilds
+the local Codex history once.
+
+Version 0.61.1 added one-click menu bar accounts: choose **Change** in the Midas panel to see
+every provider and account with its remaining capacity. It never changes your sign-in.
 
 Version 0.61.0 added Higgsfield plan and workspace credits.
 [Connect the Higgsfield CLI](docs/higgsfield.md).

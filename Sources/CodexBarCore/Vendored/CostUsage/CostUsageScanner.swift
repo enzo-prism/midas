@@ -1180,6 +1180,8 @@ enum CostUsageScanner {
         let baseline = last.map { self.codexTotalDelta(from: $0, to: total) }
             ?? .init(input: 0, cached: 0, output: 0)
         guard let prefix, self.codexTotalsAtLeast(total, prefix) else { return baseline }
+        // A first request equal to the whole counter means it restarted, unless it repeats the copied total.
+        if let last, self.codexTotalsEqual(last, total), !self.codexTotalsEqual(total, prefix) { return baseline }
         return CostUsageCodexTotals(
             input: max(baseline.input, prefix.input),
             cached: max(baseline.cached, prefix.cached),

@@ -145,6 +145,29 @@ struct CodexSubagentUsageTests {
     }
 
     @Test
+    func `counter that restarts above the copied history counts from zero`() throws {
+        let env = try CostUsageTestEnvironment()
+        defer { env.cleanup() }
+        let restarted = try Self.parse(env, [
+            Self.meta(id: "child", session: "parent", ownHistoryStart: 5),
+            Self.tokens(1, total: (1000, 0, 100), last: (1000, 0, 100), ordinal: 2),
+            Self.tokens(2, total: (1500, 0, 150), last: (1500, 0, 150), ordinal: 5),
+            Self.tokens(3, total: (1700, 0, 160), last: (200, 0, 10), ordinal: 6),
+        ])
+        #expect(restarted.rows.map(\.input) == [1500, 200])
+        #expect(restarted.rows.map(\.output) == [150, 10])
+
+        // The same shape is a repeat when the total has not moved past the copied one.
+        let repeated = try Self.parse(env, [
+            Self.meta(id: "child", session: "parent", ownHistoryStart: 5),
+            Self.tokens(1, total: (1000, 0, 100), last: (1000, 0, 100), ordinal: 2),
+            Self.tokens(2, total: (1000, 0, 100), last: (1000, 0, 100), ordinal: 5),
+            Self.tokens(3, total: (1200, 0, 110), last: (200, 0, 10), ordinal: 6),
+        ])
+        #expect(repeated.rows.map(\.input) == [200])
+    }
+
+    @Test
     func `daily report adds subagents, drops true copies and follows a growing rollout`() throws {
         let env = try CostUsageTestEnvironment()
         defer { env.cleanup() }
