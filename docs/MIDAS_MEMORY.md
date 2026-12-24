@@ -29,6 +29,23 @@ any other order still take the identity path.
 On the hub, SQLite reads through a whole BLOB to reach a later column, so storing
 one new page read every stored page. Keep recurring lookups on `V2_INDEXES`.
 
+### Smaller events and fewer repeated parses
+
+A December 24 heap and CPU profile of the same build held eleven event arrays (765 MB)
+plus 214 MB of 64-character id strings. Each fix keeps the published JSON unchanged:
+
+- `MidasUsageRowID` keeps a hex digest as 32 bytes inside the event instead of a
+  separate string, and optional counts and amounts no longer spend 16 bytes each.
+  `MidasUsageSyncCompactStorageTests` guards the size of one event.
+- Codex subagents marked as repeats made each scan inflate and parse their parents.
+  They are now sessions of their own (see `docs/codex.md`) and read once.
+- `MuseSessionLogCache` keeps parsed Muse usage per file until that file changes.
+- `MidasTimestamp` computes the common timestamp shape directly. Never create a
+  date formatter per value; anything unusual still goes through a shared formatter.
+- The Antigravity check skips process lines that name neither `antigravity` nor `agy`
+  before copying or matching them; compiler command lines can be megabytes long.
+- Plan history rewrites only the provider whose readings changed.
+
 ## 0.47.1: shared-history allocation and scan persistence
 
 The October 17 profile of 0.47.0 found a physical footprint of 1.1–1.6 GB,

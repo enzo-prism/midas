@@ -277,6 +277,7 @@ extension CostUsageScanner {
         lastCodexFast: Bool? = nil,
         sessionId: String? = nil,
         forkedFromId: String? = nil,
+        codexTreeSessionId: String? = nil,
         codexCostNanos: [String: [String: Int64]]? = nil,
         codexPrioritySurchargeNanos: [String: [String: Int64]]? = nil,
         codexStandardCostNanos: [String: [String: Int64]]? = nil,
@@ -303,6 +304,7 @@ extension CostUsageScanner {
             lastCodexFast: lastCodexFast,
             sessionId: sessionId,
             forkedFromId: forkedFromId,
+            codexTreeSessionId: codexTreeSessionId,
             codexCostNanos: codexCostNanos,
             codexPrioritySurchargeNanos: codexPrioritySurchargeNanos,
             codexStandardCostNanos: codexStandardCostNanos,
@@ -774,6 +776,7 @@ extension CostUsageScanner {
             && startOffset <= input.metadata.size
             && initialCountedTotals != nil
             && cached.forkedFromId == nil
+            && cached.codexTreeSessionId == nil
         guard canIncremental else { return false }
         state.didMutateCache = true
 
@@ -907,6 +910,7 @@ extension CostUsageScanner {
             lastCodexFast: parsed.lastCodexFast,
             sessionId: sessionId,
             forkedFromId: parsed.forkedFromId,
+            codexTreeSessionId: parsed.treeSessionId,
             codexCostNanos: Self.mergeCostMaps(
                 context.dropDeferredCodexRows
                     ? nil

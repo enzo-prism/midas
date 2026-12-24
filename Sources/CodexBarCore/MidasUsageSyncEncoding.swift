@@ -127,17 +127,17 @@ public enum MidasUsageSyncEncoding {
         try output.append(header.dropLast())
         try output.append(Data(",\"events\":[".utf8))
         try self.rows(publication.events, encoder: encoder, into: &output) { row in
-            try self.rowBound(row.id, row.day, row.values.model)
+            try self.rowBound(row.rowID.utf8Count, row.day, row.values.model)
         }
         try output.append(Data("],\"accountDays\":[".utf8))
         try self.rows(publication.accountDays, encoder: encoder, into: &output) { row in
-            try self.rowBound(row.accountScope, row.day, row.values.model)
+            try self.rowBound(row.accountScope.utf8.count, row.day, row.values.model)
         }
         try output.append([93, 125])
     }
 
-    private static func rowBound(_ identity: String, _ day: String, _ model: String?) throws -> Int {
-        let count = identity.utf8.count + day.utf8.count + (model?.utf8.count ?? 0)
+    private static func rowBound(_ identityBytes: Int, _ day: String, _ model: String?) throws -> Int {
+        let count = identityBytes + day.utf8.count + (model?.utf8.count ?? 0)
         guard count <= self.maximumRecordBytes else { throw MidasUsageSyncError.limitExceeded }
         // All other fields are bounded-size keys, numbers, provider/provenance names and punctuation.
         // A UTF-8 byte may expand to six bytes when JSONEncoder escapes a control character.

@@ -123,13 +123,13 @@ struct MidasLimits {
                 current.append(entry)
             }
         }
-        current.sort { a, b in
+        func precedes(_ a: Entry, _ b: Entry) -> Bool {
             if order != .reset, a.metric.remainingPercent != b.metric.remainingPercent {
                 return order == .low ? a.metric.remainingPercent < b.metric.remainingPercent :
                     a.metric.remainingPercent > b.metric.remainingPercent
             }
             return (a.metric.resetsAt ?? .distantFuture) < (b.metric.resetsAt ?? .distantFuture)
         }
-        return Schedule(current: current, outdated: outdated)
+        return Schedule(current: current.sorted(by: precedes), outdated: outdated.sorted(by: precedes))
     }
 }

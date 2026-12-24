@@ -18,7 +18,7 @@ enum MidasUsagePageFingerprint {
         bytes.append(format)
         bytes.append(events.count)
         for event in events {
-            bytes.append(event.id)
+            bytes.append(event.rowID)
             bytes.append(event.provider.rawValue)
             bytes.append(event.day)
             bytes.append(event.observedAt.timeIntervalSinceReferenceDate)
@@ -50,6 +50,18 @@ enum MidasUsagePageFingerprint {
         mutating func append(_ value: String) {
             self.append(value.utf8.count)
             self.storage.append(contentsOf: value.utf8)
+        }
+
+        mutating func append(_ value: MidasUsageRowID) {
+            guard let words = value.digestWords else {
+                self.append(value.text)
+                return
+            }
+            // Text is prefixed with its length; a negative length can only mean inline digits.
+            self.append(-1)
+            for word in words {
+                self.append(Int(bitPattern: UInt(word)))
+            }
         }
 
         mutating func append(_ value: Int?) {
@@ -163,5 +175,6 @@ public enum MidasUsageMemoryCaches {
     public static func removeAll() {
         MidasUsagePageMemo.shared.removeAll()
         DecodedPublications.shared.removeAll()
+        MuseSessionLogCache.shared.removeAll()
     }
 }

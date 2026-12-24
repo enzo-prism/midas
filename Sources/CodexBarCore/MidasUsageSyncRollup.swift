@@ -56,7 +56,7 @@ public enum MidasUsageSyncRollup {
     /// Rollup identity depends on the device and group, not on the individual request.
     struct Matcher {
         let deviceID: UUID?
-        private var ids: [GroupKey: String] = [:]
+        private var ids: [GroupKey: MidasUsageRowID] = [:]
 
         init(deviceID: UUID?) {
             self.deviceID = deviceID
@@ -64,10 +64,10 @@ public enum MidasUsageSyncRollup {
 
         mutating func matches(_ event: MidasUsageSyncEvent) -> Bool {
             let group = GroupKey(event)
-            if let id = self.ids[group] { return event.id == id }
-            let id = MidasUsageSyncRollup.id(deviceID: self.deviceID, key: group)
+            if let id = self.ids[group] { return event.rowID == id }
+            let id = MidasUsageRowID(MidasUsageSyncRollup.id(deviceID: self.deviceID, key: group))
             self.ids[group] = id
-            return event.id == id
+            return event.rowID == id
         }
     }
 
@@ -98,7 +98,7 @@ public enum MidasUsageSyncRollup {
     static func rollUp(_ events: some Sequence<MidasUsageSyncEvent>, deviceID: UUID?) -> [MidasUsageSyncEvent] {
         var builder = Builder()
         for event in events.sorted(by: {
-            $0.provider == $1.provider ? $0.id < $1.id : $0.provider.rawValue < $1.provider.rawValue
+            $0.provider == $1.provider ? $0.rowID < $1.rowID : $0.provider.rawValue < $1.provider.rawValue
         }) {
             builder.add(event)
         }

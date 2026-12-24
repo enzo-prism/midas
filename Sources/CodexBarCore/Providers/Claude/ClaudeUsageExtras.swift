@@ -328,11 +328,7 @@ public enum ClaudeUsageExtrasParser {
 
     private static func date(_ value: Any?) -> Date? {
         guard let string = value as? String, !string.isEmpty else { return nil }
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = formatter.date(from: string) { return date }
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter.date(from: string)
+        return MidasTimestamp.date(fromISO8601: string)
     }
 }
 

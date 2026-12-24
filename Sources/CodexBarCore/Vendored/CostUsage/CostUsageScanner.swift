@@ -112,6 +112,8 @@ enum CostUsageScanner {
         var excludedSyncRecords = 0
         /// Whether the last `thread_settings_applied` event selected the Fast tier; nil when none was seen.
         var lastCodexFast: Bool?
+        /// The session that spawned this rollout, for a subagent thread.
+        var treeSessionId: String?
     }
 
     struct CodexUsageRow: Codable, Equatable {
@@ -1019,9 +1021,13 @@ enum CostUsageScanner {
     }
 
     private struct CodexSessionMetadata {
+        /// The thread's own id. A subagent also reports the `session_id` of the tree it belongs to.
         let sessionId: String?
+        let treeSessionId: String?
         let forkedFromId: String?
         let forkTimestamp: String?
+        /// First line ordinal a subagent wrote itself; earlier lines are copied from its parent.
+        let ownHistoryStart: Int?
     }
 
     private struct CodexTokenCountRecord {
@@ -1051,11 +1057,13 @@ enum CostUsageScanner {
     private static let codexJSONFieldModel = Array("model".utf8)
     private static let codexJSONFieldModelName = Array("model_name".utf8)
     private static let codexJSONFieldOutputTokens = Array("output_tokens".utf8)
+    private static let codexJSONFieldOrdinal = Array("ordinal".utf8)
     private static let codexJSONFieldParentSessionId = Array("parent_session_id".utf8)
     private static let codexJSONFieldParentSessionIdCamel = Array("parentSessionId".utf8)
     private static let codexJSONFieldPayload = Array("payload".utf8)
     private static let codexJSONFieldSessionId = Array("session_id".utf8)
     private static let codexJSONFieldSessionIdCamel = Array("sessionId".utf8)
+    private static let codexJSONFieldSubagentHistoryStart = Array("subagent_history_start_ordinal".utf8)
     private static let codexJSONFieldTimestamp = Array("timestamp".utf8)
     private static let codexJSONFieldTotalTokenUsage = Array("total_token_usage".utf8)
     private static let codexJSONFieldTurnId = Array("turn_id".utf8)
@@ -1109,28 +1117,84 @@ enum CostUsageScanner {
         return nil
     }
 
+    /// `id` names the rollout's own thread. `session_id` is shared by every subagent in the tree, so using it
+    /// as the identity would drop each subagent as a duplicate of its parent.
     private static func codexSessionId(
         from bytes: UnsafeBufferPointer<UInt8>,
         in rootRange: Range<Int>,
         payloadRange: Range<Int>?) -> String?
     {
-        if let payloadRange {
-            for key in [self.codexJSONFieldSessionId, self.codexJSONFieldSessionIdCamel, self.codexJSONFieldId] {
-                if let value = extractJSONByteStringField(key, from: bytes, in: payloadRange, atDepth: 1),
+        for range in [payloadRange, rootRange].compactMap(\.self) {
+            for key in [self.codexJSONFieldId, self.codexJSONFieldSessionId, self.codexJSONFieldSessionIdCamel] {
+                if let value = extractJSONByteStringField(key, from: bytes, in: range, atDepth: 1),
                    !value.isEmpty
                 {
                     return value
                 }
             }
         }
-        for key in [Self.codexJSONFieldSessionId, Self.codexJSONFieldSessionIdCamel, Self.codexJSONFieldId] {
-            if let value = Self.extractJSONByteStringField(key, from: bytes, in: rootRange, atDepth: 1),
-               !value.isEmpty
-            {
-                return value
-            }
-        }
         return nil
+    }
+
+    private static func codexTreeSessionId(
+        from bytes: UnsafeBufferPointer<UInt8>,
+        in payloadRange: Range<Int>?,
+        ownId: String?) -> String?
+    {
+        guard let payloadRange, let ownId else { return nil }
+        let tree = Self.extractJSONByteStringField(
+            Self.codexJSONFieldSessionId,
+            from: bytes,
+            in: payloadRange,
+            atDepth: 1)
+            ?? Self.extractJSONByteStringField(
+                Self.codexJSONFieldSessionIdCamel,
+                from: bytes,
+                in: payloadRange,
+                atDepth: 1)
+        return tree == ownId ? nil : tree
+    }
+
+    private static func codexSessionMetadata(from object: [String: Any]) -> CodexSessionMetadata {
+        let payload = object["payload"] as? [String: Any]
+        func string(_ source: [String: Any]?, _ keys: [String]) -> String? {
+            keys.lazy.compactMap { source?[$0] as? String }.first { !$0.isEmpty }
+        }
+        let idKeys = ["id", "session_id", "sessionId"]
+        let sessionId = string(payload, idKeys) ?? string(object, idKeys)
+        let tree = string(payload, ["session_id", "sessionId"])
+        return CodexSessionMetadata(
+            sessionId: sessionId,
+            treeSessionId: sessionId == nil || tree == sessionId ? nil : tree,
+            forkedFromId: Self.codexForkParentId(from: payload),
+            forkTimestamp: payload?["timestamp"] as? String ?? object["timestamp"] as? String,
+            ownHistoryStart: (payload?["subagent_history_start_ordinal"] as? NSNumber)?.intValue)
+    }
+
+    /// A subagent's counter may continue from its parent. Everything before its first own event is inherited.
+    private static func codexSubagentBaseline(
+        total: CostUsageCodexTotals,
+        last: CostUsageCodexTotals?,
+        prefix: CostUsageCodexTotals?) -> CostUsageCodexTotals
+    {
+        let baseline = last.map { self.codexTotalDelta(from: $0, to: total) }
+            ?? .init(input: 0, cached: 0, output: 0)
+        guard let prefix, self.codexTotalsAtLeast(total, prefix) else { return baseline }
+        return CostUsageCodexTotals(
+            input: max(baseline.input, prefix.input),
+            cached: max(baseline.cached, prefix.cached),
+            output: max(baseline.output, prefix.output))
+    }
+
+    private static func codexLineOrdinal(_ line: Data) -> Int? {
+        line.withUnsafeBytes { rawBytes in
+            let bytes = rawBytes.bindMemory(to: UInt8.self)
+            return Self.extractJSONByteIntField(
+                Self.codexJSONFieldOrdinal,
+                from: bytes,
+                in: 0..<bytes.count,
+                atDepth: 1)
+        }
     }
 
     private static func codexTotals(
@@ -1194,8 +1258,10 @@ enum CostUsageScanner {
                     from: rawBuffer,
                     in: objectRange,
                     atDepth: 1)
+                let sessionId = Self.codexSessionId(from: rawBuffer, in: objectRange, payloadRange: payloadRange)
                 return .sessionMeta(CodexSessionMetadata(
-                    sessionId: Self.codexSessionId(from: rawBuffer, in: objectRange, payloadRange: payloadRange),
+                    sessionId: sessionId,
+                    treeSessionId: Self.codexTreeSessionId(from: rawBuffer, in: payloadRange, ownId: sessionId),
                     forkedFromId: payloadRange.flatMap { Self.codexForkParentId(from: rawBuffer, in: $0) },
                     forkTimestamp: payloadRange.flatMap {
                         Self.extractJSONByteStringField(
@@ -1207,7 +1273,14 @@ enum CostUsageScanner {
                         Self.codexJSONFieldTimestamp,
                         from: rawBuffer,
                         in: objectRange,
-                        atDepth: 1)))
+                        atDepth: 1),
+                    ownHistoryStart: payloadRange.flatMap {
+                        Self.extractJSONByteIntField(
+                            Self.codexJSONFieldSubagentHistoryStart,
+                            from: rawBuffer,
+                            in: $0,
+                            atDepth: 1)
+                    }))
 
             case "turn_context":
                 guard let payloadRange = Self.extractJSONByteObjectField(
@@ -1367,17 +1440,7 @@ enum CostUsageScanner {
                 guard let obj = (try? JSONSerialization.jsonObject(with: lineData)) as? [String: Any]
                 else { return nil }
                 guard obj["type"] as? String == "session_meta" else { return nil }
-                let payload = obj["payload"] as? [String: Any]
-                return CodexSessionMetadata(
-                    sessionId: payload?["session_id"] as? String
-                        ?? payload?["sessionId"] as? String
-                        ?? payload?["id"] as? String
-                        ?? obj["session_id"] as? String
-                        ?? obj["sessionId"] as? String
-                        ?? obj["id"] as? String,
-                    forkedFromId: Self.codexForkParentId(from: payload),
-                    forkTimestamp: payload?["timestamp"] as? String
-                        ?? obj["timestamp"] as? String)
+                return Self.codexSessionMetadata(from: obj)
             }
         }
 
@@ -1408,7 +1471,6 @@ enum CostUsageScanner {
         return nil
     }
 
-    // swiftlint:disable:next function_body_length
     private static func parseCodexTokenSnapshots(
         fileURL: URL,
         checkCancellation: CancellationCheck? = nil) throws -> (
@@ -1532,14 +1594,8 @@ enum CostUsageScanner {
                         else { return }
 
                         if obj["type"] as? String == "session_meta" {
-                            let payload = obj["payload"] as? [String: Any]
                             if sessionId == nil {
-                                sessionId = payload?["session_id"] as? String
-                                    ?? payload?["sessionId"] as? String
-                                    ?? payload?["id"] as? String
-                                    ?? obj["session_id"] as? String
-                                    ?? obj["sessionId"] as? String
-                                    ?? obj["id"] as? String
+                                sessionId = Self.codexSessionMetadata(from: obj).sessionId
                             }
                             return
                         }
@@ -1683,6 +1739,10 @@ enum CostUsageScanner {
         var rawTotalsBaseline = initialRawTotalsBaseline ?? initialTotals
         var sawDivergentTotals = initialHasDivergentTotals
         var deferredError: Error?
+        var treeSessionId: String?
+        var ownHistoryStart: Int?
+        var isInheritedLine = false
+        var inheritedPrefixTotals: CostUsageCodexTotals?
 
         var days: [String: [String: [Int]]] = [:]
         var rows: [CodexUsageRow] = []
@@ -1719,7 +1779,12 @@ enum CostUsageScanner {
         func handleSessionMetadata(_ metadata: CodexSessionMetadata) throws {
             if sessionId == nil {
                 sessionId = metadata.sessionId
+                treeSessionId = metadata.treeSessionId
+                ownHistoryStart = metadata.ownHistoryStart
             }
+            // The rollout marks where its own usage starts. Lines copied from the parent, its metadata
+            // included, say nothing about this thread's baseline.
+            guard ownHistoryStart == nil else { return }
             if forkedFromId == nil {
                 forkedFromId = metadata.forkedFromId
             }
@@ -1728,7 +1793,7 @@ enum CostUsageScanner {
             }
         }
 
-        // swiftlint:disable:next function_body_length
+        // swiftlint:disable:next cyclomatic_complexity function_body_length
         func handleTokenCount(_ record: CodexTokenCountRecord) throws {
             if record.unsafeNumericSource { excludedSyncRecords += 1 }
             guard Self.safeCodexTotals(record.last), Self.safeCodexTotals(record.total) else {
@@ -1741,9 +1806,19 @@ enum CostUsageScanner {
                 return
             }
 
+            if isInheritedLine {
+                inheritedPrefixTotals = record.total ?? inheritedPrefixTotals
+                return
+            }
+
             let model = currentModel ?? record.model ?? "gpt-5"
             let total = record.total
             let last = record.last
+
+            if ownHistoryStart != nil, inheritedTotals == nil, let total {
+                inheritedTotals = Self.codexSubagentBaseline(total: total, last: last, prefix: inheritedPrefixTotals)
+                rawTotalsBaseline = .init(input: 0, cached: 0, output: 0)
+            }
 
             var deltaInput = 0
             var deltaCached = 0
@@ -1952,14 +2027,7 @@ enum CostUsageScanner {
                fileURL: fileURL,
                checkCancellation: checkCancellation)
         {
-            sessionId = metadata.sessionId
-            forkedFromId = metadata.forkedFromId
-            if let forkedFromId = metadata.forkedFromId,
-               inheritedTotals == nil
-            {
-                let forkedAt = metadata.forkTimestamp ?? ""
-                try resolveForkBaseline(parentSessionId: forkedFromId, forkedAt: forkedAt)
-            }
+            try handleSessionMetadata(metadata)
         }
 
         var parsedBytes: Int64
@@ -2002,6 +2070,11 @@ enum CostUsageScanner {
                         return
                     }
 
+                    isInheritedLine = false
+                    if let ownHistoryStart, let ordinal = Self.codexLineOrdinal(line.bytes) {
+                        isInheritedLine = ordinal < ownHistoryStart
+                    }
+
                     if let fastLine = Self.parseCodexFastLine(line.bytes) {
                         do {
                             try handleFastLine(fastLine)
@@ -2018,28 +2091,10 @@ enum CostUsageScanner {
                         else { return }
 
                         if type == "session_meta" {
-                            let payload = obj["payload"] as? [String: Any]
-                            if sessionId == nil {
-                                sessionId = payload?["session_id"] as? String
-                                    ?? payload?["sessionId"] as? String
-                                    ?? payload?["id"] as? String
-                                    ?? obj["session_id"] as? String
-                                    ?? obj["sessionId"] as? String
-                                    ?? obj["id"] as? String
-                            }
-                            if forkedFromId == nil {
-                                forkedFromId = Self.codexForkParentId(from: payload)
-                            }
-                            if let forkedFromId {
-                                let forkedAt = payload?["timestamp"] as? String
-                                    ?? obj["timestamp"] as? String
-                                    ?? ""
-                                do {
-                                    try resolveForkBaseline(parentSessionId: forkedFromId, forkedAt: forkedAt)
-                                } catch {
-                                    deferredError = error
-                                    return
-                                }
+                            do {
+                                try handleSessionMetadata(Self.codexSessionMetadata(from: obj))
+                            } catch {
+                                deferredError = error
                             }
                             return
                         }
@@ -2047,7 +2102,7 @@ enum CostUsageScanner {
                         let isTokenCount = type == "event_msg"
                             && ((obj["payload"] as? [String: Any])?["type"] as? String) == "token_count"
                         guard let tsText = obj["timestamp"] as? String,
-                              let dayKey = Self.dayKeyFromTimestamp(tsText) ?? Self.dayKeyFromParsedISO(tsText)
+                              Self.dayKeyFromTimestamp(tsText) ?? Self.dayKeyFromParsedISO(tsText) != nil
                         else {
                             if isTokenCount { excludedSyncRecords += 1 }
                             return
@@ -2079,7 +2134,6 @@ enum CostUsageScanner {
                             ?? info?["model_name"] as? String
                             ?? payload["model"] as? String
                             ?? obj["model"] as? String
-                        let model = currentModel ?? modelFromInfo ?? "gpt-5"
 
                         func toInt(_ v: Any?) -> Int {
                             if let n = v as? NSNumber { return n.intValue }
@@ -2100,189 +2154,15 @@ enum CostUsageScanner {
                             return
                         }
 
-                        var deltaInput = 0
-                        var deltaCached = 0
-                        var deltaOutput = 0
-
-                        func adjustedLastDelta(_ rawDelta: CostUsageCodexTotals) -> CostUsageCodexTotals {
-                            guard var remaining = remainingInheritedTotals else { return rawDelta }
-
-                            let adjusted = CostUsageCodexTotals(
-                                input: max(0, rawDelta.input - remaining.input),
-                                cached: max(0, rawDelta.cached - remaining.cached),
-                                output: max(0, rawDelta.output - remaining.output))
-
-                            remaining.input = max(0, remaining.input - rawDelta.input)
-                            remaining.cached = max(0, remaining.cached - rawDelta.cached)
-                            remaining.output = max(0, remaining.output - rawDelta.output)
-                            remainingInheritedTotals = if remaining.input == 0, remaining.cached == 0,
-                                                          remaining.output == 0
-                            {
-                                nil
-                            } else {
-                                remaining
-                            }
-
-                            return adjusted
-                        }
-
-                        let handledUnresolvedForkTotal = hasUnresolvedForkBaseline && total != nil
-                        if hasUnresolvedForkBaseline, let total {
-                            let currentRawTotals = tokenTotals(total)
-                            defer {
-                                unresolvedForkTotalWatermark = currentRawTotals
-                            }
-                            guard let last,
-                                  let watermark = unresolvedForkTotalWatermark
-                            else {
-                                excludedSyncRecords += 1
-                                return
-                            }
-
-                            let rawLastDelta = tokenTotals(last)
-                            let rawTotalDelta = Self.codexTotalDelta(from: watermark, to: currentRawTotals)
-                            let adjustedDelta = Self.codexMinTotals(rawLastDelta, rawTotalDelta)
-                            deltaInput = adjustedDelta.input
-                            deltaCached = adjustedDelta.cached
-                            deltaOutput = adjustedDelta.output
-                            let prev = previousTotals ?? .init(input: 0, cached: 0, output: 0)
-                            previousTotals = Self.codexAddTotals(prev, adjustedDelta)
-                            rawTotalsBaseline = previousTotals
-                        }
-
-                        if !handledUnresolvedForkTotal,
-                           let total,
-                           forkedFromId != nil,
-                           !hasUnresolvedForkBaseline
-                        {
-                            let rawTotals = tokenTotals(total)
-                            let currentTotals: CostUsageCodexTotals = if let inheritedTotals {
-                                CostUsageCodexTotals(
-                                    input: max(0, rawTotals.input - inheritedTotals.input),
-                                    cached: max(0, rawTotals.cached - inheritedTotals.cached),
-                                    output: max(0, rawTotals.output - inheritedTotals.output))
-                            } else {
-                                rawTotals
-                            }
-                            let delta = sawDivergentTotals
-                                ? Self.codexDivergentTotalDelta(
-                                    rawBaseline: rawTotalsBaseline,
-                                    countedBaseline: previousTotals,
-                                    current: currentTotals)
-                                : Self.codexTotalDelta(from: rawTotalsBaseline, to: currentTotals)
-                            deltaInput = delta.input
-                            deltaCached = delta.cached
-                            deltaOutput = delta.output
-                            let prev = previousTotals ?? .init(input: 0, cached: 0, output: 0)
-                            previousTotals = Self.codexAddTotals(prev, delta)
-                            rawTotalsBaseline = currentTotals
-                            if !Self.codexTotalsEqual(rawTotalsBaseline, previousTotals) {
-                                sawDivergentTotals = true
-                            }
-                            remainingInheritedTotals = nil
-                        } else if !handledUnresolvedForkTotal, let last {
-                            let rawDelta = CostUsageCodexTotals(
-                                input: max(0, toInt(last["input_tokens"])),
-                                cached: max(0, toInt(last["cached_input_tokens"] ?? last["cache_read_input_tokens"])),
-                                output: max(0, toInt(last["output_tokens"])))
-                            let hadRemainingInheritedTotals = remainingInheritedTotals != nil
-                            var adjustedDelta = adjustedLastDelta(rawDelta)
-                            deltaInput = adjustedDelta.input
-                            deltaCached = adjustedDelta.cached
-                            deltaOutput = adjustedDelta.output
-                            let prev = previousTotals ?? .init(input: 0, cached: 0, output: 0)
-
-                            if let total, !hasUnresolvedForkBaseline {
-                                let rawTotals = tokenTotals(total)
-                                let currentTotals: CostUsageCodexTotals = if let inheritedTotals {
-                                    CostUsageCodexTotals(
-                                        input: max(0, rawTotals.input - inheritedTotals.input),
-                                        cached: max(0, rawTotals.cached - inheritedTotals.cached),
-                                        output: max(0, rawTotals.output - inheritedTotals.output))
-                                } else {
-                                    rawTotals
-                                }
-                                let totalDelta = Self.codexTotalDelta(from: rawTotalsBaseline, to: currentTotals)
-                                if !hadRemainingInheritedTotals,
-                                   Self.codexShouldPreferTotalDelta(
-                                       rawBaseline: rawTotalsBaseline,
-                                       currentTotal: currentTotals,
-                                       totalDelta: totalDelta,
-                                       lastDelta: rawDelta,
-                                       sawDivergentTotals: sawDivergentTotals)
-                                {
-                                    adjustedDelta = totalDelta
-                                    deltaInput = adjustedDelta.input
-                                    deltaCached = adjustedDelta.cached
-                                    deltaOutput = adjustedDelta.output
-                                    remainingInheritedTotals = nil
-                                }
-                                let countedTotals = Self.codexAddTotals(prev, adjustedDelta)
-                                previousTotals = countedTotals
-                                rawTotalsBaseline = currentTotals
-                                if !Self.codexTotalsEqual(currentTotals, countedTotals) {
-                                    sawDivergentTotals = true
-                                }
-                            } else {
-                                let countedTotals = Self.codexAddTotals(prev, adjustedDelta)
-                                previousTotals = countedTotals
-                                rawTotalsBaseline = countedTotals
-                            }
-                        } else if !handledUnresolvedForkTotal, let total {
-                            let rawTotals = tokenTotals(total)
-
-                            let currentTotals: CostUsageCodexTotals = if let inheritedTotals {
-                                CostUsageCodexTotals(
-                                    input: max(0, rawTotals.input - inheritedTotals.input),
-                                    cached: max(0, rawTotals.cached - inheritedTotals.cached),
-                                    output: max(0, rawTotals.output - inheritedTotals.output))
-                            } else {
-                                rawTotals
-                            }
-
-                            let delta = sawDivergentTotals
-                                ? Self.codexDivergentTotalDelta(
-                                    rawBaseline: rawTotalsBaseline,
-                                    countedBaseline: previousTotals,
-                                    current: currentTotals)
-                                : Self.codexTotalDelta(from: rawTotalsBaseline, to: currentTotals)
-                            deltaInput = delta.input
-                            deltaCached = delta.cached
-                            deltaOutput = delta.output
-                            let prev = previousTotals ?? .init(input: 0, cached: 0, output: 0)
-                            previousTotals = Self.codexAddTotals(prev, delta)
-                            rawTotalsBaseline = currentTotals
-                            if !Self.codexTotalsEqual(rawTotalsBaseline, previousTotals) {
-                                sawDivergentTotals = true
-                            }
-                            remainingInheritedTotals = nil
-                        } else if !handledUnresolvedForkTotal {
-                            return
-                        }
-
-                        if deltaInput == 0, deltaCached == 0, deltaOutput == 0 { return }
-                        let cachedClamp = min(deltaCached, deltaInput)
-                        let normModel = CostUsagePricing.normalizeCodexModel(model)
-                        add(
-                            dayKey: dayKey,
-                            model: normModel,
-                            input: deltaInput,
-                            cached: cachedClamp,
-                            output: deltaOutput)
-                        if CostUsageDayRange.isInRange(
-                            dayKey: dayKey,
-                            since: range.scanSinceKey,
-                            until: range.scanUntilKey)
-                        {
-                            rows.append(CodexUsageRow(
-                                day: dayKey,
-                                model: normModel,
-                                turnID: Self.codexTurnID(from: payload) ?? currentTurnID,
-                                input: deltaInput,
-                                cached: cachedClamp,
-                                output: deltaOutput,
+                        do {
+                            try handleTokenCount(CodexTokenCountRecord(
                                 timestamp: tsText,
-                                fast: currentFast == true ? true : nil))
+                                model: modelFromInfo,
+                                turnID: Self.codexTurnID(from: payload),
+                                last: last.map(tokenTotals),
+                                total: total.map(tokenTotals)))
+                        } catch {
+                            deferredError = error
                         }
                     }
                 })
@@ -2313,7 +2193,8 @@ enum CostUsageScanner {
             forkedFromId: forkedFromId,
             rows: rows,
             excludedSyncRecords: excludedSyncRecords,
-            lastCodexFast: currentFast)
+            lastCodexFast: currentFast,
+            treeSessionId: treeSessionId)
     }
 
     /// Reads `thread_settings.service_tier` from a `thread_settings_applied` line: `priority` is

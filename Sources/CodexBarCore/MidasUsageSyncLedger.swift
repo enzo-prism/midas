@@ -344,11 +344,11 @@ public struct MidasUsageSyncLedger: Sendable {
 
     private struct EventKey: Hashable {
         let provider: UsageProvider
-        let id: String
+        let id: MidasUsageRowID
 
         init(_ event: MidasUsageSyncEvent) {
             self.provider = event.provider
-            self.id = event.id
+            self.id = event.rowID
         }
     }
 
@@ -365,7 +365,7 @@ public struct MidasUsageSyncLedger: Sendable {
     }
 
     static func eventPrecedes(_ lhs: MidasUsageSyncEvent, _ rhs: MidasUsageSyncEvent) -> Bool {
-        lhs.provider == rhs.provider ? lhs.id < rhs.id : lhs.provider.rawValue < rhs.provider.rawValue
+        lhs.provider == rhs.provider ? lhs.rowID < rhs.rowID : lhs.provider.rawValue < rhs.provider.rawValue
     }
 
     static func accountPrecedes(_ lhs: MidasUsageSyncAccountDay, _ rhs: MidasUsageSyncAccountDay) -> Bool {

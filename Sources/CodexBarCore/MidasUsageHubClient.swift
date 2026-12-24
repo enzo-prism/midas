@@ -197,7 +197,7 @@ public enum MidasUsageHubClient {
             publishedAt: legacy.publishedAt,
             events: legacy.events.map {
                 MidasUsageSyncEvent(
-                    id: $0.id,
+                    rowID: $0.rowID,
                     provider: $0.provider,
                     day: $0.day,
                     observedAt: $0.observedAt,

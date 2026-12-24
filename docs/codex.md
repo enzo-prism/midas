@@ -167,8 +167,11 @@ when it is zero or unknown (old cached snapshots).
     model has them (GPT-5.4, GPT-5.5) and otherwise the standard price times the model's API Fast
     multiplier (2x for GPT-5.6 Sol/Terra/Luna, GPT-6 Astra, and GPT-6.1 Sol). The older trace-database
     lookup (`~/.codex/logs_2.sqlite`) still applies when it has data.
-  - Known gap: subagent rollouts share their parent's `session_id`, so they are dropped as an
-    already-seen session and their usage is not counted.
+  - A rollout is identified by its own `payload.id`. `payload.session_id` names the whole tree, so
+    subagents share it with their parent. Their usage counts once, under the subagent's own id, and
+    session activity groups it with the parent.
+  - `subagent_history_start_ordinal` marks where a subagent's own history begins. Token counts before it
+    are copied from the parent and only set the starting point; the parent file is not read for them.
   - pi sessions count assistant-message usage rows and attribute `openai-codex` assistant usage to Codex.
   - pi assistant usage is bucketed by assistant-turn timestamp, so mixed-model pi sessions can contribute to multiple
     days/models correctly.

@@ -133,7 +133,12 @@ public enum MidasUsageSyncExporter {
         var excludedRecords = 0
         private(set) var limitExceeded = false
         let maximumBytes: Int
-        private var events: [String: MidasUsageSyncEvent] = [:]
+        private var events: [Key: MidasUsageSyncEvent] = [:]
+
+        private struct Key: Hashable {
+            let provider: UsageProvider
+            let id: MidasUsageRowID
+        }
 
         init(maximumBytes: Int) {
             self.maximumBytes = min(
@@ -143,7 +148,9 @@ public enum MidasUsageSyncExporter {
 
         var canonicalEvents: [MidasUsageSyncEvent] {
             self.events.values
-                .sorted { $0.provider == $1.provider ? $0.id < $1.id : $0.provider.rawValue < $1.provider.rawValue }
+                .sorted {
+                    $0.provider == $1.provider ? $0.rowID < $1.rowID : $0.provider.rawValue < $1.provider.rawValue
+                }
         }
 
         mutating func add(_ event: MidasUsageSyncEvent) {
@@ -153,13 +160,13 @@ public enum MidasUsageSyncExporter {
             }
             let priced = event.values.costUSD != nil || event.values.apiEquivalentCostUSD != nil
             let event = MidasUsageSyncEvent(
-                id: event.id,
+                rowID: event.rowID,
                 provider: event.provider,
                 day: event.day,
                 observedAt: event.observedAt,
                 values: priced ? event.values.withPricingRevision(MidasUsageSyncExporter.pricingCatalogGeneration)
                     : event.values)
-            let key = event.provider.rawValue + ":" + event.id
+            let key = Key(provider: event.provider, id: event.rowID)
             if let existing = self.events[key], !MidasUsageSyncRecordOrder.prefers(event, over: existing) { return }
             if self.events[key] == nil, self.events.count >= MidasUsageSyncPublication.maximumCanonicalRecords {
                 // Fail the whole scan rather than publishing a silently incomplete replacement.
