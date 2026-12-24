@@ -107,9 +107,7 @@ public struct CodexCloudAccountUsage: Codable, Sendable, Equatable {
     }
 
     private static func validDate(_ value: String) -> Bool {
-        let formatter = Self.dayFormatter()
-        guard let date = formatter.date(from: value) else { return false }
-        return formatter.string(from: date) == value
+        MidasTimestamp.isCalendarDay(value)
     }
 }
 

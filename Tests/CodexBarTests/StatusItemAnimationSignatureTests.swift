@@ -189,8 +189,9 @@ struct StatusItemAnimationSignatureTests {
         }
 
         store._setSnapshotForTesting(snapshot(usedPercent: 20), provider: .codex)
-        for _ in 0..<10 where controller.animationDriver != nil {
-            await Task.yield()
+        // A loaded machine needs more than a few yields before the observation runs.
+        for _ in 0..<400 where controller.animationDriver != nil {
+            try await Task.sleep(for: .milliseconds(5))
         }
         #expect(controller.animationDriver == nil)
         controller.applyIcon(phase: nil)
@@ -203,15 +204,15 @@ struct StatusItemAnimationSignatureTests {
         #expect(controller.isMergedMenuOpen)
 
         store._setSnapshotForTesting(nil, provider: .codex)
-        for _ in 0..<10 where controller.animationDriver == nil {
-            await Task.yield()
+        for _ in 0..<400 where controller.animationDriver == nil {
+            try await Task.sleep(for: .milliseconds(5))
         }
         #expect(controller.animationDriver != nil)
         #expect(controller.deferredMergedIconRenderAfterTracking)
 
         store._setSnapshotForTesting(snapshot(usedPercent: 80), provider: .codex)
-        for _ in 0..<10 where controller.animationDriver != nil {
-            await Task.yield()
+        for _ in 0..<400 where controller.animationDriver != nil {
+            try await Task.sleep(for: .milliseconds(5))
         }
         #expect(controller.animationDriver == nil)
         #expect(controller.deferredMergedIconRenderAfterTracking)

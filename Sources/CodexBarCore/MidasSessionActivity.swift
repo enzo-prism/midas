@@ -89,8 +89,11 @@ public struct MidasSessionActivity: Sendable {
                     guard let stamp = row.timestamp, let turn = row.turnID else { continue }
                     add(
                         source: (row.day, CostUsageScanner.dateFromTimestamp(stamp), row.model),
-                        ids: (session, "\(session)/\(turn)/\(stamp)"),
-                        agent: file.forkedFromId == nil ? "Codex" : "Codex fork",
+                        // A subagent belongs to the session that spawned it, as Claude subagents already do.
+                        ids: (file.codexTreeSessionId ?? session, "\(session)/\(turn)/\(stamp)"),
+                        agent: file.codexTreeSessionId != nil
+                            ? "Codex subagent"
+                            : file.forkedFromId == nil ? "Codex" : "Codex fork",
                         counts: [row.input, row.output],
                         cost: CostUsageScanner.codexRowCostBreakdown(
                             rows: [row],

@@ -419,7 +419,7 @@ enum MidasUsageHubTransportV2 {
         let accountGroups = Dictionary(grouping: publication.accountDays) { $0.provider.rawValue + ":" + $0.day }
         var descriptors: [MidasUsageHubV2PageDescriptor] = []
         for key in Set(eventGroups.keys).union(accountGroups.keys).sorted() {
-            let events = (eventGroups[key] ?? []).sorted { $0.id < $1.id }
+            let events = (eventGroups[key] ?? []).sorted { $0.rowID < $1.rowID }
             let accounts = (accountGroups[key] ?? []).sorted { $0.accountScope < $1.accountScope }
             try self.appendPages(events, maximumBytes: maximumBytes, storage: storage, descriptors: &descriptors) {
                 MidasUsageHubV2Page(schemaVersion: 1, events: $0, accountDays: [])

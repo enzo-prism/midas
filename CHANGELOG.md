@@ -1,5 +1,14 @@
 # Changelog
 
+## Midas 0.62.0 — December 24, 2026
+
+- Codex subagent sessions now count toward tokens and estimates. Midas used to
+  skip them as copies of the session that started them, so earlier days can rise.
+- Midas uses less memory and processor time in the background. Unchanged session
+  logs, shared history and saved limits are no longer read or written again.
+- "Last known" limits follow the order you choose, and a panel without estimates
+  says so instead of showing "Partial history".
+
 ## Midas 0.61.1 — December 21, 2026
 
 - Pick the provider and account in the menu bar with one click. Choose Change to

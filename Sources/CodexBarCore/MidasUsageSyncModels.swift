@@ -73,18 +73,55 @@ public enum MidasUsageSyncError: Error, LocalizedError, Sendable {
 }
 
 /// Only numeric measurements and public model names cross devices. Unknown values remain unknown.
-public struct MidasUsageSyncValues: Codable, Sendable, Equatable {
-    public let tokens: Int?
-    public let requests: Int?
-    public let costUSD: Double?
-    public let apiEquivalentCostUSD: Double?
-    public let tokenMix: CostUsageTokenMix
-    public let provenance: CostProvenance
-    public let model: String?
+///
+/// Optional numbers are stored compactly because a year of history holds hundreds of thousands of rows.
+public struct MidasUsageSyncValues: Sendable, Equatable {
+    private let compactTokens: MidasCompactCount
+    private let compactRequests: MidasCompactCount
+    private let compactCost: MidasCompactAmount
+    private let compactAPIEquivalentCost: MidasCompactAmount
+    private let compactInput: MidasCompactCount
+    private let compactOutput: MidasCompactCount
+    private let compactCacheRead: MidasCompactCount
+    private let compactCacheCreation: MidasCompactCount
+    private let compactReasoning: MidasCompactCount
+    private let compactPricingRevision: MidasCompactCount
     public let unpricedRequests: Int
     public let estimatedRequests: Int
+    public let model: String?
+    public let provenance: CostProvenance
+
+    public var tokens: Int? {
+        self.compactTokens.value
+    }
+
+    public var requests: Int? {
+        self.compactRequests.value
+    }
+
+    public var costUSD: Double? {
+        self.compactCost.value
+    }
+
+    public var apiEquivalentCostUSD: Double? {
+        self.compactAPIEquivalentCost.value
+    }
+
     /// Controlled catalog generation. Missing legacy values are generation zero.
-    public let pricingRevision: Int?
+    public var pricingRevision: Int? {
+        self.compactPricingRevision.value
+    }
+
+    public var tokenMix: CostUsageTokenMix {
+        // Assigned field by field: the initializer hides negative values that validation must see.
+        var mix = CostUsageTokenMix()
+        mix.inputTokens = self.compactInput.value
+        mix.outputTokens = self.compactOutput.value
+        mix.cacheReadTokens = self.compactCacheRead.value
+        mix.cacheCreationTokens = self.compactCacheCreation.value
+        mix.reasoningTokens = self.compactReasoning.value
+        return mix
+    }
 
     public init(
         tokens: Int?,
@@ -98,16 +135,20 @@ public struct MidasUsageSyncValues: Codable, Sendable, Equatable {
         estimatedRequests: Int = 0,
         pricingRevision: Int? = nil)
     {
-        self.tokens = tokens
-        self.requests = requests
-        self.costUSD = costUSD
-        self.apiEquivalentCostUSD = apiEquivalentCostUSD
-        self.tokenMix = tokenMix
+        self.compactTokens = MidasCompactCount(tokens)
+        self.compactRequests = MidasCompactCount(requests)
+        self.compactCost = MidasCompactAmount(costUSD)
+        self.compactAPIEquivalentCost = MidasCompactAmount(apiEquivalentCostUSD)
+        self.compactInput = MidasCompactCount(tokenMix.inputTokens)
+        self.compactOutput = MidasCompactCount(tokenMix.outputTokens)
+        self.compactCacheRead = MidasCompactCount(tokenMix.cacheReadTokens)
+        self.compactCacheCreation = MidasCompactCount(tokenMix.cacheCreationTokens)
+        self.compactReasoning = MidasCompactCount(tokenMix.reasoningTokens)
+        self.compactPricingRevision = MidasCompactCount(pricingRevision)
         self.provenance = provenance
         self.model = model
         self.unpricedRequests = unpricedRequests
         self.estimatedRequests = estimatedRequests
-        self.pricingRevision = pricingRevision
     }
 
     public func validate() throws {
@@ -156,13 +197,54 @@ public struct MidasUsageSyncValues: Codable, Sendable, Equatable {
     }
 }
 
+extension MidasUsageSyncValues: Codable {
+    private enum CodingKeys: String, CodingKey {
+        case tokens, requests, costUSD, apiEquivalentCostUSD, tokenMix, provenance, model
+        case unpricedRequests, estimatedRequests, pricingRevision
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try self.init(
+            tokens: container.decodeIfPresent(Int.self, forKey: .tokens),
+            requests: container.decodeIfPresent(Int.self, forKey: .requests),
+            costUSD: container.decodeIfPresent(Double.self, forKey: .costUSD),
+            apiEquivalentCostUSD: container.decodeIfPresent(Double.self, forKey: .apiEquivalentCostUSD),
+            tokenMix: container.decode(CostUsageTokenMix.self, forKey: .tokenMix),
+            provenance: container.decode(CostProvenance.self, forKey: .provenance),
+            model: container.decodeIfPresent(String.self, forKey: .model),
+            unpricedRequests: container.decode(Int.self, forKey: .unpricedRequests),
+            estimatedRequests: container.decode(Int.self, forKey: .estimatedRequests),
+            pricingRevision: container.decodeIfPresent(Int.self, forKey: .pricingRevision))
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(self.tokens, forKey: .tokens)
+        try container.encodeIfPresent(self.requests, forKey: .requests)
+        try container.encodeIfPresent(self.costUSD, forKey: .costUSD)
+        try container.encodeIfPresent(self.apiEquivalentCostUSD, forKey: .apiEquivalentCostUSD)
+        try container.encode(self.tokenMix, forKey: .tokenMix)
+        try container.encode(self.provenance, forKey: .provenance)
+        try container.encodeIfPresent(self.model, forKey: .model)
+        try container.encode(self.unpricedRequests, forKey: .unpricedRequests)
+        try container.encode(self.estimatedRequests, forKey: .estimatedRequests)
+        try container.encodeIfPresent(self.pricingRevision, forKey: .pricingRevision)
+    }
+}
+
 /// One stable local request/turn. Repeated imports of the same provider event are selected, never added.
-public struct MidasUsageSyncEvent: Codable, Sendable, Equatable {
-    public let id: String
+public struct MidasUsageSyncEvent: Sendable, Equatable {
+    public let values: MidasUsageSyncValues
     public let provider: UsageProvider
+    /// Use this, not `id`, to compare, sort or look up rows: `id` builds a new string on every access.
+    let rowID: MidasUsageRowID
     public let day: String
     public let observedAt: Date
-    public let values: MidasUsageSyncValues
+
+    public var id: String {
+        self.rowID.text
+    }
 
     public init(
         id: String,
@@ -171,11 +253,46 @@ public struct MidasUsageSyncEvent: Codable, Sendable, Equatable {
         observedAt: Date,
         values: MidasUsageSyncValues)
     {
-        self.id = id
+        self.init(rowID: MidasUsageRowID(id), provider: provider, day: day, observedAt: observedAt, values: values)
+    }
+
+    init(
+        rowID: MidasUsageRowID,
+        provider: UsageProvider,
+        day: String,
+        observedAt: Date,
+        values: MidasUsageSyncValues)
+    {
+        self.rowID = rowID
         self.provider = provider
         self.day = day
         self.observedAt = observedAt
         self.values = values
+    }
+}
+
+extension MidasUsageSyncEvent: Codable {
+    private enum CodingKeys: String, CodingKey {
+        case id, provider, day, observedAt, values
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        try self.init(
+            id: container.decode(String.self, forKey: .id),
+            provider: container.decode(UsageProvider.self, forKey: .provider),
+            day: container.decode(String.self, forKey: .day),
+            observedAt: container.decode(Date.self, forKey: .observedAt),
+            values: container.decode(MidasUsageSyncValues.self, forKey: .values))
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(self.id, forKey: .id)
+        try container.encode(self.provider, forKey: .provider)
+        try container.encode(self.day, forKey: .day)
+        try container.encode(self.observedAt, forKey: .observedAt)
+        try container.encode(self.values, forKey: .values)
     }
 }
 
@@ -280,7 +397,7 @@ public struct MidasUsageSyncPublication: Codable, Sendable, Equatable {
         }
         for event in self.events {
             guard [.codex, .claude, .meta, .gemini, .localInference].contains(event.provider),
-                  Self.isOpaqueID(event.id),
+                  event.rowID.isDigest,
                   Self.validObservation(event.observedAt, publishedAt: self.publishedAt),
                   let start = dayStarts[event.day],
                   event.observedAt.timeIntervalSince1970 >= start,

@@ -34,7 +34,8 @@ struct MidasPanelSummary: View {
                 Spacer(minLength: 5)
                 Button(action: self.coverage) {
                     HStack(spacing: 3) {
-                        Text(self.total.hasIncompleteCoverage ? "Partial history" : "Coverage")
+                        Text(self.total.totals.isEmpty ? "No estimates yet"
+                            : self.total.hasIncompleteCoverage ? "Partial history" : "Coverage")
                         Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
                     }
                     .foregroundStyle(MidasTheme.gold).frame(minHeight: 23)

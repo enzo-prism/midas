@@ -3,11 +3,8 @@ import Foundation
 enum CostUsageCacheIO {
     /// Earlier parser hashes whose Codex rows are still valid. Claude-only edits to shared
     /// cost-usage files move the hash without changing Codex parsing or pricing.
-    private static let compatibleCodexProducerKeys: Set<String> = [
-        "codex:cu:p3c27f997569eb3c5",
-        "codex:cu:p6356b05b7bbb01b2",
-        "codex:cu:pf36f045812afb13d",
-    ]
+    /// Empty since subagent rollouts gained their own identity: older caches never counted them.
+    private static let compatibleCodexProducerKeys: Set<String> = []
 
     private static func artifactVersion(for provider: UsageProvider) -> Int {
         switch provider {
@@ -193,6 +190,8 @@ struct CostUsageFileUsage: Codable {
     var lastCodexFast: Bool?
     var sessionId: String?
     var forkedFromId: String?
+    /// The session that spawned this rollout, for a Codex subagent.
+    var codexTreeSessionId: String?
     var codexCostNanos: [String: [String: Int64]]?
     var codexPrioritySurchargeNanos: [String: [String: Int64]]?
     var codexStandardCostNanos: [String: [String: Int64]]?

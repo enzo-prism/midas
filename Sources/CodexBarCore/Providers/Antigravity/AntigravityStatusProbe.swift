@@ -668,6 +668,8 @@ public struct AntigravityStatusProbe: Sendable {
         let lines = output.split(separator: "\n")
         var sawTokenlessIDE = false
         for line in lines {
+            // The list covers every process on the Mac, and a compiler's arguments alone can run to megabytes.
+            guard Self.mayBeAntigravity(line.utf8) else { continue }
             let text = String(line)
             guard let match = Self.matchProcessLine(text) else { continue }
             guard let kind = Self.antigravityProcessKind(match.command) else { continue }
@@ -695,6 +697,18 @@ public struct AntigravityStatusProbe: Sendable {
             throw AntigravityStatusProbeError.missingCSRFToken
         }
         throw AntigravityStatusProbeError.notRunning
+    }
+
+    /// Every accepted command names `antigravity` or `agy`; skip the rest before copying or matching them.
+    static func mayBeAntigravity(_ line: Substring.UTF8View) -> Bool {
+        // The last bytes seen, lowercased, newest in the low byte.
+        var window: UInt64 = 0
+        for byte in line {
+            window = window << 8 | UInt64((65...90).contains(byte) ? byte | 0x20 : byte)
+            if window & 0xFFFFFF == 0x616779 { return true } // "agy"
+            if window == 0x7469_6772_6176_6974 { return true } // "tigravit"
+        }
+        return false
     }
 
     private struct ProcessLineMatch {

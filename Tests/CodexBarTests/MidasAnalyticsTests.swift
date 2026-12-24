@@ -230,6 +230,37 @@ struct MidasAnalyticsTests {
         #expect(!usage.exceeds(0))
     }
 
+    @Test func subagentUsageBelongsToTheSessionThatStartedIt() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        func file(_ session: String, tree: String?, input: Int) -> CostUsageFileUsage {
+            CostUsageFileUsage(
+                mtimeUnixMs: 1,
+                size: 100,
+                days: [:],
+                sessionId: session,
+                codexTreeSessionId: tree,
+                codexSyncRows: [CostUsageScanner.CodexUsageRow(
+                    day: "2026-11-12",
+                    model: "gpt-5",
+                    turnID: "one",
+                    input: input,
+                    cached: 0,
+                    output: 0,
+                    timestamp: "2026-11-12T10:45:00Z")])
+        }
+        let cache = CostUsageCache(files: [
+            "parent": file("parent", tree: nil, input: 100),
+            "child": file("child", tree: "parent", input: 20),
+        ])
+        _ = CostUsageCacheIO.save(provider: .codex, cache: cache, cacheRoot: dir)
+        let usage = try MidasSessionActivity.read(
+            provider: .codex, shared: true, days: ["2026-11-12"], zone: .gmt, includeProjects: false, root: dir)
+        #expect(Set(usage.tokens.keys.map(\.session)).count == 1)
+        #expect(Dictionary(uniqueKeysWithValues: usage.tokens.map { ($0.key.agent, $0.value) })
+            == ["Codex": 100, "Codex subagent": 20])
+    }
+
     @Test func archiveRejectsDatabaseSymlinks() async throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: dir) }

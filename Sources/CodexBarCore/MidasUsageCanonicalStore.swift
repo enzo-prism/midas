@@ -224,7 +224,7 @@ public struct MidasUsageCanonicalStore: Sendable {
         var eventBuckets: [String: [MidasUsageSyncEvent]] = [:]
         var accountBuckets: [String: [MidasUsageSyncAccountDay]] = [:]
         for event in publication.events {
-            eventBuckets[String(event.id.prefix(2)), default: []].append(event)
+            eventBuckets[event.rowID.bucket, default: []].append(event)
         }
         for row in publication
             .accountDays
@@ -234,7 +234,7 @@ public struct MidasUsageCanonicalStore: Sendable {
         var pages: [String] = []
         for key in Set(eventBuckets.keys).union(accountBuckets.keys).sorted() {
             let events = (eventBuckets[key] ?? []).sorted {
-                $0.provider == $1.provider ? $0.id < $1.id : $0.provider.rawValue < $1.provider.rawValue
+                $0.provider == $1.provider ? $0.rowID < $1.rowID : $0.provider.rawValue < $1.provider.rawValue
             }
             let accounts = (accountBuckets[key] ?? []).sorted {
                 if $0.provider != $1.provider { return $0.provider.rawValue < $1.provider.rawValue }

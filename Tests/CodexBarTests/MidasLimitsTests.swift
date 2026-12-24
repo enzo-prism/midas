@@ -46,6 +46,17 @@ struct MidasLimitsTests {
         #expect(self.limits(self.item(nil)).entries.isEmpty)
     }
 
+    @Test func lastKnownLimitsFollowTheChosenOrder() {
+        let limits = self.limits(self.item(
+            self.window(88, 300, 7200), self.window(20, 10080, 172_800), stale: true))
+        func order(_ order: MidasLimits.Order) -> [String] {
+            limits.schedule(at: self.now, order: order).outdated.map(\.id.window)
+        }
+        #expect(order(.reset) == ["primary", "secondary"])
+        #expect(order(.low) == ["primary", "secondary"])
+        #expect(order(.high) == ["secondary", "primary"])
+    }
+
     @Test func expiredStaleAndUnknownAreNeverRecommended() throws {
         let item = self.item(self.window(99.9, 300, 60), self.window(100, 10080, nil))
         let limits = self.limits(item)

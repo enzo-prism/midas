@@ -70,7 +70,7 @@ struct MidasUsageSyncEfficiencyTests {
         // A field added to these types must be added to the fingerprint, then counted here.
         #expect(Mirror(reflecting: events[0]).children.count == 5)
         #expect(Mirror(reflecting: self.account(1, values: base)).children.count == 5)
-        #expect(Mirror(reflecting: base).children.count == 10)
+        #expect(Mirror(reflecting: base).children.count == 14)
         #expect(Mirror(reflecting: base.tokenMix).children.count == 6)
     }
 

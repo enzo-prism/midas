@@ -114,6 +114,25 @@ struct PlanUtilizationHistoryStore {
     fileprivate static let providerSchemaVersion = 1
 
     let directoryURL: URL?
+    private let written = WrittenHistories()
+
+    /// What each provider file already holds, so one new sample rewrites one file instead of all of them.
+    private final class WrittenHistories: @unchecked Sendable {
+        private let lock = NSLock()
+        private var buckets: [UsageProvider: PlanUtilizationHistoryBuckets] = [:]
+
+        func holds(_ value: PlanUtilizationHistoryBuckets, for provider: UsageProvider) -> Bool {
+            self.lock.lock()
+            defer { self.lock.unlock() }
+            return self.buckets[provider] == value
+        }
+
+        func remember(_ value: PlanUtilizationHistoryBuckets?, for provider: UsageProvider) {
+            self.lock.lock()
+            defer { self.lock.unlock() }
+            self.buckets[provider] = value
+        }
+    }
 
     init(directoryURL: URL? = Self.defaultDirectoryURL()) {
         self.directoryURL = directoryURL
@@ -140,10 +159,14 @@ struct PlanUtilizationHistoryStore {
             for provider in UsageProvider.allCases {
                 let fileURL = self.providerFileURL(for: provider)
                 let buckets = providers[provider] ?? PlanUtilizationHistoryBuckets()
+                if self.written.holds(buckets, for: provider),
+                   buckets.isEmpty || FileManager.default.fileExists(atPath: fileURL.path) { continue }
+                self.written.remember(nil, for: provider)
                 let unscoped = Self.sortedHistories(buckets.unscoped)
                 let accounts = Self.sortedAccounts(buckets.accounts)
                 guard !unscoped.isEmpty || !accounts.isEmpty else {
                     try? FileManager.default.removeItem(at: fileURL)
+                    self.written.remember(buckets, for: provider)
                     continue
                 }
 
@@ -154,6 +177,7 @@ struct PlanUtilizationHistoryStore {
                     accounts: accounts)
                 let data = try encoder.encode(payload)
                 try data.write(to: fileURL, options: Data.WritingOptions.atomic)
+                self.written.remember(buckets, for: provider)
             }
         } catch {
             // Best-effort persistence only.

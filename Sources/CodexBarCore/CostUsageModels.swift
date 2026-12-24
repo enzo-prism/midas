@@ -967,17 +967,10 @@ enum CostUsageDateParser {
         guard let text, !text.isEmpty else { return nil }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        let iso = ISO8601DateFormatter()
-        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let d = iso.date(from: trimmed) { return d }
-        iso.formatOptions = [.withInternetDateTime]
-        if let d = iso.date(from: trimmed) { return d }
-
-        let day = DateFormatter()
-        day.locale = Locale(identifier: "en_US_POSIX")
-        day.timeZone = TimeZone.current
-        day.dateFormat = "yyyy-MM-dd"
-        if let d = day.date(from: trimmed) { return d }
+        // Report rows are keyed by plain days; no formatter for a full timestamp can accept those.
+        let isDay = MidasTimestamp.isCalendarDay(trimmed)
+        if !isDay, let d = MidasTimestamp.date(fromISO8601: trimmed) { return d }
+        if let d = self.localDay(trimmed) { return d }
 
         let monthDayYear = DateFormatter()
         monthDayYear.locale = Locale(identifier: "en_US_POSIX")
@@ -986,6 +979,32 @@ enum CostUsageDateParser {
         if let d = monthDayYear.date(from: trimmed) { return d }
 
         return nil
+    }
+
+    private final class DayFormatter: @unchecked Sendable {
+        static let shared = DayFormatter()
+        private let lock = NSLock()
+        private var timeZone: TimeZone?
+        private var formatter = DateFormatter()
+
+        /// The formatter is reused until the Mac changes time zone.
+        func date(_ text: String) -> Date? {
+            self.lock.lock()
+            defer { self.lock.unlock() }
+            let current = TimeZone.current
+            if self.timeZone != current {
+                self.timeZone = current
+                self.formatter = DateFormatter()
+                self.formatter.locale = Locale(identifier: "en_US_POSIX")
+                self.formatter.timeZone = current
+                self.formatter.dateFormat = "yyyy-MM-dd"
+            }
+            return self.formatter.date(from: text)
+        }
+    }
+
+    private static func localDay(_ text: String) -> Date? {
+        DayFormatter.shared.date(text)
     }
 
     static func parseMonth(_ text: String?) -> Date? {

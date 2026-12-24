@@ -81,7 +81,7 @@ struct CostUsageCacheTests {
     }
 
     @Test
-    func `current codex cache accepts parser compatible 0_33 producer`() throws {
+    func `codex cache from before subagents were counted is rebuilt`() throws {
         let root = try self.makeTemporaryCacheRoot()
         defer { try? FileManager.default.removeItem(at: root) }
 
@@ -92,28 +92,12 @@ struct CostUsageCacheTests {
             provider: .codex,
             cache: cache,
             cacheRoot: root,
-            producerKey: "codex:cu:p3c27f997569eb3c5")
+            producerKey: "codex:cu:pf36f045812afb13d")
 
         let loaded = CostUsageCacheIO.load(provider: .codex, cacheRoot: root)
 
-        #expect(loaded.lastScanUnixMs == 123)
-        #expect(loaded.days["2026-05-18"]?["gpt-5.5"] == [1, 2, 3])
-    }
-
-    @Test
-    func `codex cache from before claude estimate changes stays readable`() throws {
-        let root = try self.makeTemporaryCacheRoot()
-        defer { try? FileManager.default.removeItem(at: root) }
-
-        var cache = CostUsageCache()
-        cache.lastScanUnixMs = 456
-        CostUsageCacheIO.save(
-            provider: .codex,
-            cache: cache,
-            cacheRoot: root,
-            producerKey: "codex:cu:p6356b05b7bbb01b2")
-
-        #expect(CostUsageCacheIO.load(provider: .codex, cacheRoot: root).lastScanUnixMs == 456)
+        #expect(loaded.lastScanUnixMs == 0)
+        #expect(loaded.days.isEmpty)
     }
 
     @Test
