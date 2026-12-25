@@ -300,20 +300,29 @@ public enum MidasUsageHubClient {
     {
         try connection.validate()
         try Task.checkCancellation()
-        var request = URLRequest(url: connection.endpoint.appendingPathComponent(path))
-        request.httpMethod = body == nil ? "GET" : "POST"
-        request.httpBody = body
-        request.timeoutInterval = 30
-        request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
-        request.setValue("Bearer " + connection.credential, forHTTPHeaderField: "Authorization")
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        let request = self.urlRequest(connection: connection, path: path, body: body)
         let transfer = BoundedTransfer(limit: limit, notFoundError: notFoundError)
         return try await withTaskCancellationHandler {
             try await transfer.run(request)
         } onCancel: {
             transfer.cancel()
         }
+    }
+
+    /// The hub validates a device's whole history before it answers a commit. On a busy Mac with a long
+    /// history that takes most of a minute, and giving up early sends the same usage again.
+    static let commitPath = "v2/upload/commit"
+
+    static func urlRequest(connection: MidasUsageHubConnection, path: String, body: Data?) -> URLRequest {
+        var request = URLRequest(url: connection.endpoint.appendingPathComponent(path))
+        request.httpMethod = body == nil ? "GET" : "POST"
+        request.httpBody = body
+        request.timeoutInterval = path == self.commitPath ? 180 : 30
+        request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        request.setValue("Bearer " + connection.credential, forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        return request
     }
 
     /// URLSession's data(for:) buffers before returning. This delegate applies the limit while bytes arrive.
@@ -345,8 +354,8 @@ public enum MidasUsageHubClient {
                     configuration.httpShouldSetCookies = false
                     configuration.urlCredentialStorage = nil
                     configuration.urlCache = nil
-                    configuration.timeoutIntervalForRequest = 30
-                    configuration.timeoutIntervalForResource = 45
+                    configuration.timeoutIntervalForRequest = request.timeoutInterval
+                    configuration.timeoutIntervalForResource = request.timeoutInterval + 15
                     let session = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
                     self.session = session
                     self.continuation = continuation
