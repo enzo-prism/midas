@@ -4,6 +4,35 @@ Midas releases belong exclusively to [enzo-prism/midas](https://github.com/enzo-
 The inherited `.mac-release.env`, `Scripts/release.sh`, and `Scripts/sign-and-notarize.sh` target
 upstream CodexBar and must not be used unchanged to publish this fork.
 
+## 0.62.1 — Quieter sync
+
+[0.62.1, build 162](https://github.com/enzo-prism/midas/releases/tag/v0.62.1-midas.1)
+ships from `87e75f04`. Midas waits up to three minutes for the sync hub to confirm an
+upload ([PR #27](https://github.com/enzo-prism/midas/pull/27)) and reads a Gemini
+transcript again only after it changes
+([PR #28](https://github.com/enzo-prism/midas/pull/28)).
+
+Strict lint found no violations in 1,371 files. The 125 Python checks, with none skipped
+on Python 3.11, and 52 XCTest cases passed. Swift Testing ran 4,824 app tests and 29
+Linux-target tests, and the hub integration test passed separately. Only the opt-in live
+Codex check was skipped. These ran on `38ff2b05`, whose files match the release source.
+The app total includes 20 standalone tests that the six-group run leaves out; the release
+procedure explains how to run them. The hosted jobs were still running when this was recorded.
+
+Apple accepted submission `9d74f447-f4c9-4057-9411-f664bcbad1d3`. The arm64 app
+and dSYM share UUID `55686AE1-3DA6-3E59-A97A-6BCEF79B3747`. Verified Developer ID,
+hardened runtime, stapling, Gatekeeper, both signed feeds and the archive
+signature against the previous installed public key. All five downloaded draft
+and public files matched the originals. App ZIP SHA-256
+`e7ec07b7fdb5c3f172141f1836392d6459ad6af441385a6d723558ec8e0a4cee`.
+
+The draft archive was installed and launched from Applications before publication, after
+backing up the history database, usage sync files and previous app. It matches the public
+archive. The history database passed its integrity check, and a sync upload completed
+about a minute after launch. The hub scripts did not change, so the managed usage hub was
+not upgraded or restarted. Site commit `83ac612` reached production and its download links
+return the verified archive. All 71 browser checks passed locally and in production.
+
 ## 0.62.0 — Codex subagents count
 
 [0.62.0, build 161](https://github.com/enzo-prism/midas/releases/tag/v0.62.0-midas.1)
@@ -1373,6 +1402,11 @@ pricing and optional iCloud calibration sharing, and resumable three-step onboar
    Test stores skip automatic provider detection, token-source scans, automatic background
    refreshes, and implicit prior-spend scans. Manual fixture callbacks remain available.
    Do not replace fixture checks with live provider probes.
+   When the suite is split into groups by the names in `swift test list`, tests declared outside a
+   suite are left out: they are listed in backticks, such as ``CodexBarTests.`copilot catalog entry
+   exists`()``, and a `CodexBarTests.<name>` filter does not match them. After grouping, compare the
+   list with the group filters and run every unmatched test with one more `--filter` that joins the
+   names, without backticks or parentheses, with `|`. There were 20 such tests in 0.62.1.
 2. Set the next build number in `version.env` and commit the reviewed source. Build from that exact
    commit so `CodexGitCommit` identifies the release. Push `main` only after the source and release
    actions have been approved; do not force-push or replace published tags/assets.
