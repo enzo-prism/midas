@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## Midas 0.62.1 — December 25, 2026
 
 - Midas waits up to three minutes for the sync hub to confirm an upload. A busy hub
   could take longer than the old 30 seconds, so finished uploads were sent again.
+- Midas reads a Gemini transcript again only after it changes, instead of rereading
+  every recent one each time it syncs.
 
 ## Midas 0.62.0 — December 24, 2026
 
