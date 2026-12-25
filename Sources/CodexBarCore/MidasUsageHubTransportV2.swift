@@ -538,7 +538,7 @@ enum MidasUsageHubTransportV2 {
         }
         let committed = try await MidasUsageHubClient.request(
             connection: connection,
-            path: "v2/upload/commit",
+            path: MidasUsageHubClient.commitPath,
             body: self.encode(["uploadID": upload.uploadID]),
             limit: 4096)
         return try self.decode(MidasUsageHubV2UploadReceipt.self, committed)

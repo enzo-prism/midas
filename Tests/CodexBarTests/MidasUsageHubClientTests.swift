@@ -38,6 +38,25 @@ struct MidasUsageHubClientTests {
         #expect(throws: MidasUsageHubError.invalidConnection) { try invalidName.validate() }
     }
 
+    @Test func onlyAnUploadCommitWaitsLongerForTheHub() {
+        let connection = self.connection()
+        func wait(_ path: String, _ body: Data? = Data()) -> TimeInterval {
+            MidasUsageHubClient.urlRequest(connection: connection, path: path, body: body).timeoutInterval
+        }
+        #expect(wait(MidasUsageHubClient.commitPath) == 180)
+        #expect(wait("v2/upload/start") == 30)
+        #expect(wait("v2/upload/page/id/digest") == 30)
+        #expect(wait("v2/manifest", nil) == 30)
+
+        let request = MidasUsageHubClient.urlRequest(
+            connection: connection,
+            path: MidasUsageHubClient.commitPath,
+            body: Data("{}".utf8))
+        #expect(request.url?.path == "/v2/upload/commit")
+        #expect(request.httpMethod == "POST")
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer " + connection.credential)
+    }
+
     @Test func connectionFileRoundTripsPrivatelyAndNeverOverwrites() throws {
         let folder = try self.folder()
         defer { try? FileManager.default.removeItem(at: folder) }

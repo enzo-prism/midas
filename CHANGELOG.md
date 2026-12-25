@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Midas waits up to three minutes for the sync hub to confirm an upload. A busy hub
+  could take longer than the old 30 seconds, so finished uploads were sent again.
+
 ## Midas 0.62.0 — December 24, 2026
 
 - Codex subagent sessions now count toward tokens and estimates. Midas used to
