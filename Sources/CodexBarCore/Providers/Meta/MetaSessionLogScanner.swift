@@ -308,79 +308,21 @@ public enum MuseSessionLogScanner: Sendable {
 
 /// Usage already read from Muse session logs. Every Meta refresh used to stream all of them again,
 /// more than a gigabyte, although only the session in use ever changes.
-final class MuseSessionLogCache: @unchecked Sendable {
+final class MuseSessionLogCache: Sendable {
     static let shared = MuseSessionLogCache()
 
-    private struct Stamp: Equatable {
-        let device: Int
-        let inode: UInt64
-        let size: UInt64
-        let modified: Date
-    }
-
-    private struct Entry {
-        let stamp: Stamp
-        let responses: [MetaCompletedResponse]
-    }
-
-    private let maximumResponses: Int
-    private let lock = NSLock()
-    private var entries: [String: Entry] = [:]
-    private var count = 0
-
-    init(maximumResponses: Int = 200_000) {
-        self.maximumResponses = maximumResponses
-    }
+    private let logs = ParsedLogCache<MetaCompletedResponse>()
 
     func responses(for url: URL, parse: () -> [MetaCompletedResponse]) -> [MetaCompletedResponse] {
-        // Stamp first: a write during parsing then leaves a stale stamp and is read again next time.
-        guard let stamp = Self.stamp(url) else { return parse() }
-        if let cached = self.entry(url.path), cached.stamp == stamp { return cached.responses }
-        let responses = parse()
-        // An event without its own time is dated when it is read, so it must be read again.
-        if responses.allSatisfy(\.hasRecordedTimestamp) {
-            self.store(Entry(stamp: stamp, responses: responses.map {
-                // The summary never uses record identities, which are most of an event's size.
-                MetaCompletedResponse(at: $0.at, model: $0.model, usage: $0.usage)
-            }), path: url.path)
+        self.logs.rows(for: url, parse: parse) { responses in
+            // An event without its own time is dated when it is read, so it must be read again.
+            guard responses.allSatisfy(\.hasRecordedTimestamp) else { return nil }
+            // The summary never uses record identities, which are most of an event's size.
+            return responses.map { MetaCompletedResponse(at: $0.at, model: $0.model, usage: $0.usage) }
         }
-        return responses
     }
 
     func removeAll() {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        self.entries.removeAll()
-        self.count = 0
-    }
-
-    private func entry(_ path: String) -> Entry? {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        return self.entries[path]
-    }
-
-    private func store(_ entry: Entry, path: String) {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        // Files without usage still cost a dictionary slot.
-        self.count -= self.entries.removeValue(forKey: path).map { $0.responses.count + 1 } ?? 0
-        if self.count + entry.responses.count + 1 > self.maximumResponses {
-            self.entries.removeAll()
-            self.count = 0
-        }
-        guard entry.responses.count < self.maximumResponses else { return }
-        self.entries[path] = entry
-        self.count += entry.responses.count + 1
-    }
-
-    private static func stamp(_ url: URL) -> Stamp? {
-        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
-              let device = attributes[.systemNumber] as? Int,
-              let inode = (attributes[.systemFileNumber] as? NSNumber)?.uint64Value,
-              let size = (attributes[.size] as? NSNumber)?.uint64Value,
-              let modified = attributes[.modificationDate] as? Date
-        else { return nil }
-        return Stamp(device: device, inode: inode, size: size, modified: modified)
+        self.logs.removeAll()
     }
 }

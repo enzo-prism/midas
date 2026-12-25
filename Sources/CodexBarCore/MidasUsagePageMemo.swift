@@ -176,5 +176,6 @@ public enum MidasUsageMemoryCaches {
         MidasUsagePageMemo.shared.removeAll()
         DecodedPublications.shared.removeAll()
         MuseSessionLogCache.shared.removeAll()
+        GeminiTranscriptLogScanner.parsedTranscripts.removeAll()
     }
 }
