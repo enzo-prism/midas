@@ -158,6 +158,12 @@ struct CodexPriceChangeRescanTests {
         }
 
         private static func session(env: CostUsageTestEnvironment, day: Date, inputTokens: Int) throws -> String {
+            // Midas rereads a session without an identifier on every scan, whatever its prices.
+            let sessionMeta: [String: Any] = [
+                "type": "session_meta",
+                "timestamp": env.isoString(for: day),
+                "payload": ["session_id": "price-change-session"],
+            ]
             let usage = ["input_tokens": inputTokens, "cached_input_tokens": 0, "output_tokens": 10]
             let info: [String: Any] = ["last_token_usage": usage, "model": "used-model"]
             let turnContext: [String: Any] = [
@@ -170,7 +176,7 @@ struct CodexPriceChangeRescanTests {
                 "timestamp": env.isoString(for: day.addingTimeInterval(1)),
                 "payload": ["type": "token_count", "info": info] as [String: Any],
             ]
-            return try env.jsonl([turnContext, tokenCount])
+            return try env.jsonl([sessionMeta, turnContext, tokenCount])
         }
     }
 }
