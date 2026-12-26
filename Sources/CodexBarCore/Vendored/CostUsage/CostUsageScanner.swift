@@ -684,6 +684,36 @@ enum CostUsageScanner {
         return "models-dev-v\(modelsDevArtifact.version)-\(Self.sha256Hex(Data(fingerprint.utf8)))"
     }
 
+    /// The catalog lists hundreds of providers and some price in it moves most days. Only a change to a
+    /// model the cache has priced makes cached costs wrong, and repricing rereads every session file.
+    private static func codexPricesChanged(
+        cache: CostUsageCache,
+        pricingKey: String,
+        modelsDevCatalog: ModelsDevCatalog?) -> Bool
+    {
+        guard let priceKeys = cache.codexModelPriceKeys else {
+            // Written before prices were recorded per model.
+            return cache.codexPricingKey != nil && cache.codexPricingKey != pricingKey
+        }
+        return priceKeys.contains { model, key in
+            CostUsagePricing.codexPriceKey(model: model, modelsDevCatalog: modelsDevCatalog) != key
+        }
+    }
+
+    /// Prices for every model behind the cache's costs, including models named only by priority metadata.
+    private static func codexModelPriceKeys(cache: CostUsageCache, plan: CodexRefreshPlan) -> [String: String] {
+        var models = Set((cache.codexModelPriceKeys ?? [:]).keys)
+        for usage in cache.files.values {
+            for day in usage.days.values {
+                models.formUnion(day.keys)
+            }
+        }
+        models.formUnion(plan.priorityTurns.values.compactMap(\.model))
+        return Dictionary(uniqueKeysWithValues: models.map { model in
+            (model, CostUsagePricing.codexPriceKey(model: model, modelsDevCatalog: plan.modelsDevCatalog))
+        })
+    }
+
     private static func modelsDevPricingFingerprint(_ catalog: ModelsDevCatalog) -> String {
         var parts: [String] = []
         for providerID in catalog.providers.keys.sorted() {
@@ -2319,7 +2349,10 @@ enum CostUsageScanner {
         let codexPricingKey = Self.codexPricingKey(modelsDevArtifact: modelsDevLoad.artifact)
         let codexPriorityMetadataKey = Self.codexPriorityMetadataKey(databaseURL: options.codexTraceDatabaseURL)
         let hasPriorityMetadata = codexPriorityMetadataKey.hasPrefix("sqlite:")
-        let pricingChanged = cache.codexPricingKey != nil && cache.codexPricingKey != codexPricingKey
+        let pricingChanged = Self.codexPricesChanged(
+            cache: cache,
+            pricingKey: codexPricingKey,
+            modelsDevCatalog: modelsDevCatalog)
         let priorityMetadataChanged = Self.codexPriorityMetadataChanged(
             old: cache.codexPriorityMetadataKey,
             new: codexPriorityMetadataKey)
@@ -2618,10 +2651,12 @@ enum CostUsageScanner {
             let retainedUntilKey = shouldRetainWiderWindow
                 ? [cachedUntilKey, range.scanUntilKey].compactMap(\.self).max() ?? range.scanUntilKey
                 : range.scanUntilKey
+            let modelPriceKeys = Self.codexModelPriceKeys(cache: cache, plan: plan)
             var didMutateCache = scanState.didMutateCache || options.forceRescan
                 || cache.roots != plan.rootsFingerprint
                 || cache.scanSinceKey != retainedSinceKey || cache.scanUntilKey != retainedUntilKey
                 || cache.codexPricingKey != plan.codexPricingKey
+                || cache.codexModelPriceKeys != modelPriceKeys
                 || cache.codexPriorityMetadataKey != plan.codexPriorityMetadataKey
             let dayCount = cache.days.count
             Self.pruneDays(cache: &cache, sinceKey: retainedSinceKey, untilKey: retainedUntilKey)
@@ -2630,6 +2665,7 @@ enum CostUsageScanner {
             cache.scanSinceKey = retainedSinceKey
             cache.scanUntilKey = retainedUntilKey
             cache.codexPricingKey = plan.codexPricingKey
+            cache.codexModelPriceKeys = modelPriceKeys
             cache.codexPriorityMetadataKey = plan.codexPriorityMetadataKey
             if plan.hasPriorityMetadata {
                 let priorityTurnKeys = Self.mergePriorityTurnKeys(

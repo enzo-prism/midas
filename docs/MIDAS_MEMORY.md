@@ -29,6 +29,14 @@ any other order still take the identity path.
 On the hub, SQLite reads through a whole BLOB to reach a later column, so storing
 one new page read every stored page. Keep recurring lookups on `V2_INDEXES`.
 
+### Daily burst after a price list refresh
+
+On December 25 macOS reported 34 GB written in 8.5 hours, three quarters of it from inflating Codex
+archives, although no archive had changed. The models.dev list covers hundreds of providers and is
+fetched daily; any price change in it made every Codex cost look stale. The app and sync keep separate
+caches, so both reread every archive. Costs now go stale only when a rate of a model in the cache
+changes. See [model pricing](model-pricing.md#lookup-rules).
+
 ### Smaller events and fewer repeated parses
 
 A December 24 heap and CPU profile of the same build held eleven event arrays (765 MB)
