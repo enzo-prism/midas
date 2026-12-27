@@ -4,6 +4,38 @@ Midas releases belong exclusively to [enzo-prism/midas](https://github.com/enzo-
 The inherited `.mac-release.env`, `Scripts/release.sh`, and `Scripts/sign-and-notarize.sh` target
 upstream CodexBar and must not be used unchanged to publish this fork.
 
+## 0.62.2 — Fewer full rereads
+
+[0.62.2, build 163](https://github.com/enzo-prism/midas/releases/tag/v0.62.2-midas.1)
+ships from `d9c666f4`. Midas rereads Codex sessions for a price change only when a model you
+used changed price ([PR #29](https://github.com/enzo-prism/midas/pull/29)). Before, any change
+in the public price list could make it unpack every archived session, once for the app and
+once for sync.
+
+Strict lint found no violations in 1,372 files on the release source. The full suites ran on
+the code of `b7bedecb`, which differs from the release only in the changelog, README and
+version, and were not repeated. Swift Testing ran 4,828 app tests, including the 20 standalone
+ones, and 29 Linux-target tests; two Claude terminal tests failed under parallel load and
+passed when rerun alone. The 52 XCTest cases, 125 Python checks and the hub integration test
+passed. The hosted macOS job was still running when this was recorded.
+
+Apple accepted submission `be85cf00-7caf-4a1d-ae27-f9fb2883f0ae`. The arm64 app
+and dSYM share UUID `57F04CE7-8680-30CA-B6E8-D7454B578B77`. Verified Developer ID,
+hardened runtime, stapling, Gatekeeper, both signed feeds and the archive
+signature against the previous installed public key. All five downloaded draft
+and public files matched the originals. App ZIP SHA-256
+`001bafbf3a2d85047ba2435c3a28bb78b46c3e03b65064054ea336aa5a69deb4`.
+
+The draft archive was installed and launched from Applications before publication, after
+backing up the history database, usage sync files, scan caches and previous app. It matches
+the public archive. The history database passed its integrity check, and a sync upload
+completed about a minute after launch. The Codex caches from 0.62.1 were kept and now record
+prices for each model used. No archive was seen being unpacked in the first 10 minutes, in
+which Midas wrote 457 MB. The price lists had not changed since the last scan, so this did not
+yet exercise a price-list change. The managed usage hub was not upgraded or restarted. Site
+commit `c95673a` reached production and its download links return the verified archive. All 71
+browser checks passed locally and in production.
+
 ## 0.62.1 — Quieter sync
 
 [0.62.1, build 162](https://github.com/enzo-prism/midas/releases/tag/v0.62.1-midas.1)
