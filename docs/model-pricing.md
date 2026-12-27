@@ -26,6 +26,10 @@ models.dev publishes only one cache-write rate (5-minute), so Claude one-hour wr
 Anthropic-specific modifiers (fast mode, US-only inference, web search) come from the built-in rules in
 `CostUsagePricing+Claude.swift`; see [Claude](claude.md#cost-usage-local-log-scan).
 
+Cached Codex costs record the rates used for each model (`CostUsagePricing.codexPriceKey`). A refreshed
+catalog rereads Codex sessions only when one of those rates changed. A new rate that can affect a Codex
+cost must be added to that key.
+
 ## Units
 
 models.dev publishes costs as USD per 1M tokens. CodexBar converts those to USD per token in the metadata layer:

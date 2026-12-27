@@ -1,5 +1,11 @@
 # Changelog
 
+## Midas 0.62.2 — December 26, 2026
+
+- Midas rereads your Codex sessions for a price change only when a model you used
+  changed price. Before, any change in a public price list covering hundreds of
+  providers could make it reread every archived session, often once a day.
+
 ## Midas 0.62.1 — December 25, 2026
 
 - Midas waits up to three minutes for the sync hub to confirm an upload. A busy hub

@@ -11,10 +11,13 @@
 
 [Download Midas for Apple Silicon](https://github.com/enzo-prism/midas/releases/latest) · [Setup guide](docs/MIDAS_SETUP.md) · [Release history](docs/MIDAS_RELEASE.md)
 
-## Midas 0.62.1 — Lighter Gemini sync
+## Midas 0.62.2 — Fewer full rereads
 
-Midas reads a Gemini transcript again only after it changes, and waits longer for a busy
-sync hub to confirm an upload.
+Midas rereads archived Codex sessions for a price change only when a model you used changed
+price, so it writes less to your disk.
+
+Version 0.62.1 reads a Gemini transcript again only after it changes, and waits longer for a
+busy sync hub to confirm an upload.
 
 Version 0.62.0 changed how Codex usage is counted. Codex subagent sessions now count toward tokens and estimates, so earlier days can rise.
 It also uses less memory and processor time in the background. Its first launch rebuilds

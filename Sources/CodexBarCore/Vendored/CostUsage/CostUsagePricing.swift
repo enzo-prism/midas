@@ -522,18 +522,45 @@ enum CostUsagePricing {
         outputTokens: Int) -> Double
     {
         self.codexCostUSD(
-            pricing: CodexPricing(
-                inputCostPerToken: pricing.inputCostPerToken,
-                outputCostPerToken: pricing.outputCostPerToken,
-                cacheReadInputCostPerToken: pricing.cacheReadInputCostPerToken,
-                displayLabel: nil,
-                thresholdTokens: thresholdTokens ?? pricing.thresholdTokens,
-                inputCostPerTokenAboveThreshold: pricing.inputCostPerTokenAboveThreshold,
-                outputCostPerTokenAboveThreshold: pricing.outputCostPerTokenAboveThreshold,
-                cacheReadInputCostPerTokenAboveThreshold: pricing.cacheReadInputCostPerTokenAboveThreshold),
+            pricing: self.codexPricing(from: pricing, thresholdTokens: thresholdTokens),
             inputTokens: inputTokens,
             cachedInputTokens: cachedInputTokens,
             outputTokens: outputTokens)
+    }
+
+    private static func codexPricing(from pricing: ModelsDevPricingInfo, thresholdTokens: Int?) -> CodexPricing {
+        CodexPricing(
+            inputCostPerToken: pricing.inputCostPerToken,
+            outputCostPerToken: pricing.outputCostPerToken,
+            cacheReadInputCostPerToken: pricing.cacheReadInputCostPerToken,
+            displayLabel: nil,
+            thresholdTokens: thresholdTokens ?? pricing.thresholdTokens,
+            inputCostPerTokenAboveThreshold: pricing.inputCostPerTokenAboveThreshold,
+            outputCostPerTokenAboveThreshold: pricing.outputCostPerTokenAboveThreshold,
+            cacheReadInputCostPerTokenAboveThreshold: pricing.cacheReadInputCostPerTokenAboveThreshold)
+    }
+
+    /// Every rate `codexCostUSD` and `codexFastCostUSD` can apply to one model. Cached Codex costs stay
+    /// valid while this is unchanged, whatever else moved in the models.dev catalog.
+    static func codexPriceKey(model: String, modelsDevCatalog: ModelsDevCatalog?) -> String {
+        let builtIn = self.codex[self.normalizeCodexModel(model)]
+        let listed = modelsDevCatalog?.pricing(providerID: self.codexModelsDevProviderID, modelID: model)?.pricing
+        let pricing = listed.map { self.codexPricing(from: $0, thresholdTokens: builtIn?.thresholdTokens) } ?? builtIn
+        return [
+            self.optionalPricingFingerprint(pricing?.inputCostPerToken),
+            self.optionalPricingFingerprint(pricing?.outputCostPerToken),
+            self.optionalPricingFingerprint(pricing?.cacheReadInputCostPerToken),
+            pricing?.thresholdTokens.map(String.init) ?? "nil",
+            self.optionalPricingFingerprint(pricing?.inputCostPerTokenAboveThreshold),
+            self.optionalPricingFingerprint(pricing?.outputCostPerTokenAboveThreshold),
+            self.optionalPricingFingerprint(pricing?.cacheReadInputCostPerTokenAboveThreshold),
+            self.optionalPricingFingerprint(builtIn?.priorityInputCostPerToken),
+            self.optionalPricingFingerprint(builtIn?.priorityOutputCostPerToken),
+            self.optionalPricingFingerprint(builtIn?.priorityCacheReadInputCostPerToken),
+            self.optionalPricingFingerprint(self.codexAPIFastMultiplier(model: model)),
+            String(self.codexAPIFastAllowsLongContext(model: model)),
+            String(self.codexPriorityInputTokenLimit),
+        ].joined(separator: "|")
     }
 
     static func modelsDevCatalog(now: Date = Date(), cacheRoot: URL? = nil) -> ModelsDevCatalog? {
