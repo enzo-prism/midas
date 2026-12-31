@@ -1,5 +1,11 @@
 # Changelog
 
+## Midas 0.63.0 — December 31, 2026
+
+- Choose a day in Limits to see upcoming resets. Find current limits at 10% or less from Overview or the menu bar.
+- Expand a limit to check the other windows on that account, compare the same limit across accounts, or pin the displayed allowance to the menu bar. Press ⌘[ after opening a provider to return to your selection.
+- Last known readings show their age. A reset that passes between minute ticks moves out of the upcoming list without waiting for a provider refresh.
+
 ## Midas 0.62.2 — December 26, 2026
 
 - Midas rereads your Codex sessions for a price change only when a model you used

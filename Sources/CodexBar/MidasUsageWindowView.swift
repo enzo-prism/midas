@@ -17,6 +17,7 @@ struct MidasUsageWindowView: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @FocusState private var sidebarFocus: Destination?
     @State var crownFocus = MidasCrownFocus()
+    @State private var limitsBrowser = MidasLimits.Browser()
     @State private var returnCard: UsageProvider?
     @State private var crownPass = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -97,9 +98,22 @@ struct MidasUsageWindowView: View {
                                     presentation: self.presentation,
                                     accounts: self.actions.accountPresentations,
                                     hidePersonalInfo: self.settings.hidePersonalInfo),
-                                compact: false,
+                                browser: self.$limitsBrowser,
                                 refresh: self.actions.refresh,
-                                inspect: { self.selection.wrappedValue = .provider($0) })
+                                retry: self.actions.retryProvider ?? { _ in self.actions.refresh() },
+                                inspect: { self.navigation.provider = $0 },
+                                reveal: { proxy.scrollTo($0) },
+                                pin: { entry in
+                                    MidasLimitPin(
+                                        entry: entry,
+                                        settings: self.settings,
+                                        actions: self.actions,
+                                        presentation: self.presentation,
+                                        select: { choice in
+                                            self.settings.selectMidasMenuBar(choice)
+                                            self.actions.retryProvider?(choice.provider)
+                                        })
+                                })
                         } else if self.navigation.section == .data {
                             MidasHistorySettings(store: self.store)
                         } else if self.navigation.section == .value {
@@ -133,14 +147,20 @@ struct MidasUsageWindowView: View {
             .toolbar {
                 if case let .provider(provider) = self.selection.wrappedValue {
                     ToolbarItem(placement: .navigation) {
+                        let fromLimits = self.navigation.section == .limits
+                        let title = fromLimits ? "Back to limits" : "Back to overview"
                         Button {
-                            self.returnCard = provider
-                            self.selection.wrappedValue = .overview
+                            if fromLimits {
+                                self.navigation.showLimits()
+                            } else {
+                                self.returnCard = provider
+                                self.selection.wrappedValue = .overview
+                            }
                         } label: {
-                            Label("Back to overview", systemImage: "chevron.left")
+                            Label(title, systemImage: "chevron.left")
                         }
                         .keyboardShortcut("[", modifiers: .command)
-                        .help("Back to overview (⌘[)")
+                        .help(title + " (⌘[)")
                     }
                 }
                 ToolbarItem(placement: .primaryAction) {
@@ -164,6 +184,10 @@ struct MidasUsageWindowView: View {
             return .handled
         }
         .environment(\.midasCrownFocus, self.crownFocus)
+        .onChange(of: self.settings.hidePersonalInfo) { self.limitsBrowser = .init() }
+        .onChange(of: self.navigation.section) { _, section in
+            if section != .limits { self.limitsBrowser = .init() }
+        }
         .onChange(of: self.store.analytics.scopes) { self.crownFocus.clear() }
         .onChange(of: self.settings.midasSpendPeriodSelection) { self.crownFocus.pinnedDay = nil }
         .onChange(of: self.providers) { _, providers in
@@ -400,7 +424,10 @@ struct MidasUsageWindowView: View {
                         .padding(.horizontal, 13).padding(.vertical, 9).midasSurface()
                 }
                 if !limits.entries.isEmpty {
-                    MidasNextReset(limits: limits) { self.navigation.showLimits() }
+                    MidasNextReset(limits: limits) { filter in
+                        self.limitsBrowser = MidasLimits.Browser(filter: filter)
+                        self.navigation.showLimits()
+                    }
                 }
                 HStack(spacing: 8) {
                     Text(">_").font(.system(.body, design: .monospaced).bold()).foregroundStyle(MidasTheme.gold)

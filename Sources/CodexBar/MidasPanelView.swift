@@ -37,7 +37,7 @@ struct MidasPanelView: View {
                 self.header.padding(.horizontal, 13).frame(height: short ? 42 : 50)
                 Divider()
                 let selected = self.target ?? self.focusTarget(reading)
-                TimelineView(.everyMinute) { _ in
+                TimelineView(MidasLimitClock(reading.limits, pinned: reading.pinnedEntry())) { _ in
                     self.content(reading, short: short, now: Date(), selected: selected)
                 }
                 Divider()
@@ -221,6 +221,7 @@ struct MidasPanelView: View {
                     if let entry, entry.id.provider == provider {
                         MidasPanelQuota(entry: entry, now: now, retry: { self.retry(provider) })
                             .padding(12).midasSurface()
+                        MidasRelatedLimits(entries: reading.limits.related(to: entry.id), now: now)
                         if !self.masked {
                             self.pinAction(entry)
                         }

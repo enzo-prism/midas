@@ -93,10 +93,23 @@ A passed deadline shows a pending update until the provider confirms a new readi
 A short refill marks a confirmed increase for that specific account and window.
 Sort by **Next reset**, **Least left**, or **Most left**.
 Each row belongs to one account and one limit. A session can reset while a weekly limit still
-applies. Select a row for provider details. This never changes the account used by your tools.
+applies. In the panel, click the low count to see limits with the least remaining first.
 
-Choose **Open limits** to compare accounts in the larger Usage window. Press Command–F to
-filter by provider, displayed account name or limit. **Even pace** divides the remaining
+Choose **Open limits** to compare accounts in the larger Usage window.
+
+- Click a day to see its resets. The chart counts the next reported reset for each current
+  limit in the next seven local calendar days, starting today. It does not repeat a session
+  every five hours. **All** includes later resets and limits without a reported time.
+- **Low** shows current limits with 10% or less remaining. **Last known** shows older readings
+  and updates still awaiting confirmation. Press ⌘F to search by provider, account or limit.
+- Expand a row to check the other limits on that account, even if the filter hid them.
+  Midas also shows current readings for the same window on other accounts with that provider.
+  Equal percentages on different plans can represent different amounts of work.
+- Use **Refresh** to check the provider again. The pin button names the allowance the menu
+  bar can display. Pinning leaves your sign-in alone. After opening the provider, use ⌘[
+  to return to the selected limit.
+
+**Even pace** divides the remaining
 percentage of the original allowance across the time left. For example, 30% remaining over
 three days gives 10% of the allowance per day. This assumes equal use. For windows under a
 day Midas shows an hourly rate, and under an hour it omits the rate. Unknown durations or

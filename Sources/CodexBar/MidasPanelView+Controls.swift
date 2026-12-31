@@ -165,31 +165,63 @@ extension MidasPanelView {
         if let retry = self.actions.retryProvider { retry(provider) } else { self.actions.refresh() }
     }
 
-    @ViewBuilder func pinAction(_ entry: MidasLimits.Entry) -> some View {
-        let provider = entry.id.provider
+    func pinAction(_ entry: MidasLimits.Entry) -> some View {
+        MidasLimitPin(
+            entry: entry,
+            settings: self.settings,
+            actions: self.actions,
+            presentation: self.presentation,
+            select: self.selectMenuBar,
+            change: self.showMenuBarPage)
+    }
+}
+
+struct MidasLimitPin: View {
+    let entry: MidasLimits.Entry
+    let settings: SettingsStore
+    let actions: MidasActions
+    let presentation: (UsageProvider) -> MidasProviderPresentation
+    let select: (MidasMenuBarChoice) -> Void
+    var change: (() -> Void)?
+
+    var body: some View {
+        let provider = self.entry.id.provider
+        let mode = self.settings.midasMenuBarMode.showing(provider, constellation: self.settings.midasConstellation)
         let pin = self.settings.midasMenuBarAccountID(for: provider)
-        let pinned = self.settings.midasMenuBarFocusProvider == provider && self.displaysPin && pin == entry.id.account
-        let account = self.actions.menuBarAccountPresentations(provider).first { $0.id == entry.id.account }
-        let item = entry.id.account == nil ? self.presentation(provider) : account?.presentation
-        let quota = item.flatMap { self.settings.midasMenuBarMode == .focus
-            ? MidasMenuBarPresentation.quota($0) : MidasMenuBarPresentation.orbitQuota($0)
+        let pinned = self.settings.midasMenuBarFocusProvider == provider
+            && self.settings.midasMenuBarMode == mode && pin == self.entry.id.account
+        let item = self.item
+        let quota = item.flatMap { mode == .orbit
+            ? MidasMenuBarPresentation.orbitQuota($0) : MidasMenuBarPresentation.quota($0)
         }
-        if let quota {
+        if let quota, quota.statusText == nil {
             VStack(alignment: .leading, spacing: 7) {
-                if quota.id != entry.metric.id {
+                if quota.id != self.entry.metric.id {
                     Text("\(quota.title) · \(quota.valueText)").foregroundStyle(MidasTheme.secondaryText)
                 }
                 Button {
-                    self.selectMenuBar(.init(provider: provider, accountID: entry.id.account))
+                    self.select(.init(provider: provider, accountID: self.entry.id.account))
                 } label: {
                     Label(
                         pinned ? "Pinned in menu bar" : "Pin \(quota.title.lowercased()) to menu bar",
                         systemImage: pinned ? "checkmark" : "pin")
                 }.disabled(pinned).buttonStyle(.bordered)
-                if pinned {
-                    Button("Choose another account…") { self.showMenuBarPage() }.buttonStyle(.link)
+                    .help("Changes the menu bar display only. Your sign-in stays the same.")
+                if pinned, let change {
+                    Button("Choose another account…", action: change).buttonStyle(.link)
                 }
             }
         }
+    }
+
+    private var item: MidasProviderPresentation? {
+        let provider = self.entry.id.provider
+        guard let id = self.entry.id.account else {
+            let item = self.presentation(provider)
+            return item.provider == provider ? item : nil
+        }
+        return self.actions.menuBarAccountPresentations(provider).first {
+            $0.id == id && $0.presentation.provider == provider
+        }?.presentation
     }
 }

@@ -133,3 +133,86 @@ struct MidasLimits {
         return Schedule(current: current.sorted(by: precedes), outdated: outdated.sorted(by: precedes))
     }
 }
+
+extension MidasLimits {
+    enum Filter: Equatable {
+        case all, low, lastKnown, day(Date)
+    }
+
+    struct Browser {
+        var order = Order.reset
+        var search = ""
+        var filter = Filter.all
+        var expanded: Entry.ID?
+
+        mutating func select(_ filter: Filter) {
+            self.filter = filter
+            self.expanded = nil
+        }
+    }
+
+    struct Day: Identifiable {
+        struct Segment: Identifiable {
+            let id: UsageProvider
+            let count: Int
+        }
+
+        let id: Date
+        let count: Int
+        let segments: [Segment]
+
+        init(date: Date, entries: [Entry]) {
+            self.id = date
+            self.count = entries.count
+            self.segments = Dictionary(grouping: entries, by: { $0.id.provider })
+                .map { Segment(id: $0.key, count: $0.value.count) }
+                .sorted { $0.id.rawValue < $1.id.rawValue }
+        }
+    }
+
+    /// Only compare like windows on explicitly scoped accounts. Percentage is not transferable capacity.
+    func comparable(to entry: Entry, at now: Date) -> [Entry] {
+        guard entry.id.account != nil, let minutes = entry.metric.rateWindow?.windowMinutes, minutes > 0
+        else { return [] }
+        return self.entries.filter {
+            $0.id.provider == entry.id.provider && $0.id.account != nil && $0.id.account != entry.id.account
+                && $0.id.window == entry.id.window && $0.metric.title == entry.metric.title
+                && $0.metric.rateWindow?.windowMinutes == minutes && !$0.isOld(now) && !$0.isPending(now)
+        }.sorted { $0.metric.remainingPercent > $1.metric.remainingPercent }
+    }
+
+    /// A window can be model-specific. Show its siblings without trying to infer account availability.
+    func related(to id: Entry.ID) -> [Entry] {
+        self.entries.filter { $0.id.provider == id.provider && $0.id.account == id.account && $0.id != id }
+    }
+}
+
+extension MidasLimits.Schedule {
+    var low: [MidasLimits.Entry] {
+        self.current.filter { $0.metric.remainingPercent <= 10 }
+    }
+
+    func matching(_ filter: MidasLimits.Filter, calendar: Calendar = .current) -> Self {
+        switch filter {
+        case .all: self
+        case .low: Self(current: self.low, outdated: [])
+        case .lastKnown: Self(current: [], outdated: self.outdated)
+        case let .day(date):
+            Self(current: self.current.filter {
+                guard let reset = $0.metric.resetsAt else { return false }
+                return calendar.isDate(reset, inSameDayAs: date)
+            }, outdated: [])
+        }
+    }
+
+    /// Count only the next reported reset of each current window. Never extrapolate recurrence.
+    func week(at now: Date, calendar: Calendar = .current) -> [MidasLimits.Day] {
+        let today = calendar.startOfDay(for: now)
+        let byDate = Dictionary(grouping: self.current, by: { $0.metric.resetsAt.map(calendar.startOfDay) })
+        return (0..<7).compactMap { offset in
+            guard let date = calendar.date(byAdding: .day, value: offset, to: today) else { return nil }
+            let start = calendar.startOfDay(for: date)
+            return MidasLimits.Day(date: start, entries: byDate[start] ?? [])
+        }
+    }
+}

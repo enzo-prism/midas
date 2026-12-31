@@ -57,34 +57,49 @@ struct MidasProviderKey: View {
 
 struct MidasNextReset: View {
     let limits: MidasLimits
-    let open: () -> Void
+    let open: (MidasLimits.Filter) -> Void
 
     var body: some View {
-        TimelineView(.everyMinute) { _ in
+        TimelineView(MidasLimitClock(self.limits)) { _ in
             let now = Date()
             let schedule = self.limits.schedule(at: now, order: .reset)
-            if let next = schedule.next {
-                self.row(next, now: now, pending: false)
-            } else if let pending = schedule.outdated.first(where: { $0.isPending(now) && !$0.isOld(now) }) {
-                self.row(pending, now: now, pending: true)
+            HStack(spacing: 8) {
+                if let next = schedule.next {
+                    self.row(next, now: now)
+                } else if !schedule.outdated.isEmpty {
+                    Button { self.open(.lastKnown) } label: {
+                        Label("Check last known limits", systemImage: "clock.badge.exclamationmark")
+                    }.buttonStyle(MidasRowStyle(inset: 4))
+                    Spacer()
+                }
+                let low = schedule.low.count
+                if low > 0 {
+                    Button { self.open(.low) } label: {
+                        Label("\(low) low", systemImage: "exclamationmark.triangle")
+                            .font(.callout.weight(.medium)).foregroundStyle(MidasTheme.warning)
+                            .padding(.horizontal, 9).frame(height: 26)
+                            .background(MidasTheme.warning.opacity(0.09), in: Capsule())
+                    }
+                    .fixedSize().buttonStyle(MidasRowStyle(radius: 13))
+                    .help("Show current limits with 10% or less left")
+                    .accessibilityLabel("Show low limits, \(low) with 10 percent or less remaining")
+                }
             }
         }
     }
 
-    private func row(_ entry: MidasLimits.Entry, now: Date, pending: Bool) -> some View {
-        Button(action: self.open) {
+    private func row(_ entry: MidasLimits.Entry, now: Date) -> some View {
+        Button { self.open(.all) } label: {
             HStack(spacing: 10) {
                 Text(">").font(.system(.body, design: .monospaced).bold())
                     .foregroundStyle(MidasTheme.gold).accessibilityHidden(true)
-                Text(pending ? "Reset" : "Next reset").fontWeight(.semibold).fixedSize()
+                Text("Next reset").fontWeight(.semibold).fixedSize()
                 MidasProviderLogo(provider: entry.id.provider, size: 17)
                     .accessibilityHidden(true)
                 Text("\(entry.title) · \(entry.metric.title)").lineLimit(1).truncationMode(.middle)
-                if !pending {
-                    Text(entry.metric.valueText)
-                        .foregroundStyle(entry.metric.remainingPercent <= 10 ? MidasTheme.warning : MidasTheme.text)
-                        .fixedSize()
-                }
+                Text(entry.metric.valueText)
+                    .foregroundStyle(entry.metric.remainingPercent <= 10 ? MidasTheme.warning : MidasTheme.text)
+                    .fixedSize()
                 Spacer(minLength: 0)
                 Text(entry.countdown(now)).font(.system(.callout, design: .monospaced)).fixedSize()
                 MidasRowChevron()

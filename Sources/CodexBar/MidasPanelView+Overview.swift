@@ -28,8 +28,25 @@ extension MidasPanelView {
                 self.watch(reading, short: short, now: now)
                     .padding(.vertical, short ? 5 : 9)
             }
+            let low = schedule.low.count
+            if schedule.next != nil || low > 0 {
+                HStack {
+                    Text(schedule.next == nil ? "Limits" : "Next reset")
+                    Spacer()
+                    if low > 0 {
+                        Button {
+                            self.sort = .low
+                            self.showLimits()
+                        } label: {
+                            Label("\(low) low", systemImage: "exclamationmark.triangle")
+                                .foregroundStyle(MidasTheme.warning).frame(minHeight: 20)
+                        }
+                        .buttonStyle(MidasRowStyle(inset: 4, radius: 5))
+                        .help("Show limits with the least remaining first")
+                    }
+                }.font(.system(size: 11, weight: .medium)).foregroundStyle(MidasTheme.secondaryText)
+            }
             if let next = schedule.next {
-                self.caption("Next reset", right: next.metric.remainingPercent <= 10 ? "Low capacity" : "")
                 let id = MidasPanelTarget.limit(next.id)
                 MidasLimitRow(entry: next, now: now, compact: true, outdated: false) {
                     self.inspect(id)

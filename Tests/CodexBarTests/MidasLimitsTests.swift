@@ -124,3 +124,106 @@ struct MidasLimitsTests {
         #expect(navigation.showsHistory && navigation.section == .analytics)
     }
 }
+
+extension MidasLimitsTests {
+    @Test func filterCannotTurnAStaleReadingIntoCurrentCapacity() {
+        let item = self.item(self.window(100, 300, 97), self.window(90, 10080, nil))
+        let limits = self.limits(item)
+        let active = limits.schedule(at: self.now, order: .high)
+        #expect(active.low.map(\.metric.remainingPercent) == [10, 0])
+        #expect(active.week(at: self.now).map(\.count).reduce(0, +) == 1)
+        let expired = limits.schedule(at: self.now.addingTimeInterval(97), order: .low)
+        #expect(expired.matching(.low).current.map(\.id.window) == ["secondary"])
+        #expect(expired.matching(.low).outdated.isEmpty)
+        #expect(expired.matching(.lastKnown).outdated.map(\.id.window) == ["primary"])
+        #expect(expired.matching(.lastKnown).current.isEmpty)
+        #expect(expired.week(at: self.now).flatMap(\.segments).isEmpty)
+        #expect(expired.next == nil)
+        let old = limits.schedule(at: self.now.addingTimeInterval(901), order: .low)
+        #expect(old.low.isEmpty)
+        #expect(old.matching(.all).outdated.count == 2)
+    }
+
+    @Test func resetWeekUsesLocalCalendarDaysAcrossBothClockChanges() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "America/Los_Angeles"))
+        for (month, day, hours) in [(3, 8, 23), (11, 1, 25)] {
+            let today = try #require(calendar.date(from: DateComponents(year: 2026, month: month, day: day)))
+            let midnight = today.addingTimeInterval(Double(hours * 3600))
+            let item = self.item(
+                self.window(75, 300, midnight.timeIntervalSince(self.now) - 1),
+                self.window(85, 10080, midnight.timeIntervalSince(self.now)))
+            let schedule = MidasLimits.Schedule(current: self.limits(item).entries, outdated: [])
+            let days = schedule.week(at: today, calendar: calendar)
+            #expect(days.map(\.count) == [1, 1, 0, 0, 0, 0, 0])
+            #expect(days[1].id == midnight)
+            #expect(schedule.matching(.day(midnight), calendar: calendar).current.map(\.id.window) == ["secondary"])
+        }
+    }
+
+    @Test func aResetBelongsToOneDayAndOnlyTheChosenAccountsOtherWindowsAppear() throws {
+        let item = self.item(self.window(5, 300, 120), self.window(100, 10080, 8 * 86400))
+        let accounts = ["one", "two"].map { id in
+            MidasAccountPresentation(id: id, isPrimary: id == "one", presentation: item, displayName: "Personal")
+        }
+        let limits = MidasLimits(
+            providers: [.codex],
+            presentation: { _ in item },
+            accounts: { _ in accounts },
+            hidePersonalInfo: true)
+        let schedule = limits.schedule(at: self.now, order: .high)
+        let days = schedule.week(at: self.now)
+        #expect(days.map(\.count).reduce(0, +) == 2)
+        let day = try #require(days.first { !$0.segments.isEmpty })
+        #expect(day.segments.map(\.count) == [2])
+        #expect(day.segments.map(\.id) == [.codex])
+        let filtered = schedule.matching(.day(day.id))
+        #expect(filtered.current.count == 2)
+        let entry = try #require(filtered.current.first)
+        let related = limits.related(to: entry.id)
+        #expect(related.map(\.id.account) == [entry.id.account])
+        #expect(related.map(\.id.window) == ["secondary"])
+        #expect(related.first?.metric.isExhausted == true)
+        #expect(limits.related(to: .init(provider: .claude, account: entry.id.account, window: "primary")).isEmpty)
+        #expect(limits.related(to: .init(provider: .codex, account: nil, window: "primary")).isEmpty)
+    }
+
+    @Test func ticksIncludeResetAndAgeBoundariesWithoutSecondPolling() throws {
+        let limits = self.limits(self.item(self.window(99, 300, 13), self.window(50, 10080, 600)))
+        let clock = MidasLimitClock(limits)
+        let ticks = Array(clock.entries(from: self.now, mode: .normal).prefix(20))
+        #expect(ticks.contains(self.now.addingTimeInterval(13)))
+        #expect(ticks.contains(self.now.addingTimeInterval(901)))
+        #expect(ticks == Array(Set(ticks)).sorted())
+        #expect(try #require(ticks.last) > self.now.addingTimeInterval(960))
+    }
+}
+
+extension MidasLimitsTests {
+    @Test func comparisonRequiresTheSameProviderWindowAndCurrentReadings() throws {
+        func account(_ id: String, _ used: Double, _ minutes: Int, stale: Bool = false) -> MidasAccountPresentation {
+            MidasAccountPresentation(
+                id: id,
+                isPrimary: id == "selected",
+                presentation: self.item(self.window(used, minutes, 60), stale: stale),
+                displayName: id)
+        }
+        let accounts = [
+            account("selected", 80, 300),
+            account("stale", 0, 300, stale: true),
+            account("different", 0, 120),
+            account("lower", 99, 300),
+            account("higher", 10, 300),
+        ]
+        let limits = MidasLimits(
+            providers: [.codex],
+            presentation: { _ in self.item(nil) },
+            accounts: { _ in accounts },
+            hidePersonalInfo: false)
+        let first = try #require(limits.entries.first)
+        #expect(limits.comparable(to: first, at: self.now).map(\.account) == ["higher", "lower"])
+        #expect(limits.comparable(to: first, at: self.now.addingTimeInterval(60)).isEmpty)
+        let unscoped = try #require(self.limits(self.item(self.window(10, 300, 120))).entries.first)
+        #expect(limits.comparable(to: unscoped, at: self.now).isEmpty)
+    }
+}

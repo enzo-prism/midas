@@ -11,6 +11,12 @@
 
 [Download Midas for Apple Silicon](https://github.com/enzo-prism/midas/releases/latest) · [Setup guide](docs/MIDAS_SETUP.md) · [Release history](docs/MIDAS_RELEASE.md)
 
+## Midas 0.63.0 — Reset calendar
+
+Open **Limits** (⌘2) and choose a day to see which allowances reset. **Low** finds current
+limits at 10% or less. Expand a row to see the other limits on that account and compare the
+same window across accounts. Pin an allowance to the menu bar without changing your sign-in.
+
 ## Midas 0.62.2 — Fewer full rereads
 
 Midas rereads archived Codex sessions for a price change only when a model you used changed
