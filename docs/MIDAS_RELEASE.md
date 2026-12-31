@@ -4,6 +4,32 @@ Midas releases belong exclusively to [enzo-prism/midas](https://github.com/enzo-
 The inherited `.mac-release.env`, `Scripts/release.sh`, and `Scripts/sign-and-notarize.sh` target
 upstream CodexBar and must not be used unchanged to publish this fork.
 
+## 0.63.0 — Reset calendar
+
+[0.63.0, build 164](https://github.com/enzo-prism/midas/releases/tag/v0.63.0-midas.1)
+ships from `07af40aa`. Choose a day to see its upcoming resets in Limits, filter current
+allowances at 10% or less, compare matching limits across accounts and pin one to the menu bar.
+
+The clean release checkout passed strict lint across 1,375 files and 125 targeted tests
+in 14 suites. The [hosted checks](https://github.com/enzo-prism/midas/actions/runs/53050474482)
+passed both Linux jobs, the Python job and the macOS sync integration test. The remaining
+macOS Swift suite was still running when this was recorded.
+
+Apple accepted submission `f5c45cff-1d95-4089-a148-fdfe8eadb7bb`. The arm64 app and
+dSYM share UUID `38953207-2522-39D2-8EF8-2E9E9C8E18E5`. Verified Developer ID, hardened
+runtime, stapling and Gatekeeper. Both signed feeds resolved through the latest release.
+The previous app’s public key verified the update signature. All five draft and public
+downloads matched the local files. App ZIP SHA-256
+`ad0aaf5120ebc0fc05dd3b936bb252b8147cf81c1f810e47c90f8952a50d9066`.
+
+Installed the public download after backing up the previous app, history database, usage sync
+and scan caches. All 1,075 installed files and symlinks matched the archive. The app stayed running and
+the history integrity check passed. Site commit
+`e7e729b` added an interactive reset calendar and Low filter. Both production download links
+returned the verified archive. All 72 browser checks passed locally. During deployment the
+homepage script briefly returned a 404. Once the live scripts matched the build, all 72
+browser checks passed in a fresh production run.
+
 ## 0.62.2 — Fewer full rereads
 
 [0.62.2, build 163](https://github.com/enzo-prism/midas/releases/tag/v0.62.2-midas.1)
