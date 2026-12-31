@@ -11,9 +11,9 @@ ships from `07af40aa`. Choose a day to see its upcoming resets in Limits, filter
 allowances at 10% or less, compare matching limits across accounts and pin one to the menu bar.
 
 The clean release checkout passed strict lint across 1,375 files and 125 targeted tests
-in 14 suites. The [hosted checks](https://github.com/enzo-prism/midas/actions/runs/53050474482)
-passed both Linux jobs, the Python job and the macOS sync integration test. The remaining
-macOS Swift suite was still running when this was recorded.
+in 14 suites. All four [hosted checks](https://github.com/enzo-prism/midas/actions/runs/53050474482)
+passed, including the macOS Swift suite and sync integration test, the Python job and
+the Linux builds and tests for arm64 and x64.
 
 Apple accepted submission `f5c45cff-1d95-4089-a148-fdfe8eadb7bb`. The arm64 app and
 dSYM share UUID `38953207-2522-39D2-8EF8-2E9E9C8E18E5`. Verified Developer ID, hardened
