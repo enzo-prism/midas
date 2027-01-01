@@ -44,6 +44,91 @@ struct CursorUsageStatusV2: Decodable, Sendable, Equatable {
 
     let availability: String?
     let weeklyIncludedUsage: WeeklyIncludedUsage?
+    let monthlyUsage: MonthlyUsage?
+    let weeklyIncludedUsageByProduct: [ProductUsage]?
+
+    struct MonthlyUsage: Decodable, Sendable, Equatable {
+        let usedCents: Double?
+        let limitCents: Double?
+        let resetsAt: Date?
+
+        private enum CodingKeys: CodingKey { case usedCents, limitCents, resetsAt }
+
+        init(from decoder: Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            self.usedCents = CursorV2Number.double(values, .usedCents)
+            self.limitCents = CursorV2Number.double(values, .limitCents)
+            self.resetsAt = CursorV2Number.date(values, .resetsAt)
+        }
+    }
+
+    struct ProductUsage: Decodable, Sendable, Equatable {
+        let product: String?
+        let cents: Double?
+
+        private enum CodingKeys: CodingKey { case product, cents }
+
+        init(from decoder: Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            self.product = try? values.decode(String.self, forKey: .product)
+            self.cents = CursorV2Number.double(values, .cents)
+        }
+    }
+
+    private enum CodingKeys: CodingKey {
+        case availability, weeklyIncludedUsage, monthlyUsage, weeklyIncludedUsageByProduct
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.availability = try values.decodeIfPresent(String.self, forKey: .availability)
+        self.weeklyIncludedUsage = try values.decodeIfPresent(WeeklyIncludedUsage.self, forKey: .weeklyIncludedUsage)
+        self.monthlyUsage = try? values.decode(MonthlyUsage.self, forKey: .monthlyUsage)
+        self.weeklyIncludedUsageByProduct = try? values.decode(
+            [ProductUsage].self,
+            forKey: .weeklyIncludedUsageByProduct)
+    }
+
+    func weeklySnapshot(summary: CursorUsageSummary, user: CursorUserInfo?, now: Date = .now) -> CursorStatusSnapshot? {
+        guard self.availability == "available", let week = self.weeklyIncludedUsage,
+              let used = week.usedCents, used >= 0, let budget = week.budgetCents, budget > 0,
+              let reset = week.resetsAt, reset > now, (week.periodStart ?? now) <= now
+        else { return nil }
+        let percent = min(100, used / budget * 100)
+        let monthly = self.monthlyUsage
+        return CursorStatusSnapshot(
+            planPercentUsed: percent,
+            planUsedUSD: used / 100,
+            planLimitUSD: budget / 100,
+            onDemandUsedUSD: (monthly?.usedCents ?? Double(summary.individualUsage?.onDemand?.used ?? 0)) / 100,
+            onDemandLimitUSD: monthly?.limitCents.map { $0 / 100 },
+            teamOnDemandUsedUSD: nil,
+            teamOnDemandLimitUSD: nil,
+            billingCycleEnd: monthly?.resetsAt,
+            membershipType: summary.membershipType,
+            accountEmail: user?.email,
+            accountName: user?.name,
+            rawJSON: nil,
+            grokBotWeeklyUsedPercent: percent,
+            grokBotWeeklyReset: reset,
+            isUnifiedWeeklyPlan: true,
+            weeklyUsage: CursorWeeklyUsage(products: self.products(used: used, budget: budget)))
+    }
+
+    private func products(used: Double, budget: Double) -> [CursorWeeklyUsage.Product] {
+        let names = ["cursor": "Grok Build", "grok-build": "Grok Build", "grok-bot": "Grok Bot", "bugbot": "Bugbot"]
+        var totals: [String: Double] = [:]
+        for row in self.weeklyIncludedUsageByProduct ?? [] {
+            guard let id = row.product?.lowercased(), !id.isEmpty, let cents = row.cents, cents >= 0 else { return [] }
+            totals[names[id] ?? "Other", default: 0] += cents
+        }
+        // Product cents may round independently. Do not show a stale or incomplete split.
+        guard abs(totals.values.reduce(0, +) - used) <= 1 else { return [] }
+        return ["Grok Build", "Grok Bot", "Bugbot", "Other"].compactMap { name in
+            guard let amount = totals[name] else { return nil }
+            return CursorWeeklyUsage.Product(name: name, usedPercent: min(100, amount / budget * 100))
+        }
+    }
 }
 
 struct CursorDailyUsageResponse: Decodable, Sendable {
@@ -252,7 +337,7 @@ struct CursorDailyUsageFetcher: Sendable {
 
     // MARK: Requests
 
-    private func fetchStatus(cookieHeader: String) async throws -> CursorUsageStatusV2? {
+    func fetchStatus(cookieHeader: String) async throws -> CursorUsageStatusV2? {
         var components = URLComponents(
             url: self.baseURL.appendingPathComponent("/api/dashboard/v2/usage-status"),
             resolvingAgainstBaseURL: false)
@@ -331,7 +416,7 @@ struct CursorDailyUsageFetcher: Sendable {
     private func decode<Value: Decodable>(_: Value.Type, request: URLRequest) async throws -> Value? {
         let (data, response) = try await self.transport.data(for: request)
         guard let http = response as? HTTPURLResponse else { return nil }
-        if http.statusCode == 401 { throw CursorStatusProbeError.notLoggedIn }
+        if http.statusCode == 401 || http.statusCode == 403 { throw CursorStatusProbeError.notLoggedIn }
         guard http.statusCode == 200 else { return nil }
         return try? JSONDecoder().decode(Value.self, from: data)
     }

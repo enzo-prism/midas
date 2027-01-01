@@ -329,8 +329,9 @@ public struct MidasUsageSyncLedger: Sendable {
             for event in publication.events {
                 providers.insert(event.provider)
             }
+            // Re-publishing the same dashboard history after an auth failure does not refresh it.
             for row in publication.accountDays {
-                providers.insert(row.provider)
+                providerUpdatedAt[row.provider] = max(providerUpdatedAt[row.provider] ?? .distantPast, row.observedAt)
             }
             for provider in providers {
                 providerUpdatedAt[provider] = max(providerUpdatedAt[provider] ?? .distantPast, publication.publishedAt)

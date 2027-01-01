@@ -341,6 +341,7 @@ struct MidasOverviewMetrics: View {
                     .font(.caption)
                     .foregroundStyle(usage.error != nil ? MidasTheme.warning : MidasTheme.secondaryText)
             }
+            if self.accounts.count <= 1 { MidasWeeklyProductUsage(presentation: usage) }
             if self.item.dgxSpark == nil, self.accounts.count <= 1, usage.resetCreditsText != nil {
                 MidasBankedResetsRow(presentation: usage)
             }

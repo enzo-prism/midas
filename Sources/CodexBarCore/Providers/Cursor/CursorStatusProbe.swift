@@ -16,6 +16,7 @@ public enum CursorCookieImporter {
     private static let cookieClient = BrowserCookieClient()
     private static let sessionCookieNames: Set<String> = [
         "WorkosCursorSessionToken",
+        "sso",
         "__Secure-next-auth.session-token",
         "next-auth.session-token",
         // WorkOS AuthKit (common default; configurable server-side)
@@ -25,6 +26,18 @@ public enum CursorCookieImporter {
         "authjs.session-token",
         "__Secure-authjs.session-token",
     ]
+
+    /// Keep browser analytics, refresh tokens and unrelated cookies out of saved account headers.
+    public static func sessionHeader(_ header: String) -> String? {
+        let pairs = header.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }
+        let sessions = pairs.filter { pair in
+            guard let equal = pair.firstIndex(of: "=") else { return false }
+            return self.sessionCookieNames.contains(String(pair[..<equal]))
+        }
+        let workOS = sessions.filter { $0.hasPrefix("WorkosCursorSessionToken=") }
+        let selected = workOS.isEmpty ? sessions : workOS
+        return selected.isEmpty ? nil : selected.joined(separator: "; ")
+    }
 
     /// Hosts whose cookies may authenticate Cursor web/API requests.
     private static let cookieDomains = [
@@ -504,6 +517,7 @@ public struct CursorStatusSnapshot: Sendable {
     public let isUnifiedWeeklyPlan: Bool
     /// Display tier of a unified plan (e.g. "Ultra"), when the dashboard reports it.
     public let unifiedPlanName: String?
+    public let weeklyUsage: CursorWeeklyUsage?
 
     /// Whether this is a legacy request-based plan (vs token-based)
     public var isLegacyRequestPlan: Bool {
@@ -554,10 +568,12 @@ public struct CursorStatusSnapshot: Sendable {
         grokBotTrialEndsAt: Date? = nil,
         grokBotUnavailableReason: String? = nil,
         isUnifiedWeeklyPlan: Bool = false,
-        unifiedPlanName: String? = nil)
+        unifiedPlanName: String? = nil,
+        weeklyUsage: CursorWeeklyUsage? = nil)
     {
         self.isUnifiedWeeklyPlan = isUnifiedWeeklyPlan
         self.unifiedPlanName = unifiedPlanName
+        self.weeklyUsage = weeklyUsage
         self.planPercentUsed = planPercentUsed
         self.autoPercentUsed = autoPercentUsed
         self.apiPercentUsed = apiPercentUsed
@@ -705,7 +721,7 @@ public struct CursorStatusSnapshot: Sendable {
                     resetsAt: self.billingCycleEnd,
                     resetDescription: self.billingCycleEnd.map { Self.formatResetDate($0) }))]
         }
-        if let otherPool = self.otherModelsUsedPercent {
+        if let otherPool = self.otherModelsUsedPercent, !self.isUnifiedWeeklyPlan {
             extraWindows = (extraWindows ?? []) + [NamedRateWindow(
                 id: "cursor-pool-other",
                 title: "Other Models",
@@ -755,7 +771,8 @@ public struct CursorStatusSnapshot: Sendable {
             tertiary: tertiary,
             extraRateWindows: extraWindows,
             providerCost: providerCost,
-            cursorRequests: cursorRequests,
+            cursorRequests: self.isUnifiedWeeklyPlan ? nil : cursorRequests,
+            cursorWeeklyUsage: self.weeklyUsage,
             updatedAt: Date(),
             identity: identity)
     }
@@ -828,133 +845,6 @@ public enum CursorStatusProbeError: LocalizedError, Sendable {
     }
 }
 
-// MARK: - Cursor Session Store
-
-public actor CursorSessionStore {
-    public static let shared = CursorSessionStore()
-
-    private var sessionCookies: [HTTPCookie] = []
-    private var hasLoadedFromDisk = false
-    private let fileURL: URL
-
-    private init() {
-        let fm = FileManager.default
-        let appSupport = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? fm.temporaryDirectory
-        let dir = appSupport.appendingPathComponent(MidasIdentity.supportDirectoryName, isDirectory: true)
-        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
-        self.fileURL = dir.appendingPathComponent("cursor-session.json")
-
-        // Load saved cookies on init
-        Task { await self.loadFromDiskIfNeeded() }
-    }
-
-    init(fileURL: URL) {
-        self.fileURL = fileURL
-        Task { await self.loadFromDiskIfNeeded() }
-    }
-
-    public func setCookies(_ cookies: [HTTPCookie]) {
-        self.hasLoadedFromDisk = true
-        self.sessionCookies = cookies
-        self.saveToDisk()
-    }
-
-    public func getCookies() -> [HTTPCookie] {
-        self.loadFromDiskIfNeeded()
-        return self.sessionCookies
-    }
-
-    public func clearCookies() {
-        self.hasLoadedFromDisk = true
-        self.sessionCookies = []
-        try? FileManager.default.removeItem(at: self.fileURL)
-    }
-
-    public func hasValidSession() -> Bool {
-        self.loadFromDiskIfNeeded()
-        return !self.sessionCookies.isEmpty
-    }
-
-    #if DEBUG
-    func resetForTesting(clearDisk: Bool = true) {
-        self.hasLoadedFromDisk = false
-        self.sessionCookies = []
-        if clearDisk {
-            try? FileManager.default.removeItem(at: self.fileURL)
-        }
-    }
-    #endif
-
-    private func loadFromDiskIfNeeded() {
-        guard !self.hasLoadedFromDisk else { return }
-        self.hasLoadedFromDisk = true
-        self.loadFromDisk()
-    }
-
-    private func saveToDisk() {
-        // Convert cookie properties to JSON-serializable format
-        // Date values must be converted to TimeInterval (Double)
-        let cookieData = self.sessionCookies.compactMap { cookie -> [String: Any]? in
-            guard let props = cookie.properties else { return nil }
-            var serializable: [String: Any] = [:]
-            for (key, value) in props {
-                let keyString = key.rawValue
-                if let date = value as? Date {
-                    // Convert Date to TimeInterval for JSON compatibility
-                    serializable[keyString] = date.timeIntervalSince1970
-                    serializable[keyString + "_isDate"] = true
-                } else if let url = value as? URL {
-                    serializable[keyString] = url.absoluteString
-                    serializable[keyString + "_isURL"] = true
-                } else if JSONSerialization.isValidJSONObject([value]) ||
-                    value is String ||
-                    value is Bool ||
-                    value is NSNumber
-                {
-                    serializable[keyString] = value
-                }
-            }
-            return serializable
-        }
-        guard !cookieData.isEmpty,
-              let data = try? JSONSerialization.data(withJSONObject: cookieData, options: [.prettyPrinted])
-        else {
-            return
-        }
-        try? data.write(to: self.fileURL)
-    }
-
-    private func loadFromDisk() {
-        guard let data = try? Data(contentsOf: self.fileURL),
-              let cookieArray = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]
-        else { return }
-
-        self.sessionCookies = cookieArray.compactMap { props in
-            // Convert back to HTTPCookiePropertyKey dictionary
-            var cookieProps: [HTTPCookiePropertyKey: Any] = [:]
-            for (key, value) in props {
-                // Skip marker keys
-                if key.hasSuffix("_isDate") || key.hasSuffix("_isURL") { continue }
-
-                let propKey = HTTPCookiePropertyKey(key)
-
-                // Check if this was a Date
-                if props[key + "_isDate"] as? Bool == true, let interval = value as? TimeInterval {
-                    cookieProps[propKey] = Date(timeIntervalSince1970: interval)
-                }
-                // Check if this was a URL
-                else if props[key + "_isURL"] as? Bool == true, let urlString = value as? String {
-                    cookieProps[propKey] = URL(string: urlString)
-                } else {
-                    cookieProps[propKey] = value
-                }
-            }
-            return HTTPCookie(properties: cookieProps)
-        }
-    }
-}
-
 // MARK: - Cursor Status Probe
 
 public struct CursorStatusProbe: Sendable {
@@ -962,6 +852,38 @@ public struct CursorStatusProbe: Sendable {
     public var timeout: TimeInterval = 15.0
     private let browserDetection: BrowserDetection
     private let urlSession: any ProviderHTTPTransport
+    var recoveryHeaders: (@Sendable () async -> [String])?
+
+    /// A rejected saved account may only recover through a verified session for that account.
+    /// Validate ownership before reading history or updating the stored token.
+    private func recoverSession(expected: String?, allowCached: Bool) async throws -> String {
+        guard let expected = Self.normalizedEmail(expected) else { throw CursorStatusProbeError.notLoggedIn }
+        var tried = Set<String>()
+        func accepted(_ candidates: [String]) async throws -> String? {
+            for candidate in candidates {
+                try Task.checkCancellation()
+                guard let header = CursorCookieImporter.sessionHeader(candidate), tried.insert(header).inserted,
+                      let user = try? await self.fetchUserInfo(cookieHeader: header),
+                      Self.matchesExpectedAccountEmail(user.email, expected: expected) else { continue }
+                return header
+            }
+            return nil
+        }
+        if let recoveryHeaders {
+            if let match = try await accepted(recoveryHeaders()) { return match }
+        } else {
+            if allowCached {
+                let stored = await CursorSessionStore.shared.getCookies()
+                let cached = CookieHeaderCache.load(provider: .cursor)?.cookieHeader
+                let headers: [String?] = [cached, stored.map { "\($0.name)=\($0.value)" }.joined(separator: "; ")]
+                if let match = try await accepted(headers.compactMap(\.self)) { return match }
+            }
+            let sessions = CursorCookieImporter.importSessionsIfPresent(
+                browser: .chrome, browserDetection: self.browserDetection)
+            if let match = try await accepted(sessions.map(\.cookieHeader)) { return match }
+        }
+        throw CursorStatusProbeError.notLoggedIn
+    }
 
     public init(
         baseURL: URL = URL(string: "https://cursor.com")!,
@@ -984,15 +906,34 @@ public struct CursorStatusProbe: Sendable {
     public func fetch(
         cookieHeaderOverride: String? = nil,
         allowCachedSessions: Bool = true,
-        logger: ((String) -> Void)? = nil)
+        fallbackToBrowserOnAuthFailure: Bool = false,
+        expectedAccountEmail: String? = nil,
+        logger: ((String) -> Void)? = nil,
+        onAcceptedCookieHeader: (@Sendable (String) async -> Void)? = nil)
         async throws -> CursorStatusSnapshot
     {
         let log: (String) -> Void = { msg in logger?("[cursor] \(msg)") }
         var firstRecoverableError: CursorStatusProbeError?
+        let normalizedExpectedEmail = Self.normalizedEmail(expectedAccountEmail)
 
         if let override = CookieHeaderNormalizer.normalize(cookieHeaderOverride) {
             log("Using manual cookie header")
-            return try await self.fetchWithCookieHeader(override)
+            let snapshot: CursorStatusSnapshot
+            do {
+                snapshot = try await self.fetchWithCookieHeader(override)
+            } catch CursorStatusProbeError.notLoggedIn where fallbackToBrowserOnAuthFailure {
+                let header = try await self.recoverSession(
+                    expected: normalizedExpectedEmail,
+                    allowCached: allowCachedSessions)
+                let recovered = try await self.fetchWithCookieHeader(header)
+                guard Self.matchesExpectedAccountEmail(recovered.accountEmail, expected: normalizedExpectedEmail)
+                else { throw CursorStatusProbeError.notLoggedIn }
+                await onAcceptedCookieHeader?(header)
+                return recovered
+            }
+            guard Self.matchesExpectedAccountEmail(snapshot.accountEmail, expected: normalizedExpectedEmail)
+            else { throw CursorStatusProbeError.notLoggedIn }
+            return snapshot
         }
 
         if allowCachedSessions,
@@ -1001,7 +942,12 @@ public struct CursorStatusProbe: Sendable {
         {
             log("Using cached cookie header from \(cached.sourceLabel)")
             do {
-                return try await self.fetchWithCookieHeader(cached.cookieHeader)
+                let snapshot = try await self.fetchWithCookieHeader(cached.cookieHeader)
+                if Self.matchesExpectedAccountEmail(snapshot.accountEmail, expected: normalizedExpectedEmail) {
+                    await onAcceptedCookieHeader?(cached.cookieHeader)
+                    return snapshot
+                }
+                log("Cached cookie header belongs to a different account; scanning browsers")
             } catch let error as CursorStatusProbeError {
                 if case .notLoggedIn = error {
                     CookieHeaderCache.clear(provider: .cursor)
@@ -1025,7 +971,11 @@ public struct CursorStatusProbe: Sendable {
                     logger: log)
             },
             attemptFetch: { session in
-                await self.fetchIfSessionAccepted(session, log: log)
+                await self.fetchIfSessionAccepted(
+                    session,
+                    expectedAccountEmail: normalizedExpectedEmail,
+                    onAcceptedCookieHeader: onAcceptedCookieHeader,
+                    log: log)
             })
         {
         case let .succeeded(snapshot):
@@ -1043,7 +993,11 @@ public struct CursorStatusProbe: Sendable {
                     logger: log)
             },
             attemptFetch: { session in
-                await self.fetchIfSessionAccepted(session, log: log)
+                await self.fetchIfSessionAccepted(
+                    session,
+                    expectedAccountEmail: normalizedExpectedEmail,
+                    onAcceptedCookieHeader: onAcceptedCookieHeader,
+                    log: log)
             })
         {
         case let .succeeded(snapshot):
@@ -1059,7 +1013,12 @@ public struct CursorStatusProbe: Sendable {
                 log("Using stored session cookies")
                 let cookieHeader = storedCookies.map { "\($0.name)=\($0.value)" }.joined(separator: "; ")
                 do {
-                    return try await self.fetchWithCookieHeader(cookieHeader)
+                    let snapshot = try await self.fetchWithCookieHeader(cookieHeader)
+                    if Self.matchesExpectedAccountEmail(snapshot.accountEmail, expected: normalizedExpectedEmail) {
+                        await onAcceptedCookieHeader?(cookieHeader)
+                        return snapshot
+                    }
+                    log("Stored session cookies belong to a different account")
                 } catch let error as CursorStatusProbeError {
                     if case .notLoggedIn = error {
                         // Clear only when auth is invalid; keep for transient failures.
@@ -1092,9 +1051,12 @@ public struct CursorStatusProbe: Sendable {
         calendar: Calendar = .current,
         cookieHeaderOverride: String? = nil,
         allowCachedSessions: Bool = true,
+        fallbackToBrowserOnAuthFailure: Bool = false,
+        expectedAccountEmail: String? = nil,
         logger: ((String) -> Void)? = nil) async throws -> CursorCostReport
     {
         let log: (String) -> Void = { msg in logger?("[cursor-cost] \(msg)") }
+        let normalizedExpectedEmail = Self.normalizedEmail(expectedAccountEmail)
         let fetcher = CursorUsageEventsFetcher(
             baseURL: self.baseURL,
             transport: self.urlSession,
@@ -1104,6 +1066,9 @@ public struct CursorStatusProbe: Sendable {
             transport: self.urlSession,
             timeout: self.timeout)
         func run(_ cookieHeader: String) async throws -> CursorCostReport {
+            let accountEmail = try? await self.fetchUserInfo(cookieHeader: cookieHeader).email
+            guard Self.matchesExpectedAccountEmail(accountEmail, expected: normalizedExpectedEmail)
+            else { throw CursorStatusProbeError.notLoggedIn }
             // Unified plans report usage through the v2 daily feed; their usage-events list is no
             // longer written to. Legacy plans, which the v2 feed does not serve, keep usage events.
             let v2Result = try await dailyFetcher.fetchUsage(
@@ -1121,9 +1086,6 @@ public struct CursorStatusProbe: Sendable {
                     calendar: calendar,
                     logger: logger)
             }
-            // The session is resolved independently of the status fetch, so record whose history this is.
-            // Best effort: an unknown account is never matched against, or cached for, a known one.
-            let accountEmail = try? await self.fetchUserInfo(cookieHeader: cookieHeader).email
             return CursorCostReport(
                 daily: result.daily,
                 meteredCostUSD: result.meteredCostUSD,
@@ -1133,7 +1095,14 @@ public struct CursorStatusProbe: Sendable {
 
         if let override = CookieHeaderNormalizer.normalize(cookieHeaderOverride) {
             log("Using manual cookie header")
-            return try await run(override)
+            do {
+                return try await run(override)
+            } catch CursorStatusProbeError.notLoggedIn where fallbackToBrowserOnAuthFailure {
+                let header = try await self.recoverSession(
+                    expected: normalizedExpectedEmail,
+                    allowCached: allowCachedSessions)
+                return try await run(header)
+            }
         }
 
         if allowCachedSessions,
@@ -1280,17 +1249,34 @@ public struct CursorStatusProbe: Sendable {
         return .exhausted(firstFailure)
     }
 
+    private static func normalizedEmail(_ email: String?) -> String? {
+        let trimmed = email?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return (trimmed?.isEmpty ?? true) ? nil : trimmed
+    }
+
+    static func matchesExpectedAccountEmail(_ actual: String?, expected: String?) -> Bool {
+        guard let expected = normalizedEmail(expected) else { return true }
+        return Self.normalizedEmail(actual) == expected
+    }
+
     private func fetchIfSessionAccepted(
         _ session: CursorCookieImporter.SessionInfo,
+        expectedAccountEmail: String? = nil,
+        onAcceptedCookieHeader: (@Sendable (String) async -> Void)? = nil,
         log: @escaping (String) -> Void) async -> ImportedSessionFetchOutcome
     {
         log("Trying Cursor session from \(session.sourceLabel)")
         do {
             let snapshot = try await self.fetchWithCookieHeader(session.cookieHeader)
+            if !Self.matchesExpectedAccountEmail(snapshot.accountEmail, expected: expectedAccountEmail) {
+                log("Cursor session from \(session.sourceLabel) belongs to a different account; trying next")
+                return .tryNextBrowser
+            }
             CookieHeaderCache.store(
                 provider: .cursor,
                 cookieHeader: session.cookieHeader,
                 sourceLabel: session.sourceLabel)
+            await onAcceptedCookieHeader?(session.cookieHeader)
             return .succeeded(snapshot)
         } catch let error as CursorStatusProbeError {
             if case .notLoggedIn = error {
@@ -1341,6 +1327,19 @@ public struct CursorStatusProbe: Sendable {
         }
 
         let (usageSummary, rawJSON) = usageSummaryResult
+
+        // The unified dashboard owns both the weekly total and the per-product contributions.
+        // Skip obsolete monthly pools when it answers. The older weekly endpoint is still a fallback.
+        if Self.isUnifiedPlan(membershipType: usageSummary.membershipType, sandStatus: nil) {
+            let dashboard = CursorDailyUsageFetcher(
+                baseURL: self.baseURL, transport: self.urlSession, timeout: min(self.timeout, 8))
+            if let status = try? await dashboard.fetchStatus(cookieHeader: cookieHeader),
+               let weekly = status.weeklySnapshot(summary: usageSummary, user: userInfo)
+            {
+                return weekly
+            }
+            try Task.checkCancellation()
+        }
 
         // Fetch legacy request usage only if user has a sub ID.
         // Uses try? to avoid breaking the flow for users where this endpoint fails or returns unexpected data.
@@ -1744,7 +1743,10 @@ public struct CursorStatusProbe: Sendable {
     public func fetch(
         cookieHeaderOverride _: String? = nil,
         allowCachedSessions _: Bool = true,
-        logger: ((String) -> Void)? = nil) async throws -> CursorStatusSnapshot
+        fallbackToBrowserOnAuthFailure _: Bool = false,
+        expectedAccountEmail _: String? = nil,
+        logger: ((String) -> Void)? = nil,
+        onAcceptedCookieHeader _: (@Sendable (String) async -> Void)? = nil) async throws -> CursorStatusSnapshot
     {
         try await self.fetch(logger: logger)
     }
@@ -1755,6 +1757,8 @@ public struct CursorStatusProbe: Sendable {
         calendar _: Calendar = .current,
         cookieHeaderOverride _: String? = nil,
         allowCachedSessions _: Bool = true,
+        fallbackToBrowserOnAuthFailure _: Bool = false,
+        expectedAccountEmail _: String? = nil,
         logger: ((String) -> Void)? = nil) async throws -> CursorCostReport
     {
         _ = logger

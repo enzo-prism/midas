@@ -1355,8 +1355,8 @@ extension UsageMenuCardView.Model {
         }
         // Legacy request-based Cursor plans track a request quota, not the token-based "Total" pool —
         // relabel the primary bar so it reads as a request count instead of a dollar percentage.
-        let primaryLabel = if input.provider == .cursor, snapshot.cursorRequests != nil {
-            "Requests"
+        let primaryLabel = if input.provider == .cursor {
+            CursorProviderDescriptor.primaryLabel(snapshot)
         } else if input.provider == .grok {
             GrokProviderDescriptor.primaryLabel(window: snapshot.primary) ?? input.metadata
                 .sessionLabel

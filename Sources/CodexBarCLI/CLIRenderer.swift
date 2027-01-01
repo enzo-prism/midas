@@ -387,9 +387,17 @@ enum CLIRenderer {
         now: Date,
         lines: inout [String])
     {
-        guard provider == .cursor, let windows = snapshot.extraRateWindows else { return }
+        guard provider == .cursor else { return }
+        if let breakdown = snapshot.cursorWeeklyUsage?.breakdown {
+            lines.append("Weekly usage by product: " + breakdown)
+        }
+        guard let windows = snapshot.extraRateWindows else { return }
         for id in ["cursor-pool-models", "cursor-pool-other", "cursor-grok-bot"] {
             guard let named = windows.first(where: { $0.id == id }) else { continue }
+            guard named.usageKnown else {
+                lines.append(named.title + ": unavailable")
+                continue
+            }
             self.appendRateWindowLines(
                 provider: provider,
                 title: named.title,

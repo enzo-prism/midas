@@ -691,6 +691,15 @@ struct MidasUsageSyncLedgerTests {
         #expect(ledger.snapshots[.cursor]?.last30DaysTokens == 20)
     }
 
+    @Test func publishingOlderGrokHistoryDoesNotAdvanceItsFreshness() throws {
+        let old = self.now.addingTimeInterval(-86400)
+        let account = self.account("shared", day: MidasUsageSyncPublication.day(old), observedAt: old)
+        let publication = self.publication(events: [self.event("today")], accounts: [account])
+        let ledger = try self.ledger([publication])
+        #expect(ledger.snapshots[.cursor]?.updatedAt == old)
+        #expect(ledger.snapshots[.codex]?.updatedAt == self.now)
+    }
+
     private func ledger(_ publications: [MidasUsageSyncPublication], now: Date? = nil) throws -> MidasUsageSyncLedger {
         try MidasUsageSyncLedger(publications: publications, workspaceID: self.workspace.id, now: now ?? self.now)
     }

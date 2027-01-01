@@ -287,6 +287,7 @@ struct MidasProviderPresentation {
     let notes: [String]
     let financialSummary: String?
     let financialLabel: String?
+    var cursorWeeklyBreakdown: String?
     var compactCreditBalance: String?
     var activitySummary: String?
     var cloudUsage: MidasCloudUsagePresentation?
@@ -368,7 +369,7 @@ struct MidasProviderPresentation {
             quotaMetrics = MidasCreditCounts.annotate(quotaMetrics, card: card)
         }
         if provider == .cursor {
-            quotaMetrics = MidasCursorLimits.arrange(quotaMetrics)
+            quotaMetrics = MidasCursorLimits.arrange(quotaMetrics, snapshot: snapshot)
         }
         for index in quotaMetrics.indices {
             let id = quotaMetrics[index].id
@@ -427,9 +428,12 @@ struct MidasProviderPresentation {
         } else {
             card?.subtitleText ?? "Waiting for first update"
         }
+        let weekly = provider == .cursor ? snapshot?.cursorWeeklyUsage : nil
+        let shared = provider == .cursor && snapshot?.primary?.windowMinutes == 7 * 24 * 60
         var result = Self(
             provider: provider,
-            name: card?.providerName ?? ProviderDefaults.metadata[provider]?.displayName ?? provider.rawValue,
+            name: shared ? "Grok Build & Bot" : card?.providerName ?? ProviderDefaults.metadata[provider]?
+                .displayName ?? provider.rawValue,
             account: card?.email ?? "",
             plan: card?.planText,
             hero: hero,
@@ -449,11 +453,12 @@ struct MidasProviderPresentation {
                 + (claudeExtras.map(ClaudeUsageExtrasFormatting.noteLines) ?? []),
             financialSummary: financialSummary,
             financialLabel: card?.providerCost?.title ?? (creditsText == nil ? nil : "Credits"),
+            cursorWeeklyBreakdown: weekly?.breakdown,
             activitySummary: provider == .meta
                 ? Self.activitySummary(tokenSnapshot) ?? Self.metaSnapshotActivity(snapshot) : nil,
             spend: MidasSpendPresentation.make(provider: provider, snapshot: tokenSnapshot),
             isRefreshing: isRefreshing,
-            isStale: isStale,
+            isStale: isStale || weekly?.isLastKnown == true,
             updatedAt: snapshot?.updatedAt)
         if provider == .higgsfield, financialSummary != nil, let balance = snapshot?.higgsfieldCredits {
             let amount = balance.formatted(.number.notation(.compactName).precision(.significantDigits(1...4)))
@@ -575,8 +580,13 @@ enum MidasCursorLimits {
     static let grokBotIconAssetName = "ProviderIcon-cursor"
     static let poolIDs = [cursorModelsID, otherModelsID]
 
-    static func arrange(_ metrics: [MidasQuotaMetric]) -> [MidasQuotaMetric] {
+    static func arrange(_ metrics: [MidasQuotaMetric], snapshot: UsageSnapshot? = nil) -> [MidasQuotaMetric] {
         metrics.map { metric in
+            if metric.id == "primary", snapshot?.cursorWeeklyUsage?.isLastKnown == true {
+                var retained = metric
+                retained.isLastKnown = true
+                return retained
+            }
             if metric.id == self.cursorModelsID { return metric.retitled("First-party models") }
             guard metric.id == self.grokBotID else { return metric }
             let lowered = metric.title.lowercased()

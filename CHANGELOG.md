@@ -1,5 +1,11 @@
 # Changelog
 
+## Midas 0.63.1 — January 1, 2027
+
+- See how much of your shared weekly allowance Grok Build, Grok Bot and Bugbot each used. Midas now reads the weekly total and reset from the dashboard even when the monthly summary shows zero.
+- Restore daily history after a saved session expires. Midas reconnects only when it can verify the same account.
+- A missed reading can keep the last known weekly value until reset. Sync preserves the time the usage was observed.
+
 ## Midas 0.63.0 — December 31, 2026
 
 - Choose a day in Limits to see upcoming resets. Find current limits at 10% or less from Overview or the menu bar.

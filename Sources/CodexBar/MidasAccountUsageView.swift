@@ -1,6 +1,19 @@
 import CodexBarCore
 import SwiftUI
 
+struct MidasWeeklyProductUsage: View {
+    let presentation: MidasProviderPresentation
+
+    var body: some View {
+        if let breakdown = self.presentation.cursorWeeklyBreakdown {
+            Text("Used · \(breakdown)")
+                .font(.caption).monospacedDigit().foregroundStyle(MidasTheme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .help("Each product uses part of the same weekly limit.")
+        }
+    }
+}
+
 struct MidasAccountUsageView: View {
     let accounts: [MidasAccountPresentation]
 
@@ -22,6 +35,7 @@ struct MidasAccountUsageView: View {
                             metric: metric,
                             reading: MidasMeterReading(metric, item: account.presentation, accountID: account.id))
                     }
+                    MidasWeeklyProductUsage(presentation: account.presentation)
                     if account.presentation.error != nil || account.presentation.isStale {
                         Text(metrics.isEmpty ? "Needs attention" : "Last known usage")
                             .font(.caption).foregroundStyle(MidasTheme.warning)
@@ -464,6 +478,7 @@ struct MidasAccountOverviewBars: View {
                         }
                         .font(.callout)
                     }
+                    MidasWeeklyProductUsage(presentation: account.presentation)
                     if account.presentation.resetCreditsText != nil {
                         MidasBankedResetsRow(presentation: account.presentation)
                     }

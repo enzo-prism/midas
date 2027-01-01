@@ -21,6 +21,13 @@ final class CursorLoginRunner {
 
         let outcome: Outcome
         let email: String?
+        let cookieHeader: String?
+
+        init(outcome: Outcome, email: String?, cookieHeader: String? = nil) {
+            self.outcome = outcome
+            self.email = email
+            self.cookieHeader = cookieHeader
+        }
     }
 
     typealias SnapshotLoader = @Sendable () async throws -> CursorStatusSnapshot
@@ -35,7 +42,7 @@ final class CursorLoginRunner {
     private let pollInterval: TimeInterval
     private let logger = CodexBarLog.logger(LogCategories.cursorLogin)
 
-    static let authURL = URL(string: "https://authenticator.cursor.sh/")!
+    static let authURL = URL(string: "https://cursor.com/dashboard?tab=usage")!
 
     init(
         browserDetection: BrowserDetection,
@@ -84,9 +91,13 @@ final class CursorLoginRunner {
 
             do {
                 let snapshot = try await self.loadSnapshot()
+                let cookieHeader = CookieHeaderCache.load(provider: .cursor)?.cookieHeader
                 onPhaseChange(.success)
                 self.logger.info("Cursor login completed", metadata: ["outcome": "success"])
-                return Result(outcome: .success, email: snapshot.accountEmail)
+                return Result(
+                    outcome: .success,
+                    email: snapshot.accountEmail,
+                    cookieHeader: cookieHeader)
             } catch {
                 lastError = error
             }

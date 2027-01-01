@@ -100,6 +100,7 @@ private struct MidasCloudProviderDetail: View {
                     Text(name).font(.callout.weight(.semibold))
                 }
                 self.hero
+                MidasWeeklyProductUsage(presentation: self.presentation)
                 ForEach(self.presentation.metrics) { metric in
                     MidasAccountQuotaBar(metric: metric, reading: MidasMeterReading(metric, item: self.presentation))
                 }

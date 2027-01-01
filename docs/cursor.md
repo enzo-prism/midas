@@ -6,32 +6,36 @@ read_when:
   - Adjusting Cursor provider UI/menu behavior
 ---
 
-# Grok Bot (provider ID `cursor`)
+# Grok Build and Grok Bot (provider ID `cursor`)
 
-Midas 0.56.1 displays this connection as **Grok Bot**. It uses the same shared account,
-history and dashboard. The monthly first-party pool maps to the dashboard’s Cursor Models.
-The separate Grok provider has its own identity and data source.
-
-The connection is web-only. Usage is fetched via browser cookies or a stored WebKit session.
+Select **Grok Bot** to connect the shared dashboard account. Midas shows **Grok Build & Bot** on
+unified plans. The separate Grok provider has its own identity and data source.
 
 ## Data sources + fallback order
 
+A saved account first uses its own session. If rejected, Midas checks cached and stored sessions,
+then Chrome, and requires the email from `/api/auth/me` to match the saved account before replacing
+its session. Automatic recovery stores only recognized session cookies. Labels without a verifiable
+email require explicit reconnection. Open the dashboard in Chrome to renew an expired web session.
+
+Automatic mode uses the following sources.
+
 1) **Cached cookie header** (preferred)
    - Stored after successful browser import.
-   - Keychain cache: `com.steipete.codexbar.cache` (account `cookie.cursor`).
+   - Midas Keychain cache (account `cookie.cursor`).
 
 2) **Browser cookie import**
    - Cookie order from provider metadata (default: Safari → Chrome → Firefox).
    - Domain filters: `cursor.com`, `cursor.sh`.
    - Cookie names required (any one counts):
-     - `WorkosCursorSessionToken`
+     - `WorkosCursorSessionToken` or `sso`
      - `__Secure-next-auth.session-token`
      - `next-auth.session-token`
 
 3) **Stored session cookies** (fallback)
    - Captured by the "Add Account" WebKit login flow.
    - Login teardown uses `WebKitTeardown` to avoid Intel WebKit crashes.
-   - Stored at: `~/Library/Application Support/CodexBar/cursor-session.json`.
+   - Stored at: `~/Library/Application Support/Midas/cursor-session.json`.
 
 Manual option:
 - Preferences → Providers → Cursor → Cookie source → Manual.
@@ -74,19 +78,19 @@ The storage detail lists measured paths and their sizes. CodexBar does not delet
 
 ## Unified plans (weekly pool)
 
-Plans introduced on 2026-10-12 (`membershipType` `unified_*`, and `isUnified: true` with
-`cursorPlanName` on `get-sand-usage-status`) include one weekly pool shared by Cursor, Grok Bot, and
-Bugbot. On these plans `usage-summary` still returns a monthly plan block, but it always reads 0% used.
+The `unified_*` memberships share one weekly limit across Grok Build, Grok Bot and Bugbot.
+The monthly plan block in `usage-summary` may still report zero usage throughout the week.
 
-- The headline (**Total**, and the Orbit ring's **Weekly limit**) is the weekly pool: `usagePercent`
-  and `nextResetTimestampUtc` from `get-sand-usage-status`.
-- The **Cursor Models** pool row and the separate **Grok Bot** row are hidden: both repeat the weekly
-  figure, the first with a monthly reset that does not apply.
-- If the weekly reading is missing, the headline is unknown instead of the empty monthly plan. The
-  unavailable Grok Bot row stays so the last known reading can be kept.
-- The plan shows as "Cursor Ultra" (from `cursorPlanName`, or the `unified_` suffix).
-- Not yet shown: the per-product split (Grok Bot / Cursor / Bugbot) and additional-usage dollars,
-  which come from the newer dashboard at grok.com.
+- For these memberships Midas reads `GET /api/dashboard/v2/usage-status?scope=user`. The weekly
+  meter uses `weeklyIncludedUsage.usedCents / budgetCents` with that week's `resetsAt`.
+- The line below the meter shows the share each product used, based on
+  `weeklyIncludedUsageByProduct[].cents` divided by the same budget. The product key `cursor`
+  means Grok Build. Missing or inconsistent contributions leave the meter intact without a split.
+  Product shares never create additional limits, resets or spending entries.
+- Additional usage uses the separate `monthlyUsage` amount, limit and reset.
+- If the weekly budget is unusable, Midas tries the older weekly figure from
+  `get-sand-usage-status`. A transient failure can retain a reading for the same account until
+  reset, marked last known. Sync preserves the observation time of account history.
 
 Legacy monthly plans keep the behavior below.
 
@@ -163,7 +167,7 @@ which would report almost nothing.
 
 The daily rows are per product (`cursor`, `grok-bot`, `bugbot`), not per model: the v2 feed has no
 model dimension. Accounts the v2 feed does not serve (no `weeklyIncludedUsage`) keep the usage-events
-path below. A 401 from the v2 feed is a sign-in failure, as on the other endpoints.
+path below. A 401 or 403 from the v2 feed is a sign-in failure, as on the other endpoints.
 
 ## Midas spend estimate reliability
 

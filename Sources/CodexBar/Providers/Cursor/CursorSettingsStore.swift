@@ -30,7 +30,21 @@ extension SettingsStore {
     .CursorProviderSettings {
         ProviderSettingsSnapshot.CursorProviderSettings(
             cookieSource: self.cursorSnapshotCookieSource(tokenOverride: tokenOverride),
-            manualCookieHeader: self.cursorSnapshotCookieHeader(tokenOverride: tokenOverride))
+            manualCookieHeader: self.cursorSnapshotCookieHeader(tokenOverride: tokenOverride),
+            expectedAccountEmail: self.cursorSnapshotExpectedAccountEmail(tokenOverride: tokenOverride))
+    }
+
+    private func cursorSnapshotExpectedAccountEmail(tokenOverride: TokenAccountOverride?) -> String? {
+        guard let account = ProviderTokenAccountSelection.selectedAccount(
+            provider: .cursor,
+            settings: self,
+            override: tokenOverride)
+        else {
+            return nil
+        }
+        return [account.externalIdentifier, account.label]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { $0.contains("@") }
     }
 
     private func cursorSnapshotCookieHeader(tokenOverride: TokenAccountOverride?) -> String {

@@ -135,6 +135,7 @@ public struct UsageSnapshot: Codable, Sendable {
     public let deepgramUsage: DeepgramUsageSnapshot?
     public let higgsfieldCredits: Double?
     public let cursorRequests: CursorRequestUsage?
+    public let cursorWeeklyUsage: CursorWeeklyUsage?
     /// Recorded Muse activity for Meta's Claude-style bars; Meta only, nil elsewhere.
     public let metaActivity: MetaActivitySnapshot?
     /// Real Muse Code subscription usage (current + weekly) from Meta's provider
@@ -169,6 +170,7 @@ public struct UsageSnapshot: Codable, Sendable {
         case metaActivity
         case metaUsage
         case codexResetCredits
+        case cursorWeeklyUsage
         case claudeUsageExtras
         case subscriptionExpiresAt
         case subscriptionRenewsAt
@@ -197,6 +199,7 @@ public struct UsageSnapshot: Codable, Sendable {
         deepgramUsage: DeepgramUsageSnapshot? = nil,
         higgsfieldCredits: Double? = nil,
         cursorRequests: CursorRequestUsage? = nil,
+        cursorWeeklyUsage: CursorWeeklyUsage? = nil,
         metaActivity: MetaActivitySnapshot? = nil,
         metaUsage: MetaSubscriptionUsage? = nil,
         codexResetCredits: CodexResetCreditsSnapshot? = nil,
@@ -223,6 +226,7 @@ public struct UsageSnapshot: Codable, Sendable {
         self.deepgramUsage = deepgramUsage
         self.higgsfieldCredits = higgsfieldCredits
         self.cursorRequests = cursorRequests
+        self.cursorWeeklyUsage = cursorWeeklyUsage
         self.metaActivity = metaActivity
         self.metaUsage = metaUsage
         self.codexResetCredits = codexResetCredits
@@ -257,6 +261,7 @@ public struct UsageSnapshot: Codable, Sendable {
         self.mistralUsage = try container.decodeIfPresent(MistralUsageSnapshot.self, forKey: .mistralUsage)
         self.deepgramUsage = try container.decodeIfPresent(DeepgramUsageSnapshot.self, forKey: .deepgramUsage)
         self.higgsfieldCredits = try container.decodeIfPresent(Double.self, forKey: .higgsfieldCredits)
+        self.cursorWeeklyUsage = try? container.decodeIfPresent(CursorWeeklyUsage.self, forKey: .cursorWeeklyUsage)
         self.cursorRequests = nil // Not persisted, fetched fresh each time
         self.metaActivity = try container.decodeIfPresent(MetaActivitySnapshot.self, forKey: .metaActivity)
         self.metaUsage = try container.decodeIfPresent(MetaSubscriptionUsage.self, forKey: .metaUsage)
@@ -305,6 +310,7 @@ public struct UsageSnapshot: Codable, Sendable {
         try container.encodeIfPresent(self.metaActivity, forKey: .metaActivity)
         try container.encodeIfPresent(self.metaUsage, forKey: .metaUsage)
         try container.encodeIfPresent(self.codexResetCredits, forKey: .codexResetCredits)
+        try container.encodeIfPresent(self.cursorWeeklyUsage, forKey: .cursorWeeklyUsage)
         try container.encodeIfPresent(self.claudeUsageExtras, forKey: .claudeUsageExtras)
         try container.encodeIfPresent(self.subscriptionExpiresAt, forKey: .subscriptionExpiresAt)
         try container.encodeIfPresent(self.subscriptionRenewsAt, forKey: .subscriptionRenewsAt)
@@ -413,6 +419,7 @@ public struct UsageSnapshot: Codable, Sendable {
             deepgramUsage: self.deepgramUsage,
             higgsfieldCredits: self.higgsfieldCredits,
             cursorRequests: self.cursorRequests,
+            cursorWeeklyUsage: self.cursorWeeklyUsage,
             metaActivity: self.metaActivity,
             metaUsage: self.metaUsage,
             codexResetCredits: self.codexResetCredits,
@@ -447,6 +454,7 @@ public struct UsageSnapshot: Codable, Sendable {
             deepgramUsage: self.deepgramUsage,
             higgsfieldCredits: self.higgsfieldCredits,
             cursorRequests: self.cursorRequests,
+            cursorWeeklyUsage: self.cursorWeeklyUsage,
             metaActivity: self.metaActivity,
             metaUsage: self.metaUsage,
             codexResetCredits: self.codexResetCredits,
@@ -459,8 +467,17 @@ public struct UsageSnapshot: Codable, Sendable {
 
     /// Keep this initializer-style copy in sync with UsageSnapshot fields so replacing windows never drops data.
     public func withExtraRateWindows(_ extraRateWindows: [NamedRateWindow]?) -> UsageSnapshot {
+        self.withPrimary(self.primary, extraRateWindows: extraRateWindows)
+    }
+
+    /// Keep this initializer-style copy in sync with UsageSnapshot fields so replacing windows never drops data.
+    public func withPrimary(
+        _ primary: RateWindow?,
+        extraRateWindows: [NamedRateWindow]?,
+        retainedWeeklyUsage: CursorWeeklyUsage? = nil) -> UsageSnapshot
+    {
         UsageSnapshot(
-            primary: self.primary,
+            primary: primary,
             secondary: self.secondary,
             tertiary: self.tertiary,
             extraRateWindows: extraRateWindows,
@@ -477,6 +494,7 @@ public struct UsageSnapshot: Codable, Sendable {
             deepgramUsage: self.deepgramUsage,
             higgsfieldCredits: self.higgsfieldCredits,
             cursorRequests: self.cursorRequests,
+            cursorWeeklyUsage: retainedWeeklyUsage ?? self.cursorWeeklyUsage,
             metaActivity: self.metaActivity,
             metaUsage: self.metaUsage,
             codexResetCredits: self.codexResetCredits,
@@ -523,6 +541,7 @@ public struct UsageSnapshot: Codable, Sendable {
             deepgramUsage: self.deepgramUsage,
             higgsfieldCredits: self.higgsfieldCredits,
             cursorRequests: self.cursorRequests,
+            cursorWeeklyUsage: self.cursorWeeklyUsage,
             metaActivity: self.metaActivity,
             metaUsage: self.metaUsage,
             codexResetCredits: self.codexResetCredits,

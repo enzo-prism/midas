@@ -49,6 +49,7 @@ enum MidasCompactAccessibility {
         } else if metrics.isEmpty, item.provider != .higgsfield {
             parts.append("Limit unavailable")
         }
+        if let breakdown = item.cursorWeeklyBreakdown { parts.append("Weekly usage by product, " + breakdown) }
         if let resets = item.resetCreditsText { parts.append("\(item.resetCreditsLabel): \(resets)") }
         if item.isStale || item.error != nil {
             let missing = metrics.isEmpty && item.activityMetrics.isEmpty && item.creditBalance == nil
@@ -86,6 +87,7 @@ struct MidasCompactOverviewMetrics: View {
                             .lineLimit(1).truncationMode(.middle)
                             .help(account.presentation.account)
                         self.metrics(account.presentation, accountID: account.id)
+                        MidasWeeklyProductUsage(presentation: account.presentation)
                         if account.presentation.resetCreditsText != nil {
                             MidasBankedResetsRow(presentation: account.presentation)
                                 .font(.system(size: 11))
@@ -117,6 +119,7 @@ struct MidasCompactOverviewMetrics: View {
                 } else {
                     self.metrics(usage, accountID: account?.id)
                 }
+                MidasWeeklyProductUsage(presentation: usage)
                 if usage.resetCreditsText != nil {
                     MidasBankedResetsRow(presentation: usage)
                 }

@@ -535,7 +535,9 @@ public struct CostUsageFetcher: Sendable {
                 since: start,
                 until: now,
                 calendar: calendar,
-                cookieHeaderOverride: manual)
+                cookieHeaderOverride: manual,
+                fallbackToBrowserOnAuthFailure: manual != nil,
+                expectedAccountEmail: cursorSettings?.expectedAccountEmail)
             #else
             // Cursor's cookie-authenticated dashboard is macOS-only; the probe cannot run here.
             throw CursorStatusProbeError.notSupported

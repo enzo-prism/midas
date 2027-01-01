@@ -153,7 +153,10 @@ Activity estimates, trial expirations, gradual refills and saved reset credits s
   a device identifier, and a hashed account-set identifier. They do not contain prompts,
   emails, or login credentials. Midas selects a valid matching sample; it does not add samples
   together or use iCloud as an account-login service. Stale samples expire after 24 hours.
-- **Grok Bot:** this is the existing shared account connection, previously labeled Cursor.
+- **Grok Bot** connects the shared account, previously labeled Cursor. On unified plans,
+  **Grok Build & Bot** shows one weekly limit and the share used by each product.
+  The ring shows the remaining allowance. The shares below it show usage against the same budget.
+  If the session has expired, open the usage dashboard in Chrome with the matching account and refresh.
   Estimates cover the account. On plans with separate pools, **First-party models**
   and **Other Models** reset monthly. **Grok Bot weekly** has its own reset.
   **Grok Bot trial** shows the end date. Plans without a bot allowance omit that bar.

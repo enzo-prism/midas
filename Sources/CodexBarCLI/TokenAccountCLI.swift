@@ -150,10 +150,14 @@ struct TokenAccountCLIContext {
 
         switch provider {
         case .cursor:
+            let expectedEmail = [account?.externalIdentifier, account?.label]
+                .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .first { $0.contains("@") }
             return self.makeSnapshot(
                 cursor: ProviderSettingsSnapshot.CursorProviderSettings(
                     cookieSource: cookieSource,
-                    manualCookieHeader: cookieHeader))
+                    manualCookieHeader: cookieHeader,
+                    expectedAccountEmail: expectedEmail))
         case .opencode:
             return self.makeSnapshot(
                 opencode: ProviderSettingsSnapshot.OpenCodeProviderSettings(

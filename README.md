@@ -11,6 +11,12 @@
 
 [Download Midas for Apple Silicon](https://github.com/enzo-prism/midas/releases/latest) · [Setup guide](docs/MIDAS_SETUP.md) · [Release history](docs/MIDAS_RELEASE.md)
 
+## Midas 0.63.1 — Grok Build and Grok Bot usage
+
+On a unified plan, open **Grok Build & Bot** to see the weekly allowance left and how much
+Grok Build, Grok Bot and Bugbot each used. Connect through **Grok Bot** in Settings.
+If a saved session expires, Midas checks that the signed-in account matches before reconnecting.
+
 ## Midas 0.63.0 — Reset calendar
 
 Open **Limits** (⌘2) and choose a day to see which allowances reset. **Low** finds current

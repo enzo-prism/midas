@@ -56,7 +56,8 @@ extension CodexBarCLI {
                     base: ProcessInfo.processInfo.environment,
                     provider: provider,
                     account: nil) ?? ProcessInfo.processInfo.environment
-                let cursorSettings = tokenContext?.settingsSnapshot(for: provider, account: nil)?.cursor
+                let cursorAccount = provider == .cursor ? try tokenContext?.resolvedAccounts(for: provider).first : nil
+                let cursorSettings = tokenContext?.settingsSnapshot(for: provider, account: cursorAccount)?.cursor
                 // Cost usage is local-only, except key-backed providers (OpenAI, z.ai)
                 // and the Cursor web session, which use the merged environment above.
                 let snapshot = try await fetcher.loadTokenSnapshot(

@@ -126,6 +126,7 @@ extension UsageSnapshot {
             minimaxUsage: self.minimaxUsage,
             openRouterUsage: self.openRouterUsage,
             cursorRequests: self.cursorRequests,
+            cursorWeeklyUsage: self.cursorWeeklyUsage,
             updatedAt: self.updatedAt,
             identity: newIdentity)
     }

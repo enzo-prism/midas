@@ -114,10 +114,16 @@ public struct ProviderSettingsSnapshot: Sendable {
     public struct CursorProviderSettings: Sendable {
         public let cookieSource: ProviderCookieSource
         public let manualCookieHeader: String?
+        public let expectedAccountEmail: String?
 
-        public init(cookieSource: ProviderCookieSource, manualCookieHeader: String?) {
+        public init(
+            cookieSource: ProviderCookieSource,
+            manualCookieHeader: String?,
+            expectedAccountEmail: String? = nil)
+        {
             self.cookieSource = cookieSource
             self.manualCookieHeader = manualCookieHeader
+            self.expectedAccountEmail = expectedAccountEmail
         }
     }
 

@@ -428,6 +428,7 @@ extension UsageStore {
         var historySamples: [(account: ProviderTokenAccount, snapshot: UsageSnapshot)] = []
         var selectedOutcome: ProviderFetchOutcome?
         var selectedSnapshot: UsageSnapshot?
+        var resolvedSelectedAccount = effectiveSelected
         var sawAnyNonCancellationOutcome = false
 
         let results = await self.fetchTokenAccountOutcomes(provider: provider, accounts: limitedAccounts)
@@ -455,6 +456,7 @@ extension UsageStore {
             if account.id == effectiveSelected?.id {
                 selectedOutcome = outcome
                 selectedSnapshot = resolved.usage
+                resolvedSelectedAccount = account
             }
         }
 
@@ -469,14 +471,14 @@ extension UsageStore {
             }
         }
 
-        if let selectedOutcome, let effectiveSelected,
+        if let selectedOutcome, let resolvedSelectedAccount,
            let currentSelected = self.settings.selectedTokenAccount(for: provider),
-           MidasTokenAccountPolicy.sameConnection(effectiveSelected, currentSelected)
+           MidasTokenAccountPolicy.sameConnection(resolvedSelectedAccount, currentSelected)
         {
             await self.applySelectedOutcome(
                 selectedOutcome,
                 provider: provider,
-                account: effectiveSelected,
+                account: resolvedSelectedAccount,
                 fallbackSnapshot: selectedSnapshot,
                 generation: generation)
         }
@@ -573,22 +575,49 @@ extension UsageStore {
         return await descriptor.fetchOutcome(context: context)
     }
 
+    private final class RotatedTokenBox: @unchecked Sendable {
+        private let lock = NSLock()
+        private var token: String?
+        func set(_ token: String) {
+            self.lock.lock()
+            self.token = token
+            self.lock.unlock()
+        }
+
+        func get() -> String? {
+            self.lock.lock()
+            defer { self.lock.unlock() }
+            return self.token
+        }
+    }
+
     private func fetchTokenAccountOutcomes(
         provider: UsageProvider,
         accounts: [ProviderTokenAccount]) async -> [TokenAccountFetchResult]
     {
-        let requests: [(
-            index: Int,
-            account: ProviderTokenAccount,
-            descriptor: ProviderDescriptor,
-            context: ProviderFetchContext)] =
-            accounts.enumerated().map { index, account in
-                let override = TokenAccountOverride(provider: provider, account: account)
-                let descriptor = self.providerSpecs[provider]?.descriptor ?? ProviderDescriptorRegistry
-                    .descriptor(for: provider)
-                let context = self.makeFetchContext(provider: provider, override: override)
-                return (index, account, descriptor, context)
-            }
+        struct Request {
+            let index: Int
+            let account: ProviderTokenAccount
+            let descriptor: ProviderDescriptor
+            let context: ProviderFetchContext
+            let rotatedToken: RotatedTokenBox
+        }
+        let requests = accounts.enumerated().map { index, account in
+            let override = TokenAccountOverride(provider: provider, account: account)
+            let descriptor = self.providerSpecs[provider]?.descriptor ?? ProviderDescriptorRegistry
+                .descriptor(for: provider)
+            let rotatedToken = RotatedTokenBox()
+            let context = self.makeFetchContext(
+                provider: provider,
+                override: override,
+                onTokenAccountRotated: { newToken in rotatedToken.set(newToken) })
+            return Request(
+                index: index,
+                account: account,
+                descriptor: descriptor,
+                context: context,
+                rotatedToken: rotatedToken)
+        }
 
         return await withTaskGroup(
             of: TokenAccountFetchResult.self,
@@ -597,9 +626,21 @@ extension UsageStore {
             for request in requests {
                 group.addTask {
                     let outcome = await request.descriptor.fetchOutcome(context: request.context)
+                    let effectiveAccount: ProviderTokenAccount = if let newToken = request.rotatedToken.get() {
+                        ProviderTokenAccount(
+                            id: request.account.id,
+                            label: request.account.label,
+                            token: newToken,
+                            addedAt: request.account.addedAt,
+                            lastUsed: request.account.lastUsed,
+                            externalIdentifier: request.account.externalIdentifier,
+                            organizationID: request.account.organizationID)
+                    } else {
+                        request.account
+                    }
                     return TokenAccountFetchResult(
                         index: request.index,
-                        account: request.account,
+                        account: effectiveAccount,
                         outcome: outcome)
                 }
             }
@@ -657,7 +698,8 @@ extension UsageStore {
         provider: UsageProvider,
         override: TokenAccountOverride?,
         codexActiveSourceOverride: CodexActiveSource? = nil,
-        includeCredits: Bool = false) -> ProviderFetchContext
+        includeCredits: Bool = false,
+        onTokenAccountRotated: (@Sendable (String) -> Void)? = nil) -> ProviderFetchContext
     {
         let account = ProviderTokenAccountSelection.selectedAccount(
             provider: provider,
@@ -705,6 +747,11 @@ extension UsageStore {
                         provider: provider,
                         accountID: accountID,
                         token: token)
+                    if let updated = self.settings.tokenAccounts(for: provider)
+                        .first(where: { $0.id == accountID })?.token
+                    {
+                        onTokenAccountRotated?(updated)
+                    }
                 }
             },
             providerManualTokenUpdater: { [weak self] provider, token in
@@ -1012,6 +1059,7 @@ extension UsageStore {
             deepgramUsage: snapshot.deepgramUsage,
             higgsfieldCredits: snapshot.higgsfieldCredits,
             cursorRequests: snapshot.cursorRequests,
+            cursorWeeklyUsage: snapshot.cursorWeeklyUsage,
             codexResetCredits: snapshot.codexResetCredits,
             claudeUsageExtras: snapshot.claudeUsageExtras,
             subscriptionExpiresAt: snapshot.subscriptionExpiresAt,
