@@ -4,6 +4,32 @@ Midas releases belong exclusively to [enzo-prism/midas](https://github.com/enzo-
 The inherited `.mac-release.env`, `Scripts/release.sh`, and `Scripts/sign-and-notarize.sh` target
 upstream CodexBar and must not be used unchanged to publish this fork.
 
+## 0.63.1 — Grok Build and Bot usage
+
+[0.63.1, build 165](https://github.com/enzo-prism/midas/releases/tag/v0.63.1-midas.1)
+ships from `871618ff`. Unified plans show the weekly limit and each product’s share.
+After a saved session expires, Midas checks the account before reconnecting.
+The widget and history matched the dashboard across eight days, including four idle days.
+
+Strict lint passed across 1,376 files. The underlying code passed 52 XCTest cases and
+4,868 Swift Testing cases in batches, including reruns of four suites after timing failures.
+The release checkout passed 206 focused tests and the separate Swift and Python large-history
+sync test. Checked light and dark fixtures for the shared limit.
+The Python and both Linux [hosted jobs](https://github.com/enzo-prism/midas/actions/runs/53189083649)
+passed. The macOS job was still running when this was recorded.
+
+Apple accepted submission `81c4ae16-6682-49ab-a454-cf3d0b40ecc4`. The arm64 app and dSYM
+share UUID `902CEC98-E6D9-3C13-8DC7-E281357D7A63`. Verified Developer ID, hardened runtime,
+stapling, Gatekeeper and both signed feeds through the latest release. The previous
+public key verified the archive. All five draft and public downloads matched the originals.
+App ZIP SHA-256 `40bc38c2885e7089627ba6f7d942070c5f081da0a69c3628bfcfd2eb39e97d2e`.
+
+Installed the public download after backing up the previous app, history, sync files and
+scan caches. All 1,075 installed files and symlinks matched. History passed its integrity
+check and the widget refreshed. Site commit `fb84676` illustrates the shared weekly limit.
+Both production homepage downloads matched the verified ZIP.
+All 73 browser checks passed locally and in production.
+
 ## 0.63.0 — Reset calendar
 
 [0.63.0, build 164](https://github.com/enzo-prism/midas/releases/tag/v0.63.0-midas.1)
